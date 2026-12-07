@@ -1,13 +1,16 @@
 <script lang="ts">
-  import type { ProgressiveDepth } from '$lib/content/schema';
+  import RichText from '$lib/components/molecules/RichText.svelte';
+  import type { GlossaryEntrySchema, ProgressiveDepth } from '$lib/content/schema';
   import type { DepthTier } from '$lib/types';
 
   interface ProgressiveReaderProps {
     depths: ProgressiveDepth;
     active: DepthTier;
+    /** PERF-003: only the glossary entries this topic references. */
+    glossary?: Record<string, GlossaryEntrySchema>;
   }
 
-  let { depths, active }: ProgressiveReaderProps = $props();
+  let { depths, active, glossary = {} }: ProgressiveReaderProps = $props();
 
   const LABELS: Record<DepthTier, string> = {
     eli5: 'Explain it like I am five',
@@ -25,13 +28,13 @@
   </header>
   <div class="reading-prose text-base leading-relaxed text-text">
     {#if active === 'eli5'}
-      <p>{depths.eli5}</p>
+      <p><RichText text={depths.eli5} {glossary} /></p>
     {:else if active === 'junior'}
-      <p>{depths.junior}</p>
+      <p><RichText text={depths.junior} {glossary} /></p>
     {:else if active === 'senior'}
-      <p>{depths.senior}</p>
+      <p><RichText text={depths.senior} {glossary} /></p>
     {:else}
-      <p>{depths.underTheHood}</p>
+      <p><RichText text={depths.underTheHood} {glossary} /></p>
     {/if}
   </div>
 </article>

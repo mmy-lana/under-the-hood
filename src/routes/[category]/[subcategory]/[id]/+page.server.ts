@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { allTopics, findTopic, topicSummaries } from '$lib/content';
-import type { TopicSchema } from '$lib/content/schema';
+import { allTopics, findTopic, glossaryForTopic, topicSummaries } from '$lib/content';
+import type { GlossaryEntrySchema, TopicSchema } from '$lib/content/schema';
 import { highlight } from '$lib/shiki/highlight';
 import type { DiffPaneData } from '$lib/types';
 
@@ -61,6 +61,12 @@ export interface TopicPageData {
   description: string;
   /** PERF-001: list-view summaries for the root layout sidebar + search index. */
   summaries: TopicSchema[];
+  /**
+   * PERF-003: only the glossary entries this topic references — never the whole
+   * `content/glossary/` tree, so page weight tracks terms used, not terms
+   * defined. Empty object when the topic carries no `[[id]]` tokens.
+   */
+  topicGlossary: Record<string, GlossaryEntrySchema>;
   html: {
     legacySnippet: string;
     modernSnippet: string;
@@ -127,6 +133,7 @@ export async function load({
     topic,
     description: metaDescription(topic.progressiveExplaining.senior),
     summaries,
+    topicGlossary: glossaryForTopic(topic),
     html: {
       legacySnippet: legacySnippetHtml,
       modernSnippet: modernSnippetHtml,

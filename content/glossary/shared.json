@@ -1,0 +1,29 @@
+{
+  "closure": {
+    "term": "Closure",
+    "eli5": "A function bundled with the variables it could see where it was written. Those variables stay alive for as long as the function does, even after the code around them has finished running.",
+    "relatedTopic": "/frontend/javascript/closures-heap-allocation"
+  },
+  "event-loop": {
+    "term": "Event Loop",
+    "eli5": "One worker that repeatedly asks a single question: is any work ready to run? It takes the next job, runs it to completion, then looks again — which is why one slow handler freezes everything else.",
+    "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  },
+  "garbage-collector": {
+    "term": "Garbage Collector",
+    "eli5": "The background cleaner that reclaims memory nothing can reach any more. An object survives only while something still points at it.",
+    "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
+  },
+  "virtual-dom": {
+    "term": "Virtual DOM",
+    "eli5": "An in-memory stand-in for the page. A framework writes the next version of the UI into this cheap copy, compares it with the previous copy, and then updates only the parts of the real page that differ.",
+    "equivalents": {
+      "vanilla": "Direct element APIs (createElement / textContent)",
+      "react": "Element tree + Fiber reconciler",
+      "angular": "Incremental DOM (Ivy instructions)",
+      "vue": "VNode tree + patch function",
+      "svelte": "No virtual DOM — compiled update blocks"
+    },
+    "relatedTopic": "/frontend/svelte/no-virtual-dom"
+  }
+}

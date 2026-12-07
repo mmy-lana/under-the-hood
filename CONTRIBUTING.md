@@ -46,6 +46,35 @@ file and fails with the offending path if the shape is wrong (see
 
 The "How to Add a New Topic" section in `README.md` shows a complete example.
 
+## Adding a glossary term
+
+Themes live in `content/glossary/*.json`, split by domain: `shared.json` for
+cross-stack ideas, one file per stack (`js-engine.json`, `react.json`,
+`angular.json`, `svelte.json`, …) otherwise. Add files as needed; the folder may
+be empty. Each file maps a **kebab-case id** to one entry:
+
+```json
+"lview": {
+  "term": "LView (Logical View)",
+  "eli5": "1-3 plain-English sentences with no unexplained jargon.",
+  "equivalents": { "react": "Fiber node", "vue": "Component instance + vnode subtree" },
+  "relatedTopic": "/frontend/angular/custom-structural-directives-viewcontainer"
+}
+```
+
+- `term` and `eli5` are required. `equivalents` (keys: `vanilla`, `react`,
+  `angular`, `vue`, `svelte`) and `relatedTopic` are optional — the link needs a
+  real topic route, and the build rejects one that 404s.
+- Ids are global: the same id in two files fails the build.
+- Reference a term from topic prose with `[[id]]` or `[[id|display text]]`.
+  Display text is what readers see, so keep the sentence unchanged:
+  `the [[virtual-dom|virtual DOM]]` renders as "the virtual DOM".
+- An `[[id]]` with no definition fails `pnpm build`. Only kebab-case ids are
+  tokens, so spec notation like `[[Get]]` or `[[Prototype]]` stays literal
+  prose, and code snippets/code panes are never tokenized.
+- Within one prose block only the first mention becomes interactive; later ones
+  render as plain text.
+
 ## Style & scope notes
 
 - Keep titles free of unescaped HTML intent; titles are rendered as text

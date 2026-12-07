@@ -19,6 +19,9 @@
 
   const topic = $derived(data.topic);
 
+  // PERF-003: the loader ships only the glossary entries this topic mentions.
+  const glossary = $derived(data.topicGlossary);
+
   const rosetta = $derived(
     Object.fromEntries(
       Object.entries(data.html.rosetta).map(([fw, html]) => {
@@ -123,7 +126,7 @@
         <DepthPill tier={tier} active={getDepth() === tier} onselect={setDepth} />
       {/each}
     </div>
-    <ProgressiveReader depths={topic.progressiveExplaining} active={getDepth()} />
+    <ProgressiveReader depths={topic.progressiveExplaining} active={getDepth()} {glossary} />
   </section>
 
   <!-- Rosetta stone -->
@@ -147,6 +150,7 @@
       legacy={snippetLegacy}
       modern={snippetModern}
       onexpand={() => (diffOpen = true)}
+      {glossary}
     />
   </section>
 
@@ -156,7 +160,7 @@
       Interview gotchas
     </h2>
     {#each topic.interviewGotchas as gotcha, i (i)}
-      <InterviewGotchaCard gotcha={gotcha} index={i} defaultOpen={i === 0} />
+      <InterviewGotchaCard gotcha={gotcha} index={i} defaultOpen={i === 0} {glossary} />
     {/each}
   </section>
 
@@ -167,7 +171,7 @@
         Quick quiz
       </h2>
       {#each topic.quiz as question, i (i)}
-        <QuizCard quiz={question} index={i} />
+        <QuizCard quiz={question} index={i} {glossary} />
       {/each}
     </section>
   {/if}

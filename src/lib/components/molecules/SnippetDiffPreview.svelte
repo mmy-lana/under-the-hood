@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ArrowRightLeft, Expand } from '@lucide/svelte';
   import CopyButton from '$lib/components/atoms/CopyButton.svelte';
+  import RichText from '$lib/components/molecules/RichText.svelte';
+  import type { GlossaryEntrySchema } from '$lib/content/schema';
   import type { DiffPaneData } from '$lib/types';
 
   interface SnippetDiffPreviewProps {
@@ -9,9 +11,19 @@
     legacy: DiffPaneData;
     modern: DiffPaneData;
     onexpand: () => void;
+    /** PERF-003: glossary for the summary prose only — the diff panes are
+     *  Shiki-rendered code and are never tokenized. */
+    glossary?: Record<string, GlossaryEntrySchema>;
   }
 
-  let { title, summary, legacy, modern, onexpand }: SnippetDiffPreviewProps = $props();
+  let {
+    title,
+    summary,
+    legacy,
+    modern,
+    onexpand,
+    glossary = {}
+  }: SnippetDiffPreviewProps = $props();
 </script>
 
 <section class="rounded-xl border border-border bg-surface" aria-labelledby="snippet-diff-title">
@@ -20,7 +32,7 @@
       <h3 id="snippet-diff-title" class="text-base font-semibold text-text">
         {title}
       </h3>
-      <p class="text-sm text-text-muted">{summary}</p>
+      <p class="text-sm text-text-muted"><RichText text={summary} {glossary} /></p>
     </div>
     <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-2.5 py-1 text-xs text-text-muted">
       <ArrowRightLeft class="h-3.5 w-3.5" aria-hidden="true" />
