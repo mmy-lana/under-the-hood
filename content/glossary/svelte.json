@@ -9,5 +9,16 @@
       "vue": "ref / computed"
     },
     "relatedTopic": "/frontend/svelte/bindable-and-props-rune"
+  },
+  "straight-line-calls": {
+    "term": "Straight-Line Calls",
+    "eli5": "Code the compiler has flattened into plain sequential calls with no framework layer in between. There is no generic tree-walking loop at runtime, so fewer layers pile up and the machine simply follows the instructions it was given.",
+    "equivalents": {
+      "vanilla": "The calls you wrote, in order",
+      "react": "A work loop walking fibers and calling components",
+      "angular": "A change-detection sweep over LViews",
+      "vue": "A scheduler queue flushing render effects"
+    },
+    "relatedTopic": "/frontend/svelte/svelte-compiler-ast-analysis"
   }
 }

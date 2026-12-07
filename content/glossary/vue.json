@@ -1,0 +1,24 @@
+{
+  "render-effect": {
+    "term": "Render Effect",
+    "eli5": "Vue's record of which pieces of state one component actually reads. When one of them changes, only that component's render function is queued again — setup() itself is not re-run.",
+    "equivalents": {
+      "vanilla": "A render function you call yourself when data changes",
+      "react": "A component function re-called on each render",
+      "angular": "A template evaluation for one component",
+      "svelte": "A compiled effect that updates the page"
+    },
+    "relatedTopic": "/frontend/vue/reactivity-proxy-vs-getter"
+  },
+  "scheduler-queue": {
+    "term": "Scheduler Queue",
+    "eli5": "Vue's waiting list of components that need updating. Changes made in the same tick collect here and are flushed together, so ten changes in a row usually cost one update rather than ten.",
+    "equivalents": {
+      "vanilla": "Your own list of things to redraw",
+      "react": "React's update queue + lanes",
+      "angular": "Angular's change-detection schedule",
+      "svelte": "Svelte's effect flush in a microtask"
+    },
+    "relatedTopic": "/frontend/vue/block-tree-dynamic-children"
+  }
+}

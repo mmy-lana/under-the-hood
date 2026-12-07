@@ -25,5 +25,125 @@
       "svelte": "No virtual DOM — compiled update blocks"
     },
     "relatedTopic": "/frontend/svelte/no-virtual-dom"
+  },
+  "execution-context": {
+    "term": "Execution Context",
+    "eli5": "The packet of information one piece of code runs with: what it currently holds, which names it can see, and who called it. There is one for the whole program and a fresh one for every call.",
+    "equivalents": {
+      "vanilla": "Execution context",
+      "react": "A component render (a plain function call)",
+      "angular": "One change-detection step over a view",
+      "vue": "One run of a render effect",
+      "svelte": "One compiled update call"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "hoisting": {
+    "term": "Hoisting",
+    "eli5": "Before any line runs, the engine already knows the names used further down. Plain var names exist but hold nothing yet, function bodies are ready to call, and let/const names exist but refuse to be read until their own line. Nothing is physically moved.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "temporal-dead-zone": {
+    "term": "Temporal Dead Zone (TDZ)",
+    "eli5": "The stretch between entering a block and the line where a let or const is declared. The name is already reserved there, but touching it throws instead of quietly giving undefined — which turns a typo into a loud mistake.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "this-binding": {
+    "term": "this (the this binding)",
+    "eli5": "A slot filled in at the moment a function is called — normally whichever object it was called on. A normal function gets a fresh slot on every call; an arrow function has no slot of its own and borrows the one from where it was written.",
+    "equivalents": {
+      "vanilla": "this",
+      "react": "this — rarely used, hooks replace it",
+      "angular": "this inside the component class",
+      "vue": "this in the Options API, not needed in script setup",
+      "svelte": "No this — state is just variables"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "arguments-object": {
+    "term": "arguments",
+    "eli5": "An automatic array look-alike inside every ordinary function, holding whatever values it was called with. Arrow functions do not get one of their own.",
+    "equivalents": {
+      "vanilla": "arguments (legacy) — rest parameters are the modern replacement"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "stack-trace": {
+    "term": "Stack Trace",
+    "eli5": "A receipt printed when something breaks: the chain of calls that were still waiting at that moment, newest on top. It is a photograph of the pile of work, not a history of how the code was written.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "recursion": {
+    "term": "Recursion",
+    "eli5": "A task that handles one small piece of itself and then asks itself to handle the rest. Every asking adds another layer to the pile, so depth costs memory and there is a hard ceiling.",
+    "equivalents": {
+      "vanilla": "A function that calls itself",
+      "react": "A component that renders itself for tree-shaped data",
+      "angular": "A recursive template or tree component",
+      "vue": "A self-referencing component",
+      "svelte": "<svelte:self>"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "explicit-stack": {
+    "term": "Explicit Stack (Work Stack)",
+    "eli5": "Instead of letting the engine hold your to-do pile, you hold it yourself in an ordinary array: take the last item, add its children, repeat. The engine's pile stays one layer deep however deep the data goes.",
+    "equivalents": {
+      "vanilla": "An array plus a while loop",
+      "react": "React's own fiber work loop",
+      "angular": "Angular's view traversal queue",
+      "vue": "Vue's scheduler queue",
+      "svelte": "Svelte's compiled update queue"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "trampoline": {
+    "term": "Trampoline",
+    "eli5": "A loop that calls the next step itself and gets a small answer back, instead of starting the next step from inside the previous one. You always come back to the same place, so the pile never grows.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "hot-path": {
+    "term": "Hot Path",
+    "eli5": "Code that runs constantly — the inside of a big loop, a handler that fires on every keystroke. Anything slow placed there is paid thousands of times a second, so expensive work belongs outside it.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "comment-thread": {
+    "term": "Comment Thread",
+    "eli5": "A page where comments sit under a post, replies sit under comments, and replies to replies keep nesting further in. Because every level looks like the level above it, the usual solution is one piece of UI that asks itself to draw its own children.",
+    "equivalents": {
+      "vanilla": "A render function that calls itself for each reply",
+      "react": "A component that renders itself for each reply",
+      "angular": "A recursive template fed through ngTemplateOutlet",
+      "vue": "A component that references itself by name",
+      "svelte": "<svelte:self>"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "microtask-hop": {
+    "term": "Microtask Hop",
+    "eli5": "The small delay added when a result is handed over through the tiny-job queue instead of being available immediately. Marking a function async costs one of these hops, so its value arrives after the current code finishes rather than during it.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "promise-rejection": {
+    "term": "Promise Rejection",
+    "eli5": "How a promise reports failure instead of returning a value — like a delivery that comes back marked 'could not deliver'. Inside an async function any throw becomes a rejection, and the caller's await turns it back into an ordinary error they can catch.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "method": {
+    "term": "Method",
+    "eli5": "A function that lives on an object and is normally called with a dot in front of it. Whatever sits before the dot is what gets handed in as this — which is why the very same function behaves differently once it is copied out and called on its own.",
+    "equivalents": {
+      "vanilla": "A function stored as a property and called with a dot",
+      "react": "Class component methods; function components have none",
+      "angular": "Methods on the component class",
+      "vue": "Methods in the Options API; plain functions in script setup",
+      "svelte": "Plain functions in the script block"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "allocation": {
+    "term": "Allocation",
+    "eli5": "Asking the runtime for a brand-new piece of memory at the moment it is needed, then leaving the cleaner to reclaim it later. Using space already set aside for the current call costs nothing extra, so the difference between the two is easy to notice in a loop.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
   }
 }

@@ -12,5 +12,104 @@
     "term": "Microtask",
     "eli5": "A tiny job that has to finish before anything else happens. Promise callbacks and observers run here, so they get ahead of timers and of repainting the screen.",
     "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  },
+  "v8": {
+    "term": "V8",
+    "eli5": "The program that actually runs JavaScript inside Chrome, Edge and Node.js. Your source text is turned into its own instruction list and executed — JavaScript on its own is only text.",
+    "equivalents": {
+      "vanilla": "V8 in Chromium/Node — Safari uses JavaScriptCore, Firefox uses SpiderMonkey"
+    }
+  },
+  "ignition": {
+    "term": "Ignition (Interpreter)",
+    "eli5": "The part of V8 that starts running your code straight away, walking a list of simple instructions one at a time. It starts instantly, and it remembers exactly which instruction each function has reached.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "bytecode": {
+    "term": "Bytecode",
+    "eli5": "The list of simple instructions V8 turns your source into before running it. It is smaller and more uniform than your code, and it is what the interpreter reads out step by step.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "bytecode-offset": {
+    "term": "Bytecode Offset",
+    "eli5": "A number saying which instruction a function had reached. When a paused function is woken up again the engine jumps straight back to this number, which is how code continues after an await.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "stack-frame": {
+    "term": "Stack Frame",
+    "eli5": "One shelf in the pile for one call: where to return to, where the caller's shelf is, a pocket for saved values, and where in the instruction list the call currently is. Added on call, removed on return.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "frame-pointer": {
+    "term": "Frame Pointer",
+    "eli5": "A pointer kept in each shelf that points at the shelf below it. It is how the engine climbs back out one shelf at a time, and how a debugger rebuilds the whole pile after a crash.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "context-pointer": {
+    "term": "Context Pointer",
+    "eli5": "A pointer from the shelf to the box of saved values the call is using. When an inner function keeps those values alive, the pointer aims at a box kept in long-term storage instead of on the shelf.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "stack-guard": {
+    "term": "Stack Guard",
+    "eli5": "A marker near the edge of the memory set aside for the pile. Every new shelf checks that it has not reached the marker. That space belongs to a single thread, so each thread gets its own ceiling.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "stack-overflow": {
+    "term": "Stack Overflow (RangeError)",
+    "eli5": "The pile grew until it hit the marker, so the engine refuses the next shelf and throws RangeError: Maximum call stack size exceeded. The limit is on memory used, so it depends on how big each shelf is, not on a fixed number of calls.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "realm": {
+    "term": "Realm",
+    "eli5": "A separate universe of JavaScript with its own globals and its own built-in objects. An iframe or a worker thread is a different universe — the Array name there is not the same Array as here.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "lexical-environment": {
+    "term": "Lexical Environment",
+    "eli5": "The part of the packet that answers which names can be seen here, and where to look next if one is missing. Block-scoped names live here, which is why they disappear when the block ends.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "variable-environment": {
+    "term": "Variable Environment",
+    "eli5": "The sibling list that holds plain var and function declarations for a whole function. That is why one var is visible everywhere inside its function, while a let declared inside an if block is not.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "private-environment": {
+    "term": "Private Environment",
+    "eli5": "The third list, which records the #private fields a class body may touch. It exists so #secret can only be read by code literally written inside that class.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "heap-context": {
+    "term": "Heap Context",
+    "eli5": "When an inner function keeps a value alive after the function that made it has finished, the engine moves that value out of the temporary shelf into long-term storage as a shared box. If nothing keeps it, it stays on the shelf and costs nothing extra.",
+    "equivalents": {
+      "vanilla": "V8 Context object (context allocation)",
+      "react": "Hooks state kept per fiber, not per call",
+      "angular": "Values kept on the LView",
+      "vue": "Dependencies kept on the reactive target",
+      "svelte": "Instance variables kept in the compiled closure"
+    },
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "async-state-machine": {
+    "term": "Async State Machine",
+    "eli5": "A function that uses await is rewritten into something that can pause and resume: it saves a bookmark and its values, hands control back, and later continues at the same bookmark. While paused it is not on the pile at all.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "tail-call": {
+    "term": "Proper Tail Call",
+    "eli5": "A last-step call that, in some languages, reuses the current shelf instead of adding a new one, so a recursive loop needs no extra space. JavaScript engines do not do this in practice, so deep last-step recursion still runs out of room.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "inline-frame": {
+    "term": "Inlined Frame",
+    "eli5": "A call the optimiser pasted into its caller, so it never got a shelf of its own. Debuggers can still show it because the engine kept a map of what was pasted where.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "locals": {
+    "term": "Locals",
+    "eli5": "The private work space one call keeps for its own variables — the numbered pigeonholes inside its shelf. More variables means a bigger shelf, so the same number of calls fills the reserved space sooner.",
+    "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
   }
 }

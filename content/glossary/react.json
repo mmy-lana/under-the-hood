@@ -9,5 +9,27 @@
       "svelte": "Compiled update block"
     },
     "relatedTopic": "/frontend/react/fiber-reconciler-work-loop"
+  },
+  "render-phase": {
+    "term": "Render Phase",
+    "eli5": "The part of a React update where your component functions are simply called to work out what the page should look like. Nothing on screen changes yet — it is a dry run that produces a description.",
+    "equivalents": {
+      "vanilla": "Calling a function that builds elements, then updating the page yourself",
+      "angular": "Change detection evaluating a template",
+      "vue": "A render effect running for one component",
+      "svelte": "A compiled update block running"
+    },
+    "relatedTopic": "/frontend/react/fiber-reconciler-work-loop"
+  },
+  "concurrent-rendering": {
+    "term": "Concurrent Rendering",
+    "eli5": "React preparing a screen in pieces, and being allowed to throw that work away and start again when something more urgent arrives. Because a render can be abandoned halfway, that work cannot live on the ordinary call pile.",
+    "equivalents": {
+      "vanilla": "Not possible — finished work is always finished",
+      "angular": "Signals + zoneless scheduling",
+      "vue": "Scheduler queue batches and flushes",
+      "svelte": "Compiled effects flush in a microtask"
+    },
+    "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
   }
 }

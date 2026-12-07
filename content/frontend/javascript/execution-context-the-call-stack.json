@@ -1,0 +1,114 @@
+{
+  "id": "execution-context-the-call-stack",
+  "title": "Execution context & the call stack",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "lastUpdated": "2026-12-07",
+  "tags": [
+    "execution-context",
+    "call-stack",
+    "hoisting",
+    "this-binding",
+    "stack-trace",
+    "recursion"
+  ],
+  "prerequisites": [
+    "How to declare variables and functions (let/const/var, function declarations vs expressions)",
+    "What a function call and a return value are"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture one cook in a kitchen with a tall pile of trays. The boss says 'make a sandwich', so the cook slides a fresh tray onto the pile, lays out only what that sandwich needs — bread, knife, one tomato — and works on the tray sitting on top of the pile. Nothing else is touched, because only the top tray is within reach. Halfway through, the recipe says 'first make the sauce'. So the cook slides a new tray on top with the sauce things, finishes the sauce, lifts that tray off, and the sandwich tray is revealed again, still holding exactly what it held before, and the cook carries on from the exact step where it stopped. Every tray remembers its own ingredients and its own place in its own recipe, even though the cook only ever holds one tray at a time. When the sandwich tray finally comes off too, the pile is empty and the cook is free. That is how a program keeps its place in many tasks at once: one tray per task, newest on top, only the top one moving, and the bottom one finishes last.",
+    "junior": "Every time JavaScript runs code it creates an [[execution-context|execution context]]: the record of what that piece of code is allowed to see and what it currently holds (its arguments, its local variables, the value of this, and a link to the outer scope). There is always a global context, and every function call creates a new one. Two passes happen for each context. A creation pass reserves the bindings before any statement runs: var bindings exist and equal undefined; let/const/class bindings exist but are uninitialised (the [[temporal-dead-zone|Temporal Dead Zone]], so reading throws ReferenceError); function declarations are created fully formed (which is why you can call a function before the line that defines it); and this is bound depending on how the call was made. Then the execution pass runs your statements top to bottom and assigns values. That two-pass behaviour is what people call [[hoisting|hoisting]] — clock that no code is literally moved. The contexts live on the [[call-stack|call stack]], a last-in-first-out list: when main() calls a() which calls b(), the stack is [global, a, b]; b runs, returns, its context pops, and a resumes at exactly the statement after the call. Only the top frame executes; the ones underneath are frozen but intact. Everyday consequences: an error's [[stack-trace|stack trace]] is literally this list, read so that the top frame is where it threw and lower frames are who called it; [[recursion|recursion]] depth is bounded by the engine (roughly ten to twelve thousand frames in V8, fewer in some browsers) and overflowing throws [[stack-overflow|RangeError: Maximum call stack size exceeded]]; and async/await unwinds the physical stack between awaits because the engine saves the resumption point and replays it from the [[microtask|microtask]] queue later. The async keyword also has a price: it delays its result by one [[microtask-hop|extra trip through the microtask queue]] and turns a throw into a [[promise-rejection|promise rejection]] instead of a synchronous error. Arrow functions still create a context for their parameters and locals, but they do not bind their own [[this-binding|this]] or [[arguments-object|arguments]], so those resolve lexically from the enclosing context. TypeScript changes none of this at runtime — types are erased, the running program is exactly the JavaScript one. Useful tools: new Error().stack, console.trace(), Error.captureStackTrace (V8/Node), and the Call Stack pane in DevTools.",
+    "senior": "Architecturally the call stack is a bounded, synchronous, per-thread resource, which drives three design rules. First, depth is a constraint that belongs to your data, not your code: [[recursion|recursive tree walkers]], recursive renderers such as a [[comment-thread|comment thread]], recursive JSON/URL validators and recursive data transformations will blow the stack exactly when production data gets deep — and server-side stack budgets are usually smaller than the browser's and invisible to the user. So any recursion over depth you do not personally control should either be bounded by an explicit limit or converted to iteration with an [[explicit-stack|explicit heap-allocated work stack]], which also turns O(depth) stack memory into O(width)-ish controllable memory. Second, the stack is not a continuation: it cannot survive an asynchronous boundary, which is why anyone needing pause/resume moves state off it — async/await compiles a frame into a [[async-state-machine|heap state machine]], generators keep explicit state, React keeps its [[fiber|fiber work loop]] on the heap so a render can be abandoned mid-flight. It is also why error monitoring has to stitch async causes (Sentry async traces, Chrome's Async stack toggle) and why profilers split a flame graph into synchronous stacks plus async continuations. Third, frames cost real money: memory per push, CPU per push/pop, and especially Error construction, which walks and materialises frames — throwing as control flow in a [[hot-path|hot path]] is a throughput killer, and very deep stacks produce unusably large reports. When NOT to use recursion: unbounded or user-controlled depth; hot loops; anywhere you must abandon or pause a computation; anywhere you cannot afford O(depth) memory. Also note the limit is per thread, so a Worker is the legitimate way to buy a bigger stack — but designing to the limit instead of restructuring the traversal is a smell.",
+    "underTheHood": "In [[v8|V8]] the call stack is a contiguous memory region per isolate-thread with a stack pointer and a [[stack-guard|stack limit guard]]. Each push checks the limit and throws [[stack-overflow|RangeError: Maximum call stack size exceeded]] when it is crossed. An [[stack-frame|Ignition frame]] holds roughly a return address, the caller's [[frame-pointer|frame pointer]], the [[context-pointer|context pointer]], the function object, the current [[bytecode-offset|bytecode offset]] (so the [[ignition|interpreter]] can resume), plus parameter and [[locals|local slots]]; the interpreter executes [[bytecode|bytecode]] with an accumulator and a register file rather than native stack slots. TurboFan-optimised code can inline callees so they have no frame at all, and stack walking then reconstructs the [[inline-frame|inline frames]] from deoptimisation metadata — which is why stack traces still show functions that were inlined. The language spec's [[execution-context|ExecutionContext]] (with [[lexical-environment|LexicalEnvironment]], [[variable-environment|VariableEnvironment]], [[private-environment|PrivateEnvironment]] and a [[realm|Realm]]) is a specification record on the spec's execution context stack; implementations do not literally allocate that object per call. V8 materialises a [[heap-context|heap Context object]] only when an inner [[closure|closure]] captures a variable ([[allocation|context allocation]]), so non-escaping locals stay cheap stack slots. Scope chain links are pre-resolved parent pointers on those contexts, and global lookups go through inline caches. await compiles the surrounding function into a [[async-state-machine|resumable state machine]]: between awaits your function is not on the stack at all, and it is re-entered at the saved bytecode offset when the awaited promise settles, which is why a synchronous stack trace cannot span an await and why V8 has to stitch async traces from stored promise chains. V8 also does not implement ES6 [[tail-call|proper tail calls]], so deep tail recursion still overflows."
+  },
+  "rosettaStone": {
+    "react": "Every render is literally a JavaScript call of your component function, so hooks are indexed by call order on that render's stack — that is the real reason hooks cannot be conditional and why you get 'Rendered more hooks than during the previous render'. Because concurrent React may abandon a render mid-flight, it cannot rely on the native stack staying alive: the work loop and fiber tree live on the heap. React's vocabulary: 'render phase', 'work loop', 'fiber' — never 'execution context'.",
+    "angular": "Change detection walks the component tree over internal view structures (LView/tView), not one native frame per user component; the scheduled traversal is explicit state, not recursion. Async causal context is carried by Zone.js (or the zoneless scheduler in Angular 17+), which is Angular's version of an async-aware stack. Angular's names: 'change detection run', 'zone task', 'LView'.",
+    "vue": "setup() runs once per component instance, then reactive effects re-execute individual functions — there is no whole-tree function re-entry the way React has. Updates are pushed onto an explicit, heap-allocated scheduler queue and flushed in microtasks. Vue's names: 'effect', 'scheduler queue', 'render effect'.",
+    "svelte": "The compiler emits straight-line code and direct function calls instead of a virtual render stack, so a deep component tree adds far fewer native frames than React's call-per-component model; effects are scheduled on microtasks with a compiled dependency graph. Name change worth noticing: what React and Vue call 're-render' has no per-call stack frame at all in Svelte's compiled output."
+  },
+  "codeComparison": {
+    "title": "Unbounded recursion on nested data vs an explicit heap stack",
+    "summary": "[[recursion|Recursion]] puts one [[stack-frame|native frame]] per level of nesting, so data depth — not your code — decides whether you overflow. Iterating with your own [[explicit-stack|array stack]] keeps the native stack one frame deep and turns depth into a controlled, inspectable resource.",
+    "legacyOrBad": {
+      "label": "Recursive tree walk (one frame per level)",
+      "snippet": "function countComments(c) {\n  return 1 + (c.replies ?? []).reduce((n, r) => n + countComments(r), 0); // ❌ one frame per nesting level\n}",
+      "fullFile": {
+        "filename": "comment-tree-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD / naive: one call-stack frame per level of nesting.\n// Depth is decided by the data, so a deep thread crashes the app.\nexport function countComments(comment) {\n  // ❌ Each recursive call pushes a new execution context onto the stack,\n  // and no frame can pop until the deepest branch returns.\n  let total = 1;\n  for (const reply of comment.replies ?? []) {\n    total += countComments(reply); // one new frame per nesting level\n  }\n  return total;\n}\n\n// A real support thread can nest tens of thousands of replies deep.\n// V8's budget is roughly 10-12k frames, so this throws:\n//   RangeError: Maximum call stack size exceeded\ntry {\n  countComments(buildDeepThread(50_000));\n} catch (error) {\n  // ❌ The RangeError surfaces far from the real cause, and its stack trace\n  // is thousands of frames long -- slow to create, useless to read.\n  console.error('failed to count comments', error);\n  // ❌ The user just sees a blank comment section with no explanation.\n}\n\nfunction buildDeepThread(depth) {\n  const root = { replies: [] };\n  let node = root;\n  for (let i = 0; i < depth; i += 1) {\n    const child = { replies: [] };\n    node.replies.push(child);\n    node = child;\n  }\n  return root;\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Iterative walk with an explicit stack",
+      "snippet": "const pending = [root];\nwhile (pending.length > 0) {\n  const comment = pending.pop(); // ✅ heap stack: native depth stays 1\n  pending.push(...(comment.replies ?? []));\n}",
+      "fullFile": {
+        "filename": "comment-tree-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: keep the native call stack at depth 1 and manage the traversal\n// depth ourselves on the heap, where we can cap it, log it, and inspect it.\nexport function countComments(root) {\n  let total = 0;\n  // ✅ An explicit LIFO work stack replaces the implicit call stack.\n  const pending = [root];\n\n  while (pending.length > 0) {\n    // ✅ pop() is the 'return to caller' step, without any frame churn.\n    const comment = pending.pop();\n    total += 1;\n    for (const reply of comment.replies ?? []) {\n      pending.push(reply); // push = 'recurse later', zero stack growth\n    }\n  }\n\n  return total;\n}\n\n// ✅ Still guard the data, and preserve the causal chain with Error cause\n// (ES2022) instead of throwing a bare, context-free error.\nexport function countCommentsSafely(root) {\n  if (root === null || typeof root !== 'object') {\n    throw new TypeError('countCommentsSafely expects a comment node');\n  }\n  try {\n    return countComments(root);\n  } catch (error) {\n    throw new Error('Failed to count comments', { cause: error });\n  }\n}\n\n// ✅ Depth is now observable, so you can assert on it in tests:\n// expect(countComments(buildDeepThread(500_000))).toBe(500_001);"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does hoisting mean the engine physically moves declarations to the top of the file? Walk me through what actually happens before your first statement runs.",
+      "contextIntro": "Interviewers ask this to separate people who memorised the sentence 'hoisting moves declarations up' from people who can describe the two-phase [[execution-context|execution context]] creation that actually causes the behaviour.",
+      "detailedAnswer": "No code is relocated. When a context is created (global, function, or block), a creation pass builds its environment before executing a single statement. var bindings are declared and initialised to undefined. Function declarations are created fully formed, which is why calling one above its definition works — and why a later function declaration overrides an earlier var of the same name. let, const, and class create bindings that exist but are uninitialised (the [[temporal-dead-zone|Temporal Dead Zone]]), so any read before the declaration line throws ReferenceError. [[this-binding|this]] is bound at this point according to the call site. Only after that does the execution pass run your statements in order and assign values. So the observable effect looks like movement, but the mechanism is a declaration phase followed by an initialisation phase.",
+      "trapWarning": "The junior answer is 'the compiler moves var and function declarations to the top of the file'. Nothing is moved; a binding is created early in a separate phase. A second common miss is claiming let is not hoisted — it is hoisted, just in the TDZ, which is a different (and much more precise) statement than 'not hoisted'. A third is confusing hoisting of var with block scoping of let: the var binding is function-scoped precisely because it lands in the function's [[variable-environment|variable environment]], not the block's."
+    },
+    {
+      "question": "Where does `this` come from, and why is an arrow function's `this` different?",
+      "contextIntro": "A precise answer shows you know that [[this-binding|this]] is part of the [[execution-context|execution context]] resolved from the call site, not something that lives inside the function body.",
+      "detailedAnswer": "[[this-binding|this]] is a binding on the [[execution-context|execution context]], set when the call happens, by how the call happens: [[method|obj.method()]] takes obj; new F() creates a fresh object; .call/.apply/.bind take the explicit value; a plain fn() gets undefined in strict mode or module code and the global object in sloppy mode. Arrow functions carry no this binding of their own — their this mode is lexical — so [[this-binding|this]] (and [[arguments-object|arguments]] and super) resolve through the scope chain to the enclosing context. That is why an arrow created inside a method keeps that method's this no matter who invokes it, and why an arrow defined at module top level keeps the module's this (undefined).",
+      "trapWarning": "The junior answer is 'arrow functions have no execution context' or 'no scope' — they have both; a parameter and a local in an arrow are absolutely in a context. What they lack is their own this/arguments binding. Another frequent wrong answer is 'this refers to the function itself' (it does not — for that you need a named function or Function.prototype.name). Also beware claiming this is 'the scope': it is not part of variable lookup at all, which is why an arrow cannot even be rebound with .call."
+    },
+    {
+      "question": "A bug reproduces only when a function is reached from an event handler, and its stack trace shows your function as the very first frame with nothing below it. Why can the stack be missing frames, and how do you debug it?",
+      "contextIntro": "This checks whether you know the [[call-stack|stack]] is a synchronous thing that legitimately unwinds, and whether you can rebuild causality when the physical stack is gone.",
+      "detailedAnswer": "That is correct behaviour, not corruption. By the time the continuation runs, the function that scheduled it has returned and its frames are gone — the async boundary destroyed the physical chain. Engines reconstruct a logical chain from saved state: [[v8|V8]] links async [[stack-trace|stack traces]] across promise resolutions, Chrome DevTools has an Async call stack toggle, Node accepts async stack traces and --enable-source-maps. Practically: log or console.trace() at the boundary that schedules the work, pass the original call site as a tagged field on the error, keep the original error via Error cause, and trim irrelevant frames with Error.captureStackTrace(target, callerFn) when wrapping.",
+      "trapWarning": "The junior answer is 'the stack got too deep' or 'the stack was garbage collected'. Neither happened — the stack unwound cleanly by design. The lost information is causality across the async boundary, which is a completely different problem from depth. Another trap: assuming logging inside the try/catch is enough — if the throw happens in a later microtask, the catch never sees it, which is exactly why unhandled rejections exist."
+    },
+    {
+      "question": "Is 'Maximum call stack size exceeded' really about how many times you recursed, and can you just raise the limit?",
+      "contextIntro": "Tests whether you understand the stack as a bounded implementation resource rather than a fixed magic number, and whether you reach for a structural fix or a flag.",
+      "detailedAnswer": "It is about total [[stack-frame|frame]] bytes, not a fixed count: a function with many locals, a big object literal, or several captured variables consumes more per frame, so the same recursion depth can succeed in one function and overflow in another. The budget is per thread and configurable in Node (--stack-size), and Worker threads get their own [[stack-guard|stack]], which is the legitimate way to get more depth without restructuring. But the architectural answer is that you never design to the limit: convert deep [[recursion|recursion]] to iteration with an [[explicit-stack|explicit array/Worklist]] (constant native depth), use a [[trampoline|trampoline]], or chunk the work and yield at async boundaries so each chunk starts from a fresh shallow stack.",
+      "trapWarning": "The junior answers are 'it's always about 10,000' (the count varies with frame size, engine, and configuration), 'raise the stack size and ship it' in a browser (you cannot — it is not a web API), or 'convert to a while loop' as if that alone were the fix: the loop only helps if you also move the pending work into your own data structure, which changes O(depth) stack memory into something you can bound. Also note [[v8|V8]] does not implement [[tail-call|proper tail calls]], so 'just use tail recursion' is not portable advice for JS."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is pushed onto the call stack when you invoke a function in JavaScript?",
+      "options": [
+        "A new execution context for that specific call",
+        "A copy of every variable declared in the file",
+        "A brand-new global scope",
+        "The function's return value, pre-allocated"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each invocation creates one [[execution-context|execution context]] holding that call's arguments, locals, [[this-binding|this binding]] and outer-scope link, and pushes it onto the stack. When the call returns, that context pops and the caller resumes. Copies of file-wide variables and new global scopes are not created per call — there is one global context for the whole program."
+    },
+    {
+      "question": "Given `console.log(typeof pizza); var pizza = 5;` what is logged, and why?",
+      "options": [
+        "`undefined`, because the `var` binding is created and initialised to undefined during the creation phase",
+        "It throws `ReferenceError`, because `pizza` is used before it is declared",
+        "`5`, because hoisting assigns the value before the program runs",
+        "`null`, because the binding exists but holds no value yet"
+      ],
+      "correctIndex": 0,
+      "explanation": "var bindings are declared and initialised to undefined in the creation pass, so the read succeeds and yields undefined; the assignment to 5 only happens when the execution pass reaches that line. Had it been let/const, the binding would exist but be uninitialised in the [[temporal-dead-zone|TDZ]], and the same code would throw ReferenceError."
+    },
+    {
+      "question": "An arrow function is defined inside a class method. Which statement is accurate?",
+      "options": [
+        "The arrow creates its own execution context for parameters and locals, but resolves `this` lexically from the method",
+        "The arrow has no execution context at all, so it cannot declare local variables",
+        "The arrow always has `this === undefined` regardless of where it is defined",
+        "The arrow's `this` is rewritten by the engine into `arguments`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Arrow functions do create a [[execution-context|context]] for their parameters and locals — what they lack is their own [[this-binding|this]] (and [[arguments-object|arguments]]/super) binding, so those resolve through the scope chain to the enclosing execution context. Because this is lexical, .call/.bind cannot rebind it either."
+    }
+  ]
+}

@@ -9,5 +9,27 @@
       "svelte": "Compiled update block"
     },
     "relatedTopic": "/frontend/angular/custom-structural-directives-viewcontainer"
+  },
+  "change-detection": {
+    "term": "Change Detection",
+    "eli5": "Angular walking its cached description of a page to compare old values with new ones and touch only what changed. It is a scheduled sweep over stored data, not a fresh call of every template.",
+    "equivalents": {
+      "vanilla": "Updating the page yourself when data changes",
+      "react": "Render phase + reconciliation",
+      "vue": "Reactive effects re-running a render function",
+      "svelte": "Compiled update blocks re-running"
+    },
+    "relatedTopic": "/frontend/angular/zoneless-change-detection"
+  },
+  "zone-task": {
+    "term": "Zone Task",
+    "eli5": "A wrapper that let Angular notice an asynchronous thing had happened — a click, a timer, a finished request — so it knew when to check the screen. Newer Angular can schedule that check itself and drop the wrapper.",
+    "equivalents": {
+      "vanilla": "Add an event listener and remember to redraw",
+      "react": "setState / scheduling an update",
+      "vue": "A state change triggering a queued effect",
+      "svelte": "A state change triggering a compiled effect"
+    },
+    "relatedTopic": "/frontend/angular/zoneless-change-detection"
   }
 }
