@@ -45,6 +45,16 @@ export interface InterviewGotcha {
   trapWarning: string;
 }
 
+export interface QuizQuestion {
+  question: string;
+  /** Answer choices; at least 2, one of which is correct. */
+  options: string[];
+  /** Index into `options` pointing at the correct choice. */
+  correctIndex: number;
+  /** Why the correct answer is correct, revealed after answering. */
+  explanation: string;
+}
+
 export interface TopicSchema {
   id: string;
   title: string;
@@ -60,6 +70,8 @@ export interface TopicSchema {
   /** Framework equivalents keyed by `react|angular|vue|svelte`. */
   rosettaStone?: Record<string, string>;
   codeComparison: CodeComparison;
-  /** EXACTLY TWO gotchas required. */
-  interviewGotchas: [InterviewGotcha, InterviewGotcha];
+  /** 2 to 4 gotchas required. */
+  interviewGotchas: InterviewGotcha[];
+  /** Optional reinforcement quiz, 2+ questions when present. */
+  quiz?: QuizQuestion[];
 }

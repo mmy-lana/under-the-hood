@@ -4,6 +4,7 @@
   import Badge from '$lib/components/atoms/Badge.svelte';
   import DepthPill from '$lib/components/atoms/DepthPill.svelte';
   import InterviewGotchaCard from '$lib/components/molecules/InterviewGotchaCard.svelte';
+  import QuizCard from '$lib/components/molecules/QuizCard.svelte';
   import RosettaTabs from '$lib/components/molecules/RosettaTabs.svelte';
   import SnippetDiffPreview from '$lib/components/molecules/SnippetDiffPreview.svelte';
   import FullDiffModal from '$lib/components/organisms/FullDiffModal.svelte';
@@ -158,6 +159,18 @@
       <InterviewGotchaCard gotcha={gotcha} index={i} defaultOpen={i === 0} />
     {/each}
   </section>
+
+  <!-- Quiz -->
+  {#if topic.quiz && topic.quiz.length > 0}
+    <section class="mb-8 space-y-4" aria-labelledby="quiz-heading">
+      <h2 id="quiz-heading" class="text-lg font-semibold text-text">
+        Quick quiz
+      </h2>
+      {#each topic.quiz as question, i (i)}
+        <QuizCard quiz={question} index={i} />
+      {/each}
+    </section>
+  {/if}
 
   <!-- Prev / next -->
   <nav class="grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2" aria-label="Topic navigation">
