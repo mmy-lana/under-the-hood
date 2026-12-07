@@ -81,12 +81,22 @@ export function assertValidTopic(raw: unknown, path: string): asserts raw is Top
   assertDiffSide(codeComparison['legacyOrBad'], path, 'legacyOrBad');
   assertDiffSide(codeComparison['modernOrGood'], path, 'modernOrGood');
 
-  // interviewGotchas: EXACTLY 2.
+  // interviewGotchas: 2 to 4 items.
   const gotchas = raw['interviewGotchas'];
-  if (!Array.isArray(gotchas) || gotchas.length !== 2)
-    fail(path, 'interviewGotchas must be an array of exactly 2 items');
+  if (!Array.isArray(gotchas) || gotchas.length < 2 || gotchas.length > 4)
+    fail(path, 'interviewGotchas must be an array of 2 to 4 items');
   for (let i = 0; i < gotchas.length; i++) {
     assertGotcha(gotchas[i], path, i);
+  }
+
+  // quiz (optional): 2+ well-formed multiple-choice questions.
+  const quiz = raw['quiz'];
+  if (quiz !== undefined) {
+    if (!Array.isArray(quiz) || quiz.length < 2)
+      fail(path, 'quiz, when present, must be an array of at least 2 items');
+    for (let i = 0; i < quiz.length; i++) {
+      assertQuizQuestion(quiz[i], path, i);
+    }
   }
 }
 
@@ -115,4 +125,21 @@ function assertGotcha(value: unknown, path: string, index: number): void {
         `interviewGotchas[${index}].${key} must be a non-empty string`
       );
   }
+}
+
+function assertQuizQuestion(value: unknown, path: string, index: number): void {
+  if (!isRecord(value)) fail(path, `quiz[${index}] must be an object`);
+  if (!isNonEmptyString(value['question']))
+    fail(path, `quiz[${index}].question must be a non-empty string`);
+  if (!isStringArray(value['options']) || (value['options'] as string[]).length < 2)
+    fail(path, `quiz[${index}].options must be an array of at least 2 non-empty strings`);
+  const correctIndex = value['correctIndex'];
+  if (
+    typeof correctIndex !== 'number' ||
+    correctIndex < 0 ||
+    correctIndex >= (value['options'] as string[]).length
+  )
+    fail(path, `quiz[${index}].correctIndex must be a valid index into options`);
+  if (!isNonEmptyString(value['explanation']))
+    fail(path, `quiz[${index}].explanation must be a non-empty string`);
 }

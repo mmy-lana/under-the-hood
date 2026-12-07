@@ -23,3 +23,5 @@ SPEC.md
 CURATED.md
 repomix-output.xml
 .full-review.md
+*.xlsx
+~$*.xlsx

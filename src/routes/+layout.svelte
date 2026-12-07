@@ -20,8 +20,8 @@
   /** Deployed origin used for canonical / Open Graph URLs (SEO-001). */
   const SITE_ORIGIN = 'https://underthehood.mmylana.my.id';
   const DEFAULT_DESCRIPTION =
-    'A distraction-free, multi-depth technical learning and interview hub for frontend and backend concepts — ELI5 to under-the-hood mechanics.';
-  const SITE_TITLE = 'Under The Hood — multi-depth technical interview hub';
+    'A curated, AI-assisted set of front-end and backend engineering notes, explained at four reading depths — from an ELI5 metaphor down to engine internals.';
+  const SITE_TITLE = 'Under The Hood — AI-assisted engineering notes';
 
   // PERF-001: sidebar + search run off server-built list-view summaries that
   // arrive through page data — the client bundle carries no content JSON.
@@ -131,7 +131,9 @@
   <footer class="border-t border-border">
     <div class="mx-auto flex max-w-screen-2xl flex-col gap-2 px-3 py-6 text-xs text-text-muted sm:flex-row sm:items-center sm:justify-between sm:px-4">
       <p translate="no">
-        Under The Hood — a multi-depth technical interview hub.
+        Under The Hood — AI-assisted engineering notes, curated by hand. Notes are
+        drafted with AI assistance and curated for clarity; they are not a
+        peer-reviewed technical publication.
       </p>
       <p class="flex items-center gap-3">
         <a
