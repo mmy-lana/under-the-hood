@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { browser } from '$app/environment';
   import { page } from '$app/state';
-  import { ArrowRight, CalendarClock, ChevronDown, ChevronRight, Layers, Tag } from '@lucide/svelte';
+  import { ArrowRight, CalendarClock, ChevronDown, ChevronRight, Info, Layers, Tag } from '@lucide/svelte';
   import Badge from '$lib/components/atoms/Badge.svelte';
   import Button from '$lib/components/atoms/Button.svelte';
   import SearchBar from '$lib/components/molecules/SearchBar.svelte';
@@ -143,10 +143,10 @@
 </script>
 
 <svelte:head>
-  <title>Under The Hood — multi-depth technical interview hub</title>
+  <title>Under The Hood — AI-assisted engineering notes</title>
   <meta
     name="description"
-    content="A distraction-free, multi-depth technical learning and interview hub for frontend and backend concepts — ELI5 to under-the-hood mechanics."
+    content="A curated, AI-assisted set of front-end and backend engineering notes, explained at four reading depths — from an ELI5 metaphor down to engine internals."
   />
 </svelte:head>
 
@@ -157,9 +157,9 @@
       <span translate="no">Under The Hood</span>
     </h1>
     <p class="mt-3 text-base leading-relaxed text-text-muted sm:text-lg">
-      Every topic is explained at four depths — an ELI5 metaphor, a practical
-      junior walkthrough, a senior architectural view, and the real
-      under-the-hood mechanics. No fluff, no videos, just the machinery.
+      Each note is explained at four depths — an ELI5 metaphor, a practical
+      junior walkthrough, a senior architectural view, and the underlying
+      mechanics. Drafted with AI assistance, then curated by hand.
     </p>
     <div class="mt-6 w-full sm:max-w-xl">
       <SearchBar onopen={openSearch} />
@@ -175,9 +175,36 @@
       </Button>
     </div>
     <p class="mt-4 text-sm text-text-muted">
-      {data.allTopics.length} topics · press
+      A curated, AI-assisted set of front-end and backend notes · press
       <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-xs">⌘&nbsp;K</kbd>
       to search.
+    </p>
+  </div>
+</section>
+
+<!-- AI assistance + provenance disclosure (D-053): visible on the hub surface. -->
+<section class="mb-8" aria-labelledby="provenance-title">
+  <div class="rounded-xl border border-border bg-surface p-4">
+    <div class="flex items-center gap-2">
+      <Info class="h-5 w-5 text-accent" aria-hidden="true" />
+      <h2 id="provenance-title" class="text-base font-semibold text-text sm:text-lg">
+        How these notes are made
+      </h2>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed text-text-muted">
+      These are AI-assisted study notes. Every entry was drafted with AI
+      assistance and then curated by hand — they are not peer-reviewed, not
+      original research, and not a substitute for official documentation.
+    </p>
+    <dl class="mt-3 flex flex-col gap-1.5 text-sm text-text-muted">
+      <div class="flex flex-wrap items-baseline gap-x-2">
+        <dt class="font-mono text-xs text-text">[EXISTING]</dt>
+        <dd>Drafted with AI assistance, validated against the content schema, and curated.</dd>
+      </div>
+    </dl>
+    <p class="mt-3 text-xs text-text-muted">
+      Curated means edited for clarity, structure, and schema consistency — not
+      independently verified against upstream sources.
     </p>
   </div>
 </section>
