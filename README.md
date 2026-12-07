@@ -1,6 +1,8 @@
 # Under The Hood
 
-> **Deep-dive, distraction-free technical documentation and interview preparation hub — explained across four progressive depths from ELI5 to engine internals.**
+> **A curated, AI-assisted set of front-end and backend engineering notes — each concept explained across four progressive depths, from an ELI5 metaphor to engine internals.**
+>
+> These notes are drafted with AI assistance and curated by hand. They are **not** a technical publication and carry no claim of peer review, original research, or professional engineering approval — see [AI Assistance and Content Provenance](#ai-assistance-and-content-provenance).
 
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-5.0_(Runes)-FF3E00?style=flat&logo=svelte&logoColor=white)](https://svelte.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -22,7 +24,25 @@ Most framework documentations suffer from two extremes:
 1. **Too shallow**: Basic tutorials stop at *"here is the syntax, it just works."*
 2. **Too fragmented**: You have to jump between 5 different blog posts, GitHub RFCs, and source code files to understand what happens in the DOM, compiler AST, or memory heap when things break.
 
-**Under The Hood** solves this by providing a unified **Universal Concept Matrix** for top Frontend and Backend stacks, structured so anyone from a beginner to a staff engineer can master the underlying mechanics without fluff.
+**Under The Hood** collects these into a unified **Universal Concept Matrix** for top Frontend and Backend stacks — AI-assisted study notes that can be read at whatever level of detail you need, without wading through fluff.
+
+---
+
+## AI Assistance and Content Provenance
+
+Every note in this repository was **drafted with AI assistance and then curated by hand**. Nothing here is peer-reviewed, independently verified against upstream sources, or presented as original research. Treat the notes as study aids — not as a technical publication, and not as a professional engineering credential.
+
+Provenance labels are recorded in the topic inventory (`CURATED.md`):
+
+| Label | Meaning |
+| --- | --- |
+| `[EXISTING]` | Already generated (with AI assistance), validated, and live in the repository. |
+| `[NEW]` | Added to the inventory after the original build batch. The note file exists in `content/` and is published like every other entry. |
+
+Precisely what those words mean here:
+
+* **Validated** — the JSON satisfies the schema and structural rules enforced at build time by `src/lib/content/validate.ts` (four non-empty depth fields, two to four gotcha cards, a well-formed quiz when present, required keys present). It is a *structural* check, not a factual review.
+* **Curated** — edited for clarity, structure, and consistency. It is not a fact-check against primary sources, and no third party has reviewed the content.
 
 ---
 
@@ -42,10 +62,11 @@ Most framework documentations suffer from two extremes:
 * **Side-by-Side & Stacked Diff Viewer**:
   * **Desktop ($\ge$1024px)**: 2-column split view with synchronized ratio scrolling.
   * **Mobile (<1024px)**: Stacked vertical stream (Top: Legacy $\rightarrow$ Bottom: Modern) with horizontal code preservation.
-* **Interview Gotcha Cards**: Exactly two structured gotchas per topic featuring:
+* **Interview Gotcha Cards**: Two to four structured gotchas per topic featuring:
   *  `Context`: The real-world scenario and why interviewers test this.
   *  `The Mechanical Answer`: Concrete technical breakdown.
   *  `Trap Warning`: The common naive assumption candidates make.
+* **Optional Quick Quiz**: Topics that ship a `quiz` array get an interactive multiple-choice card per question — pick an answer, the correct option and your mistake are highlighted with the explanation revealed, then "Try again" to reset. Topics without a quiz simply skip the section.
 * **Static Performance (heavy lifting at build time)**:
   * Pre-rendered using SvelteKit SSG (`@sveltejs/adapter-static`) — every page is fully readable HTML before any JavaScript runs.
   * Shiki syntax highlighting runs **strictly at build time** — no runtime highlighter bundle ships to the browser.
@@ -66,11 +87,12 @@ Most framework documentations suffer from two extremes:
 
 ---
 
-##  Seed Content Library (285 Topics)
+##  Content Library
 
-15 topics per subcategory across 19 stacks — 165 frontend and 120 backend. Highlights:
+A curated, AI-assisted set of notes across 19 stacks, with the same small set of
+entries per stack so the library grows predictably. Highlights:
 
-### Frontend (165 topics · 11 stacks)
+### Frontend
 * **Angular**: `@for` vs `*ngFor`, `@defer` Deferrable Views, Signals vs RxJS Observables
 * **React**: React Compiler Auto-Memoization, Server Components Boundary (RSC), `useEffect` vs DOM Paint Cycle
 * **Vue**: Proxy & Reflect Reactivity Trapping, `<script setup>` Compiler Mechanics, `v-memo` DOM Patch Bailout
@@ -78,7 +100,7 @@ Most framework documentations suffer from two extremes:
 * **Next.js**: App Router Caching Layers, Server Actions RPC Protocol, Streaming SSR with Suspense
 * **Also covered**: CSS engine mechanics, JavaScript semantics, browser internals, SolidJS, HTMX, Bun
 
-### Backend (120 topics · 8 stacks)
+### Backend
 * **Java & Spring Boot**: JVM Stack vs Heap & Escape Analysis, Virtual Threads (Project Loom), Spring Bean Lifecycle & CGLIB Proxies
 * **Go (Golang)**: `hchan` Ring Buffer & Mutex Locking, GMP Scheduler & Work Stealing, Slices 3-Word Header & Aliasing
 * **Node.js & NestJS**: Event Loop Phases & Microtask Drain, Buffer Memory vs Streams Backpressure, NestJS Dependency Injection Container
@@ -207,7 +229,7 @@ Ideas and features planned for future releases:
   * Frontend: SolidJS, Qwik, HTMX, Astro Islands.
   * Backend: Kotlin / Ktor, Bun runtime, Elixir / Phoenix LiveView, Rust Axum.
 * [ ] **Interactive Visual Memory / DOM Flowcharts**: Lightweight SVG / ASCII interactive diagram cards showing memory pointer changes and DOM tree operations.
-* [ ] **Interview Quiz Mode**: Interactive flashcard mode quizzing candidates on the 2 Gotchas before revealing the mechanical answer.
+* [ ] **Interview Quiz Mode**: Interactive flashcard mode quizzing candidates on the gotchas before revealing the mechanical answer.
 
 ---
 

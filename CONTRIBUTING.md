@@ -33,8 +33,13 @@ file and fails with the offending path if the shape is wrong (see
 - `codeComparison`: `title`, `summary`, and both `legacyOrBad`/`modernOrGood`
   sides with `label`, `snippet`, and `fullFile` (`filename`, `language`,
   `code`).
-- `interviewGotchas`: **exactly two** entries with `question`, `contextIntro`,
+- `interviewGotchas`: **two to four** entries with `question`, `contextIntro`,
   `detailedAnswer`, `trapWarning`.
+- `quiz` (optional): **at least two** questions, each with a non-empty
+  `question`, at least two non-empty `options`, a `correctIndex` that indexes
+  into `options`, and a non-empty `explanation`. Omit the key entirely for
+  topics with no quiz — the topic page renders the section only when it exists
+  and is non-empty.
 - `rosettaStone` (optional): framework → code snippet. Unknown frameworks fall
   back to plain-text highlighting; prefer keys already used in `content/`
   (see `ROSETTA_LANG` in the topic `+page.server.ts`).
