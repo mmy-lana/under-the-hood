@@ -1,15 +1,23 @@
 <script lang="ts">
   import { AlertTriangle, BookOpen, ChevronDown, Lightbulb } from '@lucide/svelte';
   import { cn } from '$lib/utils/cn';
-  import type { InterviewGotcha } from '$lib/content/schema';
+  import RichText from '$lib/components/molecules/RichText.svelte';
+  import type { GlossaryEntrySchema, InterviewGotcha } from '$lib/content/schema';
 
   interface InterviewGotchaCardProps {
     gotcha: InterviewGotcha;
     index: number;
     defaultOpen?: boolean;
+    /** PERF-003: only the glossary entries this topic references. */
+    glossary?: Record<string, GlossaryEntrySchema>;
   }
 
-  let { gotcha, index, defaultOpen = false }: InterviewGotchaCardProps = $props();
+  let {
+    gotcha,
+    index,
+    defaultOpen = false,
+    glossary = {}
+  }: InterviewGotchaCardProps = $props();
 
   // PERF-002: initialise from the prop so the prerendered HTML already shows
   // the default-open card — the old `$effect` flip happened post-hydration and
@@ -55,7 +63,9 @@
           <BookOpen class="h-4 w-4 text-accent" aria-hidden="true" />
           Context
         </h4>
-        <p class="text-sm leading-relaxed text-text-muted">{gotcha.contextIntro}</p>
+        <p class="text-sm leading-relaxed text-text-muted">
+          <RichText text={gotcha.contextIntro} {glossary} />
+        </p>
       </section>
 
       <section class="reading-prose">
@@ -63,7 +73,9 @@
           <Lightbulb class="h-4 w-4 text-accent" aria-hidden="true" />
           The mechanical answer
         </h4>
-        <p class="text-sm leading-relaxed text-text">{gotcha.detailedAnswer}</p>
+        <p class="text-sm leading-relaxed text-text">
+          <RichText text={gotcha.detailedAnswer} {glossary} />
+        </p>
       </section>
 
       <section class="rounded-md border border-red-500/30 bg-red-500/5 p-3">
@@ -74,7 +86,9 @@
           <AlertTriangle class="h-4 w-4" aria-hidden="true" />
           Trap
         </h4>
-        <p class="text-sm leading-relaxed text-text">{gotcha.trapWarning}</p>
+        <p class="text-sm leading-relaxed text-text">
+          <RichText text={gotcha.trapWarning} {glossary} />
+        </p>
       </section>
     </div>
   </div>

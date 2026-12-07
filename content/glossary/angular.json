@@ -1,0 +1,13 @@
+{
+  "lview": {
+    "term": "LView (Logical View)",
+    "eli5": "Angular's private notebook for one part of the page. It holds the values a template needs plus pointers to the real page nodes, so change detection can walk the notebook and touch only what actually changed.",
+    "equivalents": {
+      "vanilla": "Element references kept in your own closures",
+      "react": "Fiber node",
+      "vue": "Component instance + vnode subtree",
+      "svelte": "Compiled update block"
+    },
+    "relatedTopic": "/frontend/angular/custom-structural-directives-viewcontainer"
+  }
+}

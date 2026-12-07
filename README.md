@@ -41,7 +41,7 @@ Provenance labels are recorded in the topic inventory (`CURATED.md`):
 
 Precisely what those words mean here:
 
-* **Validated** — the JSON satisfies the schema and structural rules enforced at build time by `src/lib/content/validate.ts` (four non-empty depth fields, two to four gotcha cards, a well-formed quiz when present, required keys present). It is a *structural* check, not a factual review.
+* **Validated** — the JSON satisfies the schema and structural rules enforced at build time by `src/lib/content/validate.ts` (four non-empty depth fields, two to four gotcha cards, a well-formed quiz when present, no dangling `[[id]]` glossary references, required keys present). It is a *structural* check, not a factual review.
 * **Curated** — edited for clarity, structure, and consistency. It is not a fact-check against primary sources, and no third party has reviewed the content.
 
 ---
@@ -67,6 +67,7 @@ Precisely what those words mean here:
   *  `The Mechanical Answer`: Concrete technical breakdown.
   *  `Trap Warning`: The common naive assumption candidates make.
 * **Optional Quick Quiz**: Topics that ship a `quiz` array get an interactive multiple-choice card per question — pick an answer, the correct option and your mistake are highlighted with the explanation revealed, then "Try again" to reset. Topics without a quiz simply skip the section.
+* **Global Glossary with Hover Cards**: Prose marks a term with `[[id]]`, which renders as a dotted-underline trigger. Hover, focus or tap it for a Wikipedia-style preview — a plain-English definition, the same idea named in other stacks, and a link into the full topic. A page only ships the entries it actually references, so the glossary can grow without weighing any page down.
 * **Static Performance (heavy lifting at build time)**:
   * Pre-rendered using SvelteKit SSG (`@sveltejs/adapter-static`) — every page is fully readable HTML before any JavaScript runs.
   * Shiki syntax highlighting runs **strictly at build time** — no runtime highlighter bundle ships to the browser.

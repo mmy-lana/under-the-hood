@@ -1,15 +1,18 @@
 <script lang="ts">
   import { CircleCheck, CircleQuestionMark, CircleX, RotateCcw } from '@lucide/svelte';
   import Button from '$lib/components/atoms/Button.svelte';
+  import RichText from '$lib/components/molecules/RichText.svelte';
   import { cn } from '$lib/utils/cn';
-  import type { QuizQuestion } from '$lib/content/schema';
+  import type { GlossaryEntrySchema, QuizQuestion } from '$lib/content/schema';
 
   interface QuizCardProps {
     quiz: QuizQuestion;
     index: number;
+    /** PERF-003: only the glossary entries this topic references. */
+    glossary?: Record<string, GlossaryEntrySchema>;
   }
 
-  let { quiz, index }: QuizCardProps = $props();
+  let { quiz, index, glossary = {} }: QuizCardProps = $props();
 
   // `null` = unanswered. Starting unanswered keeps the prerendered HTML identical
   // to the pre-hydration DOM — same reasoning as InterviewGotchaCard's initial
@@ -124,7 +127,9 @@
               Not quite
             {/if}
           </p>
-          <p class="reading-prose text-sm leading-relaxed text-text">{quiz.explanation}</p>
+          <p class="reading-prose text-sm leading-relaxed text-text">
+            <RichText text={quiz.explanation} {glossary} />
+          </p>
           <Button variant="ghost" size="sm" onclick={reset}>
             <RotateCcw class="h-4 w-4" aria-hidden="true" />
             Try again

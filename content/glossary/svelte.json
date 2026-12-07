@@ -1,0 +1,13 @@
+{
+  "rune": {
+    "term": "Rune",
+    "eli5": "A marker in Svelte 5 that tells the compiler \"this value is state\". The compiler then wires up exactly the parts of the page that read it, so changing the value updates only those parts.",
+    "equivalents": {
+      "vanilla": "A variable plus hand-written DOM updates",
+      "react": "useState / useMemo",
+      "angular": "Signal",
+      "vue": "ref / computed"
+    },
+    "relatedTopic": "/frontend/svelte/bindable-and-props-rune"
+  }
+}

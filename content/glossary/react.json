@@ -1,0 +1,13 @@
+{
+  "fiber": {
+    "term": "Fiber",
+    "eli5": "React's bookmark for one unit of work. Each one remembers what to render, what it has already done and where to continue, so React can pause in the middle of rendering and come back later instead of doing everything at once.",
+    "equivalents": {
+      "vanilla": "No equivalent — the main thread just runs to completion",
+      "angular": "LView / TView pair",
+      "vue": "VNode + component instance",
+      "svelte": "Compiled update block"
+    },
+    "relatedTopic": "/frontend/react/fiber-reconciler-work-loop"
+  }
+}

@@ -55,6 +55,30 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+/** Stack keys a glossary entry may name an equivalent for. */
+export type GlossaryStack = 'vanilla' | 'react' | 'angular' | 'vue' | 'svelte';
+
+/**
+ * One term in `content/glossary/*.json`. Topic prose points at it with
+ * `[[id]]` or `[[id|display text]]`.
+ */
+export interface GlossaryEntrySchema {
+  /** Display title, e.g. "LView (Logical View)". */
+  term: string;
+  /** 1-3 plain-English sentences with no unexplained jargon. */
+  eli5: string;
+  /** Optional Rosetta Stone cross-stack names for the same idea. */
+  equivalents?: Partial<Record<GlossaryStack, string>>;
+  /** Optional internal route path, e.g. "/frontend/javascript/closures". */
+  relatedTopic?: string;
+}
+
+/** One glossary domain file: kebab-case id -> entry. */
+export type GlossaryFileSchema = Record<string, GlossaryEntrySchema>;
+
+/** Merged index across every `content/glossary/*.json` file. */
+export type GlossaryIndex = GlossaryFileSchema;
+
 export interface TopicSchema {
   id: string;
   title: string;

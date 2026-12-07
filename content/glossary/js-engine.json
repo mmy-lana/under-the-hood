@@ -1,0 +1,16 @@
+{
+  "call-stack": {
+    "term": "Call Stack",
+    "eli5": "The stack of jobs the engine is in the middle of. Every function call is pushed on top and popped off when it returns, so the engine is only ever inside the top one."
+  },
+  "hidden-class": {
+    "term": "Hidden Class (Map)",
+    "eli5": "A behind-the-scenes shape description the engine attaches to an object. Objects built the same way share one shape, which lets property reads skip a slow dictionary lookup.",
+    "relatedTopic": "/frontend/javascript/v8-hidden-classes-inline-caching"
+  },
+  "microtask": {
+    "term": "Microtask",
+    "eli5": "A tiny job that has to finish before anything else happens. Promise callbacks and observers run here, so they get ahead of timers and of repainting the screen.",
+    "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  }
+}
