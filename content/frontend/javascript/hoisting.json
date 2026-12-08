@@ -1,0 +1,117 @@
+{
+  "id": "hoisting",
+  "title": "Hoisting (var/let/const, function declarations)",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (let/const and the TDZ; var semantics unchanged)",
+  "lastUpdated": "2026-12-07",
+  "tags": [
+    "hoisting",
+    "temporal-dead-zone",
+    "var",
+    "let-const",
+    "function-declarations",
+    "environment-records",
+    "scope"
+  ],
+  "prerequisites": [
+    "Execution context: the creation pass (names are registered) vs the execution pass (values are assigned)",
+    "How to declare variables and functions: var, let, const, function declarations, function expressions and arrows",
+    "Blocks: what a pair of curly braces scopes"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture a classroom where the teacher always arrives early and writes the whole attendance list on the board before a single student walks in. Some names she writes in full, next to the job that student will do that day, so those students can start working the moment they arrive. Other names she writes with an empty box beside them, which means this seat is yours but there is nothing in it yet: if you peek in the box early you find emptiness, not a complaint. A third set of names gets a small sign that says do not touch until I say so, and if you reach for one too early she stops you with a warning. Not one name was moved while you were not looking. She simply wrote the list first, because the room had to be ready before the lesson. A program does exactly the same: the list of names for a stretch of code is written before the first line inside it runs, and what you find in each box depends on which kind of name it is.",
+    "junior": "Hoisting is the nickname for one simple fact: before running a stretch of code, the engine walks it and registers every [[identifier|name]] it will need. Nothing is moved and no code is reordered. Three kinds of name then behave differently. A var exists from the very start of its function and holds undefined until the assignment line runs, so reading it early silently gives undefined — which is why total = total + items.length turns into NaN instead of an error. A function declaration is created in full, so it is callable before the line that defines it: greet() works above function greet() {}. A let, const or class binding also exists from the start of its block, but it is locked in the temporal dead zone until its declaration is reached, so reading it early throws ReferenceError: Cannot access 'value' before initialization — and so does typeof, which is the one place typeof is not safe. Function expressions and arrows follow that third rule, because the name belongs to a const or var, not to the function: const save = () => {}; throws ReferenceError if you call save above that line, while var save = function () {}; throws TypeError: save is not a function, because the name is defined but still holds undefined. The practical rules that follow are simple: declare before you use, prefer const, use function declarations where order genuinely should not matter (small helpers, or two functions that call each other), never lean on var's undefined, and let the linter enforce it with no-use-before-define. Note what has no hoisting story at all: TypeScript interfaces, types and type-only imports, because they are [[type-erasure|erased before the program runs]].",
+    "senior": "Architecturally, hoisting is the cheapest of all dependency-ordering mechanisms: it costs one parse-time pass and a few binding slots, and in exchange a file can be read top-down for the things that matter (exports and entry points) while details live further down. That trade is why function declarations are the natural scaffolding for module-level helpers, and why mutually recursive functions are easy in JavaScript. The price is action at a distance: a name used at line 10 that is defined at line 200 means a reader, a code reviewer and a refactoring tool all have to hold the file in their head at once. The sharpest modern version of that hazard is turning a hoisted function declaration into a const arrow, which converts working code into a temporal-dead-zone error at call time — a two-character edit with a runtime failure mode, so it is exactly the refactor to do deliberately rather than mechanically. The TDZ itself is a deliberate safety trade: it turns ordering mistakes into loud errors instead of undefined-shaped data flowing through the system, at the cost of one sentinel check per read that the optimiser usually deletes. Its teeth are sharpest around classes, because class declarations are in the TDZ and decorators evaluate at definition time: that is precisely why Angular ships forwardRef, so two components or services can reference each other without touching an uninitialised class. When not to lean on hoisting: never let a var's undefined stand in for initialisation; do not call hoisted functions above their definitions in code you review unless the top-of-file entry-point style is intentional; avoid block-level function declarations entirely in cross-team code, because their behaviour differs between strict and sloppy mode; and remember that hoisting is about [[identifier|names]], not about evaluation — [[initializer|initialisers]], imports and side effects [[evaluation-order|still run in source order]], so a hoisted function that touches a module constant at call time can still see it as undefined if you call it too early.",
+    "underTheHood": "Every scope owns an [[environment-record|environment record]], and hoisting is just the act of populating it at scope entry. For a global scope the record is split: var and function declarations become properties of the global object through the object environment record, which is why they show up on globalThis and can be deleted, while let, const and class names live in the global declarative record, which is why they do not appear on the global object and cannot be deleted. GlobalDeclarationInstantiation runs first and rejects conflicts before any code executes, which is why var a; let a; is a SyntaxError rather than a runtime error. [[declaration-instantiation|FunctionDeclarationInstantiation]] then seeds the function scope: parameters are bound, the arguments object is created for non-simple parameter lists, every var name is created and initialised to undefined, function declarations are instantiated as callable function objects, and any lexical declarations in the body are recorded but left uninitialised. That last detail is the whole TDZ mechanism: CreateMutableBinding is called with the uninitialised flag, and GetBindingValue throws a ReferenceError while the value is still the uninitialised sentinel. In V8 the parser's scope analysis classifies each [[binding|binding]] as a stack local, a context (heap) local, a parameter, a module binding or a global, so nothing is moved at runtime. A var gets a frame slot initialised to undefined as the frame is set up; a let or const slot starts as the internal hole value and the compiled bytecode emits an explicit check, which is both why the error message names the variable and why the check can be elided once the optimiser proves initialisation happens first. Hoisted function declarations are materialised in the function prologue as closure-creation instructions, so the function object exists before your first statement even though its body has not run — and if that function captures variables it forces the surrounding scope into a heap context. Block scopes that nothing escapes are dropped during scope analysis, class declarations are lexical bindings just like const (hence TDZ, hence the ReferenceError you get when a decorator evaluates a class that is still uninitialised), and imported bindings are live, read-only and TDZ-guarded as well, which is the real reason certain circular module imports throw instead of returning undefined."
+  },
+  "rosettaStone": {
+    "react": "A component written as a function declaration can be used higher up the same file than where it is written; converting it to a const arrow silently turns that usage into a TDZ error, so component order in a file is a real constraint. Hooks are untouched by hoisting — what matters for hooks is call order inside one render, not the order of declarations in the module.",
+    "angular": "Angular is class-centric, and class declarations sit in the TDZ, so two components or services that mention each other's classes in decorators fail with ReferenceError. That is what forwardRef exists for: it defers the reference until both classes have been initialised. A standalone component's imports array has the same ordering constraint.",
+    "vue": "In script setup, helpers declared with function hoist, so a template or an earlier computed can call them; handlers declared with const are TDZ-bound and are only safe because templates and lifecycle hooks evaluate after setup finishes. defineProps and defineEmits are compiler macros, so they have no runtime binding at all and hoisting simply does not apply to them.",
+    "svelte": "The compiler already reorders some things for you: $derived and $effect run after initialisation, so a const declared lower in the script block is fine there, while a plain function declaration in the script block hoists exactly as it does in vanilla JavaScript. Runes are compiler syntax rather than values, so there is no binding to hoist."
+  },
+  "codeComparison": {
+    "title": "Working against hoisting with var vs declaring in dependency order",
+    "summary": "Hoisting is a registration phase, not permission to ignore order: var hands you a silent undefined while function declarations are genuinely ready early, and mixing the two hides a data bug behind a type error. Declaring in dependency order makes the code read the way it runs.",
+    "legacyOrBad": {
+      "label": "Relies on hoisted undefined",
+      "snippet": "for (var i = 0; i < items.length; i += 1) {\n  total += items[i].price; // ❌ NaN: total is hoisted as undefined\n}\nsave({ items, total }); // ❌ TypeError: save is still undefined",
+      "fullFile": {
+        "filename": "cart-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: leans on hoisting three times and hides a NaN behind a TypeError.\nexport function checkout(items) {\n  // ❌ 1. var total is hoisted as undefined, so this loop adds to undefined\n  //    and produces NaN on the first iteration. No error, no warning.\n  for (var i = 0; i < items.length; i += 1) {\n    total += items[i].price; // NaN, silently\n  }\n\n  // ❌ 2. save is a function EXPRESSION held by a var: the name exists here,\n  //    but its value is still undefined, so this throws\n  //    TypeError: save is not a function.\n  save({ items, total });\n\n  // ❌ 3. Declarations at the bottom: the reader has to scroll to discover\n  //    what the code above is even using, and the NaN from step 1 is then\n  //    wiped out by this assignment, so it never even surfaces in the UI.\n  var total = 0;\n  var save = function (payload) {\n    return fetch('/api/checkout', {\n      method: 'POST',\n      body: JSON.stringify(payload)\n    });\n  };\n\n  return total; // 0 — the computed NaN is already gone\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Declared in dependency order",
+      "snippet": "export async function checkout(items) {\n  const total = sumPrices(items); // ✅ declared above, read once, never undefined\n  await save({ items, total });   // ✅ save is a const, defined below but called later\n}",
+      "fullFile": {
+        "filename": "cart-good.js",
+        "language": "javascript",
+        "code": "const CHECKOUT_URL = '/api/checkout';\n\n// ✅ NEW: checkout reads top-down because nothing it uses is a surprise.\n// It may reference `save` further down: a const is only in the TDZ until its\n// declaration runs, and this function is not executed during module\n// evaluation — it is executed later, when the user checks out.\nexport async function checkout(items) {\n  const total = sumPrices(items); // ✅ total exists before it is read\n  await save({ items, total }); // ✅ save is initialised by now\n  return total;\n}\n\n// ✅ A function DECLARATION really is ready before any line runs, so a helper\n// below its callers is honest rather than lucky — and two helpers may call\n// each other, which is the one thing hoisting buys you for free.\nfunction sumPrices(items) {\n  return items.reduce((sum, item) => sum + item.price, 0);\n}\n\n// ✅ A const arrow is not hoisted as a value, so keep it where the TDZ cannot\n// bite: initialised during module evaluation, before anything can call it.\nconst save = async (payload) =>\n  fetch(CHECKOUT_URL, {\n    method: 'POST',\n    body: JSON.stringify(payload)\n  });\n\n// ✅ TDZ is not a tax you pay later — it fails fast in tests. A reviewer can\n// also see the ordering rule enforced by eslint no-use-before-define."
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does hoisting physically move declarations to the top of the file? Walk me through what actually happens before the first line runs.",
+      "contextIntro": "The question exists because the word hoisting is a metaphor that invites the wrong mental model, and the wrong model cannot explain why let throws while var does not.",
+      "detailedAnswer": "Nothing is relocated; no source is rewritten. Before executing a stretch of code, the engine registers the names that code declares and populates that scope's environment record. At the global scope, var and function declarations become properties of the global object while let, const and class names go into a separate declarative record, and conflicts between the two are rejected as a SyntaxError before any code runs. At a function scope, parameters are bound, every var name is created and initialised to undefined, function declarations are instantiated as callable objects, and lexical declarations are recorded but left uninitialised. At a block scope, only the lexical declarations of that block are collected. Then execution begins, in source order, and the assignment lines are what put real values into those already-existing slots. Hoisting is therefore a registration pass, not a reordering pass.",
+      "trapWarning": "The junior answer is the sentence hoisting moves declarations to the top of the file. A second common miss is claiming let and const are not hoisted: they are hoisted, the binding exists for the whole block, but it sits uninitialised in the temporal dead zone, which is a much more precise and more useful statement. A third is saying var is initialised to null, or that only functions hoist."
+    },
+    {
+      "question": "Why does reading a var early give undefined, while reading a let early throws? What is the temporal dead zone actually for?",
+      "contextIntro": "This tests whether you understand that both bindings exist before their line, and that the difference is what the binding contains, not whether it exists.",
+      "detailedAnswer": "Both bindings are created before execution reaches their declaration. A var binding is initialised to undefined as soon as the scope is instantiated, so an early read succeeds and hands you undefined — a silent wrong value. A let, const or class binding is created in an uninitialised state, and the engine throws ReferenceError with the message Cannot access the name before initialization whenever it is read while still uninitialised; that window between block entry and the declaration line is the temporal dead zone, and it ends at the declaration, not at the end of the scope. The design intent is safety: with var, an ordering mistake becomes a value that leaks through the program as undefined or NaN, whereas with let the same mistake stops at the exact line that made it. Note that typeof is only safe for undeclared names — on a binding in the TDZ it throws too.",
+      "trapWarning": "The junior answer is that let is not hoisted. The second trap is assuming typeof protects you, since typeof value looks like the one safe way to probe a binding and it throws in the TDZ. The third is thinking the TDZ lasts until the scope ends rather than until the declaration is evaluated."
+    },
+    {
+      "question": "Can you call a function before you define it? Differentiate the cases for a function declaration, a function expression and an arrow function.",
+      "contextIntro": "This is the practical half of hoisting: three syntaxes that look interchangeable behave differently in the one situation where it matters.",
+      "detailedAnswer": "A function declaration is instantiated as a callable function object when the scope is created, so calling it above its definition works in any mode and at any depth. A function expression or arrow assigned to a let or const does not: the [[identifier|name]] is a lexical binding in the TDZ, so calling it before the assignment line throws ReferenceError. The same function assigned to a var throws a different error, TypeError: name is not a function, because the binding exists and holds undefined rather than being uninitialised. A third case is a function declared inside a block: in strict mode it is hoisted within that block only, while sloppy mode has additional legacy behaviour ([[annex-b|Annex B]]) that also creates a var-like binding in the enclosing function, which is exactly the kind of subtlety that makes block-level function declarations worth avoiding.",
+      "trapWarning": "The junior answer is that all functions hoist, which is true of the declaration syntax only. A subtler trap is assuming an arrow is safe because functions hoist, which produces a TDZ error at the call site rather than at definition. And the errors are not interchangeable: ReferenceError means uninitialised binding, TypeError means the binding exists and holds undefined — candidates who use the two names loosely signal they have not distinguished the cases."
+    },
+    {
+      "question": "Why does a for loop with var and setTimeout log the final value three times, while the same loop with let logs 0 1 2? Is that hoisting?",
+      "contextIntro": "Interviewers use this because it looks like a hoisting question but is really a scope-and-closure question, and the follow-up exposes whether the candidate can separate the two.",
+      "detailedAnswer": "It is not hoisting — hoisting only explains why the name i exists at all. The difference is binding lifetime. A for loop with var creates one single function-scoped binding that every callback shares, so all three arrow functions read the same variable after the loop has finished, when it holds the value that ended the loop. A for loop with let creates a fresh binding per iteration, and each callback captures its own, so each reads the value it closed over. In specification terms, each loop iteration gets its own [[per-iteration-binding|per-iteration environment]], which is why closures over let behave the way a programmer expects by default.",
+      "trapWarning": "The junior answer is calling it a hoisting problem, or saying setTimeout captures the value of i at the time it is called — it captures the binding, not the value. A second trap is claiming the fix is to move the declaration, when the actual fix is to change var to let, or to copy the value into a parameter or a local const inside the callback."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What happens when this code runs: greet(); function greet() { return 'hi'; }",
+      "options": [
+        "It works — a function declaration is fully created when the scope is set up",
+        "It throws ReferenceError, because greet is used before its declaration",
+        "It returns undefined, because the name exists but the body has not been reached",
+        "It works only in strict mode"
+      ],
+      "correctIndex": 0,
+      "explanation": "A function declaration is instantiated as a callable function object during scope creation, so it is ready before the first statement executes. That is different from an arrow assigned to a const (ReferenceError, TDZ) or to a var (TypeError, the name holds undefined), which are the two cases people usually confuse with this one."
+    },
+    {
+      "question": "Inside one block, what does typeof value do when the block contains let value = 1; further down?",
+      "options": [
+        "Throws ReferenceError, because value is in the temporal dead zone",
+        "Returns 'undefined', since typeof is always safe",
+        "Returns 'number', because let is hoisted with its value",
+        "Returns 'object', because the binding exists but is empty"
+      ],
+      "correctIndex": 0,
+      "explanation": "typeof only protects names that do not exist at all. Here the binding does exist — it was created when the block was entered — but it is uninitialised, so any read, typeof included, throws ReferenceError. This is why typeof is not a safe probe for a let or const declared later in the same scope."
+    },
+    {
+      "question": "for (var i = 0; i < 3; i += 1) setTimeout(() => console.log(i)); — what does it print?",
+      "options": [
+        "3, 3, 3 — var creates one shared function-scoped binding",
+        "0, 1, 2 — each iteration gets its own binding",
+        "0, 0, 0 — the closure captures the first value",
+        "It throws, because i is in the temporal dead zone"
+      ],
+      "correctIndex": 0,
+      "explanation": "var declares a single function-scoped binding, and all three callbacks close over that same variable, which has finished at 3 by the time the timers run. Changing var to let makes each iteration produce a fresh binding, which is why the let version prints 0, 1, 2. That difference is binding lifetime, not hoisting."
+    }
+  ]
+}

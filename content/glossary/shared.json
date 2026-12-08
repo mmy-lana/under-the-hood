@@ -145,5 +145,45 @@
     "term": "Allocation",
     "eli5": "Asking the runtime for a brand-new piece of memory at the moment it is needed, then leaving the cleaner to reclaim it later. Using space already set aside for the current call costs nothing extra, so the difference between the two is easy to notice in a loop.",
     "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "binding": {
+    "term": "Binding",
+    "eli5": "One entry in a scope's list of names: the name itself plus the place that holds its value. Hoisting is nothing more than that entry being created early — what happens when you read it depends on whether the place has been filled yet.",
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "identifier": {
+    "term": "Name (Identifier)",
+    "eli5": "A word you type to stand for something — the label on a locker: the locker holds the value, the label is how you ask for it. A name is not a value, which is why the engine can know a name exists long before anything is stored in it.",
+    "equivalents": {
+      "vanilla": "Identifier — the formal word; a declaration introduces it as a bound name",
+      "react": "Component names, prop keys, state variable names",
+      "angular": "Class, method and template reference variable names",
+      "vue": "Variable names in script setup, plus template refs",
+      "svelte": "Script-block variable names and rune names"
+    },
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "initializer": {
+    "term": "Initializer",
+    "eli5": "The expression on the right of the equals sign that supplies a value: in const total = items.length, items.length is the initializer. It is evaluated exactly where it is written, in order — the name gets registered earlier, but the value only arrives when that line runs.",
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "type-erasure": {
+    "term": "Type Erasure",
+    "eli5": "Deleting everything TypeScript invented before the code ever runs, because a browser only understands JavaScript. Interfaces, types and type-only imports vanish completely, so they have no name at runtime, nothing to hoist, and no ordering rules at all.",
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "evaluation-order": {
+    "term": "Evaluation Order",
+    "eli5": "The order things really happen in: top-level module code runs once, immediately, from top to bottom, while a function body only runs when something calls it. Names being registered early does not change that order at all.",
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "per-iteration-binding": {
+    "term": "Per-Iteration Binding",
+    "eli5": "A fresh variable for every trip around a loop, which is what let creates and var does not. That is why a callback written inside a let loop remembers its own value, while one inside a var loop only ever sees the value the loop finished on.",
+    "equivalents": {
+      "vanilla": "let in the for header creates one binding per iteration; var creates one shared binding"
+    },
+    "relatedTopic": "/frontend/javascript/hoisting"
   }
 }

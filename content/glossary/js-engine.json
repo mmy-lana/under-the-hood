@@ -111,5 +111,23 @@
     "term": "Locals",
     "eli5": "The private work space one call keeps for its own variables — the numbered pigeonholes inside its shelf. More variables means a bigger shelf, so the same number of calls fills the reserved space sooner.",
     "relatedTopic": "/frontend/javascript/execution-context-the-call-stack"
+  },
+  "environment-record": {
+    "term": "Environment Record",
+    "eli5": "The name list that belongs to one scope: which names exist here and where their values live. Every scope — the whole program, one function call, one pair of curly braces — owns one, and it is what hoisting fills in before the first line runs.",
+    "equivalents": {
+      "vanilla": "Environment Record (spec term); a V8 runtime equivalent is a Context object or a stack slot"
+    },
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "declaration-instantiation": {
+    "term": "Declaration Instantiation",
+    "eli5": "The step that builds a scope's name list when the scope is entered: parameters are bound, var names are created and set to undefined, function declarations become real functions, and let/const names are recorded but left locked. It happens once, before any of that scope's code runs.",
+    "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "annex-b": {
+    "term": "Annex B",
+    "eli5": "The appendix of the JavaScript rulebook that keeps old web behaviour alive for compatibility. Its best-known quirk is that a function declared inside an if block also leaks out to the enclosing function in old-style non-strict code — but not in a module or strict code.",
+    "relatedTopic": "/frontend/javascript/hoisting"
   }
 }
