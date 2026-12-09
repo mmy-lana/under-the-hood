@@ -1,0 +1,117 @@
+{
+  "id": "scope-global-function-block-and-closures",
+  "title": "Scope: global, function, block, and closures",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (let/const, block scope and modules)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "scope",
+    "closures",
+    "block-scope",
+    "module-scope",
+    "shadowing",
+    "encapsulation",
+    "lexical-environment"
+  ],
+  "prerequisites": [
+    "Execution context and the call stack",
+    "Hoisting: names are registered before values are assigned",
+    "let, const, var, and what a pair of curly braces does"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a house with a big front yard, a few rooms inside it, and a cupboard in each room. Whatever you put in the front yard can be seen by everybody, even people walking past the house. Whatever you put in your room can be seen by you, and by anyone standing in the yard, but people in the next room cannot see it at all. Whatever you put in the cupboard can only be reached while you are standing in front of that cupboard — close it, leave the room, and nobody can get to it. Now the clever part: if you pack a few things from your room into a backpack and carry it out with you, those things keep working in the street even though the room is now empty. A program is laid out exactly like that house: some things are visible to everybody, some only to one room, some only while you are at the cupboard — and anything you carry out with you keeps working after you have left.",
+    "junior": "Scope answers one question: which names can this line of code see? It exists so that names do not collide, so that data can be hidden on purpose, and so that temporary values can disappear when they are no longer needed. There are four kinds. Global scope is the outermost one: in an old-style script, a top-level var or function becomes a property of the global object, so window.counter works and every other script can overwrite it; a top-level let or const is global too but stays off the global object, and in an [[es-module|ES module]] the top level is not global at all — it is the module's own scope, and nothing leaks out unless you export it. Function scope is created fresh on every call and holds the parameters, the var declarations and the function declarations; two calls never share it, which is why a counter inside a function starts at zero every time. Block scope is the pair of curly braces: let, const and class respect it, while var ignores it completely and jumps out to the nearest function — which is why a var declared inside an if block is still visible after the block. A closure is the fourth thing, and it is not really a fourth kind of scope but a consequence of the other three: a function keeps a link to the scope it was created in, so it can still read and write those variables after that scope has finished running. function makeCounter() { let count = 0; return () => ++count; } — the returned arrow still owns count, so const next = makeCounter(); next() is 1 and next() is 2, while a second makeCounter() gets a completely separate count. Practical rules: put shared-but-private values at module scope and export explicitly instead of creating globals, use const by default and let when a value must change, use a block whenever a name is only needed for a few lines, and reach for a closure when you want private state or a factory — not when you want state that several unrelated parts of the app must share, because for that a store or a context is the right tool.",
+    "senior": "Architecturally, scope is three things at once: an encapsulation boundary, a lifetime boundary, and an optimisation boundary, and each one has a cost attached. As encapsulation, module scope has replaced the global object as the default home for shared state — a real global is now almost always a defect, because it collides with other scripts, cannot be reset between tests, and in server-side rendering becomes shared mutable state across requests, which is how one user's data ends up in another user's HTML; a closure defined at module scope is [[singleton|a singleton]] for the same reason. As a lifetime boundary, whatever a closure [[capture|captures]] stays reachable for as long as the closure itself is reachable, so the leaks that matter in practice are long-lived closures: an event listener that never gets removed, a cache whose keys are DOM nodes, a module-scope array that grows forever. The mitigation is not to avoid closures but to capture narrowly and to make lifetimes explicit — keep the closure small, capture the scalar you need rather than the object you found it in, and remove listeners when the owner dies. As an optimisation boundary, the engine can keep a variable in the current call's frame only while it can prove nothing outside will read it later; the moment a nested function captures it, that variable is promoted into a [[heap-context|heap context]], so deeply nested closures over large scopes are measurably more expensive than a flat function that returns one value. Choosing the mechanism is therefore a lifecycle question, not a style question: use a closure for private state that lives exactly as long as one function's return value, a class with private fields when you want many instances of the same shape, a module-scope constant for genuinely application-wide values, and an external store when several components must observe the same state — a closure used as a shared singleton is the wrong tool for that job and will bite you in tests and in SSR. Two habits that keep scope honest: never shadow a name you can see from an outer scope (lint it, because the temporal dead zone turns shadowing into a runtime error that reads like a bug in the wrong place), and treat var in a loop header as a defect, since it produces one binding shared by every iteration.",
+    "underTheHood": "Every scope is backed by an environment record, and a lookup is a walk outward through the chain until a record owns the name. At the top there are two records: the object environment record backed by the global object, which is where var and function declarations go, and a [[declarative-environment-record|declarative record]] for top-level let, const and class, which is why those names are not properties of window and cannot be deleted. A module has its own module environment record, and imported bindings live in it as indirect entries, which is why an import reflects later mutations of the exporting binding rather than a copy of its value at import time. A function call pushes a function environment record holding parameters, the arguments object for non-simple parameter lists, and the var names; each block inside it pushes a declarative record for that block's let, const and class names, and a for loop with let creates a fresh per-iteration record so each callback gets its own binding. In V8 the parser's scope analysis decides where each binding lives before any code runs: parameters and non-escaping locals become stack slots in the frame, and a local that some nested function references becomes a slot in a [[heap|heap-allocated]] Context object that is linked to its parent Context, so the [[scope-chain|scope chain]] at [[runtime|runtime]] is a chain of Context pointers. A closure is exactly a function object plus a pointer to that Context, which is why the captured variables outlive the frame and why the garbage collector keeps them alive while the closure is reachable — and also why it keeps the whole captured Context, not only the variables the closure happens to read. Block scopes that nothing escapes are removed entirely by scope analysis, which is why a well-written loop allocates nothing per iteration, while eval or with forces [[compiler|the compiler]] to give up that static picture and resolve names dynamically at runtime. The temporal dead zone is the same mechanism seen from the other side: a lexical binding exists in its record from the moment the block is entered but holds an internal sentinel until its declaration is evaluated, and reading it before then throws instead of returning undefined."
+  },
+  "rosettaStone": {
+    "react": "Every render is a fresh function call, so each render creates a new scope and every closure inside it captures that render's values — which is the entire explanation for stale-closure bugs in effects and handlers, and the reason a ref exists to escape the per-render scope. Module scope is the natural home for app-wide singletons, but in server rendering that scope is shared by every request, so mutable module state is a cross-user leak.",
+    "angular": "AngularJS made scope an explicit object you could inspect and inherit from, and modern Angular deleted it: a component class's fields are the state, the injector hierarchy is the real parent-child scope for services, and the template gets its own scope for reference variables and let bindings. A component's field survives across change detection, so it is the closest thing to a closure-held variable in that stack.",
+    "vue": "script setup runs once per component instance, so its top-level consts are that instance's scope and its functions close over them; provide and inject create a deliberate parent-child scope for shared state, and the template has a scope of its own for v-for and slot bindings. Vue never needed a separate scope object because setup already is one.",
+    "svelte": "A Svelte component has two scopes on purpose: the instance script runs once per component instance and holds per-instance state, while a script module block runs once for the whole module and is the singleton slot. Runes declare reactive bindings inside the instance scope, and the compiler knows exactly which scope each name belongs to, so there is no runtime scope chain to walk."
+  },
+  "codeComparison": {
+    "title": "Leaking everything into globals vs using module and block scope",
+    "summary": "A var at the top of a classic script becomes a global that any other script can clobber, and var inside a block escapes it entirely — so old code faked privacy with an immediately-invoked function. A module gives you that privacy for free, and let plus private fields give you the rest without a single trick.",
+    "legacyOrBad": {
+      "label": "Globals plus an IIFE to fake privacy",
+      "snippet": "var cache = {}; // ❌ global: any other script can overwrite it\nfor (var i = 0; i < 3; i++) {}\nconsole.log(i); // ❌ 3 — var ignored the block entirely",
+      "fullFile": {
+        "filename": "legacy-globals.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: a classic script, so every top-level name is a global.\n// Any other script on the page can read it, overwrite it, or break it.\nvar apiUrl = '/api'; // global\nvar cache = {}; // global\n\nfunction fetchUser(id) {\n  // ❌ `cache` is shared with the entire page, so a stray assignment\n  //    anywhere else silently corrupts this module's state.\n  if (cache[id]) return cache[id];\n  return fetch(apiUrl + '/users/' + id)\n    .then((res) => res.json())\n    .then((user) => (cache[id] = user));\n}\n\n// ❌ var ignores blocks, so this loop variable leaks into the file scope.\nfor (var i = 0; i < 3; i += 1) {\n  fetchUser(i);\n}\nconsole.log(i); // 3 — still visible, still writable, after the loop\n\n// ❌ Privacy had to be faked: an immediately-invoked function creates a\n//    scope that var respects, and the returned closure keeps the counter.\nvar nextId = (function () {\n  var count = 0; // private only because of the closure\n  return function () {\n    count += 1;\n    return count;\n  };\n})();\n\n// ❌ Everything above is also on window, so two scripts that both declare\n//    `cache` silently overwrite each other and the bug is untraceable.\nconsole.log(window.cache === cache); // true"
+      }
+    },
+    "modernOrGood": {
+      "label": "Module scope plus block scope",
+      "snippet": "const cache = new Map(); // ✅ private to this module — nothing can clobber it\nexport function fetchUser(id) { /* only what we export escapes */ }",
+      "fullFile": {
+        "filename": "user-service.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: an ES module is its own scope. Nothing here reaches the global\n// object, so no other file can read it, overwrite it, or depend on it.\nconst API_URL = '/api';\nconst cache = new Map(); // private to this module, one instance\n\nexport async function fetchUser(id) {\n  if (cache.has(id)) return cache.get(id);\n  const res = await fetch(API_URL + '/users/' + id);\n  const user = await res.json();\n  cache.set(id, user);\n  return user;\n}\n\n// ✅ Block scope does the job the IIFE used to do: this counter is private\n// because nothing outside createCounter can name it, and let keeps it out of\n// the surrounding scope entirely.\nexport function createCounter() {\n  let count = 0;\n  return {\n    next: () => ++count,\n    reset: () => {\n      count = 0;\n    }\n  };\n}\n\n// ✅ When privacy belongs to an object rather than a closure, say so in the\n// language instead of hiding it behind a trick.\nexport class Session {\n  #token;\n  constructor(token) {\n    this.#token = token;\n  }\n  isValid() {\n    return this.#token !== '';\n  }\n}\n\n// ✅ A block keeps a temporary name temporary — and let would fail the build\n// here if it leaked, because the name simply does not exist outside.\n{\n  const temp = computeOnce();\n  warmCache(temp);\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does a pair of curly braces create a new scope? Answer for var, let and const separately.",
+      "contextIntro": "This is the single most common scope question, and it separates people who think braces always scope from people who know that var ignores them entirely.",
+      "detailedAnswer": "A block does create a new declarative environment record, and let, const and class bindings live in it, so they exist only inside those braces. var is not part of that record at all: a var declaration is hoisted to the nearest function or module scope, so a var written inside an if block is visible for the whole function, before the block and after it. Function declarations inside blocks are the subtle middle case — in strict mode and in modules they are scoped to the block, while old non-strict scripts keep an extra function-scoped binding for compatibility. The practical consequence is that var in a block is nearly always a mistake: it looks contained and is not.",
+      "trapWarning": "The junior answer is that braces always create a scope. The second trap is claiming block-scoped function declarations behave the same in every mode, which is exactly the difference that legacy appendix behaviour papers over. A third is assuming a var declared in a block is undefined outside the block rather than fully visible."
+    },
+    {
+      "question": "Does a closure capture the values of the variables it uses, or the variables themselves? Show what that means for a loop.",
+      "contextIntro": "This is the question behind every callback-in-a-loop bug and every stale-closure bug in a component framework, so interviewers use it to see whether the candidate has a model of bindings rather than a model of copying.",
+      "detailedAnswer": "A closure captures the bindings — the environment record entries — not snapshots of their values. That is why a function created early can see a value assigned later, and why reassigning the variable changes what the closure returns. In a loop with var there is exactly one binding shared by every iteration, so all [[callback|callbacks]] read the value the loop finished with; with let in the loop header, the specification creates a fresh per-iteration binding, so each callback keeps its own. If you want the value rather than the binding, you have to copy it yourself: pass it as a parameter to a helper, bake it in with bind, hand it to the timer as an extra argument, or copy it into a const inside the loop body.",
+      "trapWarning": "The junior answer is that the closure copies the value at the moment it was created, which predicts the wrong output. A subtler trap is saying the closure captures the whole scope, which is closer but leads people to assume the garbage collector keeps only what is used — it keeps the captured context the engine allocated. Candidates should also be able to name the fix, not just the symptom."
+    },
+    {
+      "question": "Is top-level code in a JavaScript file global? Compare a classic script with an ES module.",
+      "contextIntro": "This looks like trivia but it decides whether two files can collide, whether tests can reset state, and whether a server-rendered page can leak one user's data into another's.",
+      "detailedAnswer": "In a classic script, top-level var and function declarations become properties of the global object, so they are visible to every other script and to the page; top-level let and const are global in reach but live in a separate declarative record, so they are not properties of the global object and cannot be deleted. In an ES module, the top level is the module environment record instead: nothing is added to the global object, nothing leaks to other files, and only explicit exports are reachable from outside. The same source text therefore behaves differently depending on how it is loaded, which is one more reason to treat a stray global as a defect rather than a convenience.",
+      "trapWarning": "The junior answer is that a top-level var is always global, which is only true for classic scripts. The second trap is assuming let at the top level is somehow more global than var, when in fact it is less reachable. The third, and the one that costs real money, is forgetting that module scope is shared across requests in server rendering, so mutable module state is cross-user state."
+    },
+    {
+      "question": "How can a closure keep memory alive, and what exactly is being kept alive?",
+      "contextIntro": "Interviewers ask this because closure is usually taught as a convenience, and the memory half of the concept is what separates a theory answer from someone who has debugged a leak.",
+      "detailedAnswer": "A closure is a function object plus a reference to the environment record it was created in, so everything reachable from that record stays reachable for as long as the closure is reachable. When the engine decides a local must survive its frame, it moves it into a heap-allocated context, and the closure points at that context; the garbage collector is a reachability walker, so it will not reclaim the context while a live closure points to it. In practice the leaks come from long-lived closures: listeners that are never removed, caches keyed by nodes that are already gone, module-scope collections that only ever grow, and timers that are never cleared. The fix is to narrow the capture and to end the lifetime deliberately — capture the scalar, remove the listener, clear the timer, or let the owner be collected.",
+      "trapWarning": "The junior answer is that the closure is garbage collected when the outer function returns, which is the exact opposite of what happens. A second trap is claiming a closure retains only the variables it actually reads — engines retain the context they allocated, which may be a superset. The third is believing that setting a variable to null inside the closure frees the object, when the reference chain is what matters."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What does this print: { var a = 1; let b = 2; } console.log(a); console.log(b);",
+      "options": [
+        "1, then a ReferenceError — var escaped the block, let did not",
+        "A ReferenceError on the first line, because a is block-scoped",
+        "1, then 2 — both declarations live in the block scope",
+        "undefined, then 2 — a was hoisted without its value"
+      ],
+      "correctIndex": 0,
+      "explanation": "var is hoisted to the nearest function or module scope, so it is visible after the block ends and prints 1. let lives in the block's own environment record, so it does not exist outside the braces and reading it throws a ReferenceError. That asymmetry is the whole reason block scope was added."
+    },
+    {
+      "question": "let x = 1; const get = () => x; x = 2; get(); — what does get() return?",
+      "options": [
+        "2 — the closure captured the binding, not a copy of its value",
+        "1 — the closure captured the value at the moment it was created",
+        "undefined — x was reassigned after the closure was created",
+        "It throws, because x is reassigned after being captured"
+      ],
+      "correctIndex": 0,
+      "explanation": "A closure holds a reference to the environment record, so it reads whatever that binding currently holds when it runs. It sees 2. Capturing a value instead of a binding is something you must do deliberately, by passing the value as an argument or copying it into a new const."
+    },
+    {
+      "question": "In an ES module, what does a top-level var counter = 1; make available on the global object?",
+      "options": [
+        "Nothing — module top level is the module's own scope, so globalThis.counter is undefined",
+        "globalThis.counter === 1, exactly as in a classic script",
+        "globalThis.counter === 1, but only in strict mode",
+        "It throws, because var is not allowed at module top level"
+      ],
+      "correctIndex": 0,
+      "explanation": "A module's top level is its module environment record, not the global object, so nothing is attached to globalThis and other files cannot see the name unless it is exported. In a classic script the same line would create a global property, which is why loading mode matters as much as the code itself."
+    }
+  ]
+}

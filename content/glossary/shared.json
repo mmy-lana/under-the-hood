@@ -185,5 +185,53 @@
       "vanilla": "let in the for header creates one binding per iteration; var creates one shared binding"
     },
     "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "capture": {
+    "term": "Capture (Captured Variable)",
+    "eli5": "What happens when a nested function mentions an outer variable: the engine must keep that variable somewhere that outlives the outer call, so the variable is lifted out and kept alive. The variable is then called captured, and it lives as long as the inner function does.",
+    "equivalents": {
+      "vanilla": "captured / escaped variable; V8 keeps it in a Context object"
+    },
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "scope-chain": {
+    "term": "Scope Chain",
+    "eli5": "The path a name lookup walks: the current scope first, then each enclosing scope outward, stopping at the first one that owns the name. It is why an inner scope can see outward but never inward.",
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "runtime": {
+    "term": "Runtime",
+    "eli5": "The moment your program is actually executing, as opposed to the earlier moment when it is only being read and rewritten. Anything that happens at runtime costs time on the user's machine; anything settled at build time does not.",
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "compiler": {
+    "term": "Compiler",
+    "eli5": "A program that reads your code and rewrites it into something else before it runs: a compact instruction list inside a JavaScript engine, or plain JavaScript out of TypeScript. Because it sees a whole file at once, it can catch mistakes that would otherwise surface only when the code runs.",
+    "equivalents": {
+      "vanilla": "V8 parses and compiles inside the engine; TypeScript and bundlers compile outside it",
+      "svelte": "the Svelte compiler, which rewrites templates into JavaScript at build time"
+    },
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "singleton": {
+    "term": "Singleton",
+    "eli5": "One shared instance that many parts of a program use instead of each making its own copy. Handy for a cache or a connection, dangerous when it also holds user-specific data, because there is only ever one copy for everybody.",
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "callback": {
+    "term": "Callback",
+    "eli5": "A function you hand to someone else so they can call it later — you leave a phone number instead of making the call yourself. What it can see when it finally runs depends on what it captured, which is where most callback surprises come from.",
+    "equivalents": {
+      "vanilla": "callback; called a handler when it is attached to an event"
+    },
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "es-module": {
+    "term": "ES Module",
+    "eli5": "A file loaded as its own separate universe: the top level is a private scope, nothing lands on the global object, and only what you export is visible to other files. A classic script is the older style of file, which shares the page's global scope instead.",
+    "equivalents": {
+      "vanilla": "ESM import/export; a classic script is the old script tag without type=module"
+    },
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
   }
 }

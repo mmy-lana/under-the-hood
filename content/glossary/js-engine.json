@@ -129,5 +129,18 @@
     "term": "Annex B",
     "eli5": "The appendix of the JavaScript rulebook that keeps old web behaviour alive for compatibility. Its best-known quirk is that a function declared inside an if block also leaks out to the enclosing function in old-style non-strict code — but not in a module or strict code.",
     "relatedTopic": "/frontend/javascript/hoisting"
+  },
+  "heap": {
+    "term": "Heap",
+    "eli5": "The long-term storage area where anything that must outlive the current call is kept, and where the garbage collector later cleans up. The shelf a single call keeps its variables on is the stack: fast and automatic, but only until the call returns.",
+    "equivalents": {
+      "vanilla": "heap = long-lived memory; stack = memory for the current call"
+    },
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "declarative-environment-record": {
+    "term": "Declarative Environment Record",
+    "eli5": "The plain name list used for a scope's let, const and class names. Nothing is stored on some visible object, which is exactly why those names never show up on the global object, and why they vanish when their block ends.",
+    "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
   }
 }
