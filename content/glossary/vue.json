@@ -20,5 +20,15 @@
       "svelte": "Svelte's effect flush in a microtask"
     },
     "relatedTopic": "/frontend/vue/block-tree-dynamic-children"
+  },
+  "options-api": {
+    "term": "Options API",
+    "eli5": "Vue's original component style: one object with data, methods, computed and lifecycle options, and this pointing at the component instance. Convenient for small components, but reusing a piece of logic across components means pulling it into mixins, which is the friction the other style was made to remove.",
+    "relatedTopic": "/frontend/vue/reactivity-proxy-vs-getter"
+  },
+  "composition-api": {
+    "term": "Composition API",
+    "eli5": "The Vue style where state and logic are ordinary variables and functions inside setup, with no this at all. Because a piece of logic is just a function, it can be lifted out and reused anywhere, which is exactly what this style was designed to fix.",
+    "relatedTopic": "/frontend/vue/provide-inject-reactivity"
   }
 }

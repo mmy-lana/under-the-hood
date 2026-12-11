@@ -142,5 +142,15 @@
     "term": "Declarative Environment Record",
     "eli5": "The plain name list used for a scope's let, const and class names. Nothing is stored on some visible object, which is exactly why those names never show up on the global object, and why they vanish when their block ends.",
     "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "this-mode": {
+    "term": "this Mode",
+    "eli5": "One of three settings every ordinary function carries for how its receiver is supplied: lexical (borrow it from where the function was written), strict (keep exactly what the caller passed), or global (replace a missing receiver with the global object). Arrow functions are the lexical ones, and a bare call only reaches the global object in the last mode.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "function-object": {
+    "term": "Function Object",
+    "eli5": "A function is not only code: it is also an object, carrying the code, a link to the environment where it was created, a prototype for the instances it builds, its this mode, and properties such as name and length. That is why functions can be stored, passed around and decorated like any other value.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
   }
 }

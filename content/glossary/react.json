@@ -31,5 +31,16 @@
       "svelte": "Compiled effects flush in a microtask"
     },
     "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
+  },
+  "stale-closure": {
+    "term": "Stale Closure (React)",
+    "eli5": "An effect or handler still holding the values of an older render, because the function captured that render's variables. It keeps reading the old state even after a newer render exists, so the fix is either to declare what it reads as a dependency or to keep a ref holding the latest value.",
+    "equivalents": {
+      "vanilla": "a callback that captured a loop variable or an old local",
+      "angular": "a subscription closure reading a field that has since changed",
+      "vue": "a watcher callback reading a stale local copy instead of the ref",
+      "svelte": "an effect closure reading a value captured before an update"
+    },
+    "relatedTopic": "/frontend/react/use-effect-dom-cycle"
   }
 }

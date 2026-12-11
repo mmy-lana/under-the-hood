@@ -1,0 +1,117 @@
+{
+  "id": "the-this-keyword-in-different-contexts",
+  "title": "The 'this' keyword in different contexts",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (arrow functions, classes; class fields ES2022)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "this-binding",
+    "call-site",
+    "arrow-functions",
+    "bind-call-apply",
+    "strict-mode",
+    "class-fields",
+    "context"
+  ],
+  "prerequisites": [
+    "Scope and closures: a function keeps a link to the scope it was created in",
+    "Function declarations, function expressions and arrow functions",
+    "Classes: instance, prototype and constructor"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a function as a universal remote control whose buttons mean the device in front of you. Point it at the television and the power button switches the television; point it at the speaker and the same button switches the speaker. The remote never changed — where you pointed it decided the target, and that decision happens at the moment you press the button, not when the remote was built. An arrow function is the other kind: a remote that was glued to one device the day it was made, in the room where it was made. Carry it anywhere and it still controls that same device. And some remotes come with a brand-new device attached, so pressing their buttons works on that fresh device every time you create a new one.",
+    "junior": "The word this is a slot filled in at the moment a function is called, and what gets put in it depends on the shape of the call, not on where the function was written. Five shapes cover almost everything. A method call like user.save() puts user in the slot, because user is the thing before the dot. A plain call like save() puts nothing in it, which means undefined in strict mode and module code, and the [[global-object|global object]] in old non-strict scripts. A constructor call like new Save() creates a fresh object and puts that in the slot, which is how this.name = name fills in an instance. An explicit call through call, apply or bind puts whatever you pass in the slot. An [[arrow-function|arrow function]] has no slot of its own at all: it borrows the one from where it was written, which is why an arrow inside a method keeps that method's this no matter who calls it. The everyday consequence is the detached-method bug: const f = user.save; f() loses the receiver, so this is undefined and reading this.name throws TypeError. The three fixes are an arrow wrapper (() => user.save()), a bound copy via [[bind|bind]] (user.save.bind(user)), or writing the handler as a class field arrow so every instance already owns a version glued to itself. Two more details worth knowing: [[class-field-arrow|class field arrows]] are per instance rather than shared on the [[prototype|prototype]], so they cost one function per object, and call or bind cannot rebind an arrow at all. Modern app code rarely needs this on purpose: modules, plain functions, closures and explicit parameters remove most of the reasons people used to reach for it, and the places it genuinely belongs are class instances with real invariants, DOM APIs, and anything that must behave like a chainable builder.",
+    "senior": "The design fact behind every this bug is that this is a dynamic feature: it is decided by the caller, while variables are lexical, decided by where the code sits. Mixing a dynamic decision into a lexical world is what makes this fragile — a method works until someone passes it somewhere else, and the failure appears at the call site of the caller rather than at the definition, often with a TypeError that names a property instead of the real mistake. That has a direct architectural consequence: the further a function travels from the object it belongs to, the worse this behaves, so public boundaries should not depend on it. Handlers, callbacks, observers and anything crossing an async boundary should either be arrows, be bound once at construction, or take their dependencies as parameters. Where this genuinely earns its place, it is because the receiver really is the subject of the operation: an instance enforcing its own [[invariant|invariants]] with private state, a [[chainable-builder|chainable builder]] returning this, a [[dom-api|DOM API]] whose methods act on their element, or a subclass calling super. The trade-offs are concrete. A [[prototype|prototype]] method is one shared function, but its this comes from the caller, so it needs binding at every escape point. A [[class-field-arrow|class field arrow]] is safe when detached, but it is created per instance in the constructor, so thousands of instances mean thousands of closures, and it is invisible to the prototype, which breaks monkey-patching and expectation of shared identity in tests. [[bind|bind]] creates a new function each call too, so binding inside render or inside a loop quietly allocates. TypeScript does not change any of this at runtime: a this parameter annotation (function f(this: Window)) is erased, so it documents the contract and type-checks call sites without making anything safer at run time, and noImplicitThis is the compiler being strict about a rule the engine applies loosely. In frameworks the same split shows up as an architecture choice: React deleted this from the component model because per-render closures replaced it, and those closures bring their own hazard in the [[stale-closure|stale closure]]; Angular keeps it because class instances are the unit; Vue kept it in the [[options-api|Options API]] and dropped it in the [[composition-api|Composition API]]'s script setup. When not to reach for this: detached callbacks, equality-sensitive functions, anything you hand to a third-party library, hot paths creating many instances, and any API where you would need to explain the binding rules in the documentation.",
+    "underTheHood": "In the specification, this is not a variable and not part of the [[scope-chain|scope chain]]; it is a slot on the function's environment record called the this binding, and every [[function-object|ordinary function object]] also carries a [[this-mode|this mode]] of lexical, strict or global. A call evaluates its callee as a reference, and a reference has a base: for user.save() the base is the user object, for save() the base is an environment record. The call operation passes the base along as the this argument — an object base is used directly, while an environment record base produces undefined. Then the ordinary call bind step runs: a [[strict-mode|strict-mode function]] takes that value as is, so a plain call gives undefined, while a non-strict function substitutes the [[global-object|global object]] when the value is undefined or null, which is exactly why the same code reports undefined in a module and window in an old script. Constructor calls take a different path: they allocate a new object from the constructor's prototype, pass it as the this argument, run the body, and return the object unless the body explicitly returns another object. An arrow function's this mode is lexical, which means the arrow never gets a this slot of its own; a lookup of this walks outward to the nearest enclosing function environment record and reads that record's stored this value, so calling or binding the arrow changes nothing because there is no slot to write to. Class field initializers are evaluated at the start of the constructor with the new instance as this, which is why an arrow stored in a field is permanently attached to that instance, while a method lives once on the prototype and reads whatever base the call site provides. A bound function is a distinct kind of exotic object that stores a bound this and a bound argument list, and forwards calls with them. In V8 the receiver is passed like an extra argument in the call and lives in the frame or in the context when a closure needs it, so a call site that sees many different receiver shapes can become slower, while super uses a separate home object reference rather than a this value. None of this is affected by TypeScript, whose this annotations disappear during compilation."
+  },
+  "rosettaStone": {
+    "react": "Function components have no this at all: React calls your component with no receiver and reads nothing from it, so state lives in hooks and every render creates fresh closures. Class components did use this, with instance state and setState, and every handler needed bind or a class field arrow — which is a large part of why the component model moved away from it.",
+    "angular": "Angular builds on class instances, so this means the component instance throughout the class, in methods, in subscriptions and in template method calls. The receiver is set by the framework because it invokes your methods on the instance, but a callback handed to a third-party library still needs an arrow, which is the same rule as plain JavaScript.",
+    "vue": "The Options API gives you this as the component instance, so methods, computed properties and lifecycle hooks all read state through it. The Composition API and script setup removed it: refs and functions are plain local variables, and there is no receiver to lose, so detached callbacks stop being a category of bug.",
+    "svelte": "Component state is plain variables, so this has no role in a Svelte component. The one place the word appears is the bind:this directive, which is unrelated to the this keyword: it stores a DOM element in a variable when the element mounts. Do not let the shared name imply a shared mechanism."
+  },
+  "codeComparison": {
+    "title": "Rescuing this with aliases and binds vs making the binding explicit",
+    "summary": "Old code patched the receiver problem three different ways, depending on where it broke: a self alias inside a constructor, a bind at every handler, and a wrapper arrow when neither was convenient. The modern approach is to decide at construction time which functions must keep their receiver, and to keep state that does not need a receiver out of the class entirely.",
+    "legacyOrBad": {
+      "label": "self alias plus scattered bind",
+      "snippet": "var self = this; // ❌ alias to survive the timer\nsetInterval(function () { self.report(); }, 1000);\nbutton.onclick = function () { self.handleClick(); }; // ❌ wrapper per handler",
+      "fullFile": {
+        "filename": "legacy-tracker.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: three different patches for one problem, chosen by accident.\nfunction Tracker(url) {\n  this.url = url;\n  this.count = 0;\n\n  // ❌ Patch 1: an alias, because the timer callback has no receiver.\n  var self = this;\n  setInterval(function () {\n    self.count += 1;\n    self.report(); // works only because of `self`\n  }, 1000);\n\n  // ❌ Patch 2: a wrapper function per handler, re-created every time.\n  document.body.addEventListener('click', function () {\n    self.handleClick();\n  });\n}\n\nTracker.prototype.report = function () {\n  console.log(this.url, this.count); // `this` must be rescued by every caller\n};\n\nTracker.prototype.handleClick = function () {\n  this.count = 0;\n};\n\n// ❌ Patch 3: a bind at the call site, so the safety lives in the caller.\nvar tracker = new Tracker('/api/events');\nvar detached = tracker.report.bind(tracker);\nsetTimeout(detached, 10);\n\n// ❌ And this, which looks fine and is broken: reading the method out of the\n// object loses the receiver, so this is undefined when it runs.\nvar oops = tracker.report;\n// oops(); // TypeError: Cannot read properties of undefined"
+      }
+    },
+    "modernOrGood": {
+      "label": "Explicit binding at construction, or no this at all",
+      "snippet": "report = () => console.log(this.#url, this.#count); // ✅ per-instance, safe to detach\nexport function createTracker(url, log) { /* ✅ closure: no receiver to lose */ }",
+      "fullFile": {
+        "filename": "tracker.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the receiver question is answered once, in the field declarations,\n// instead of being patched at every place the function travels to.\nexport class Tracker {\n  #url;\n  #count = 0;\n\n  // ✅ A class field arrow is created per instance with this already attached,\n  // so passing it anywhere — listener, timer, third-party library — is safe.\n  report = () => {\n    console.log(this.#url, this.#count);\n  };\n\n  constructor(url) {\n    this.#url = url;\n  }\n\n  start() {\n    // ✅ Inside a method an arrow is enough: it borrows start's receiver.\n    setInterval(() => this.report(++this.#count), 1000);\n    document.body.addEventListener('click', this.report);\n  }\n\n  // ✅ A prototype method is still the right choice when the caller always\n  // provides the receiver — it is shared by every instance instead of copied.\n  reset() {\n    this.#count = 0;\n  }\n}\n\n// ✅ NEW alternative: when there is no receiver worth having, drop this\n// entirely. This factory is a plain closure — no binding rules to remember,\n// nothing to detach wrongly, and trivial to test with a fake log.\nexport function createTracker(url, { log = console.log } = {}) {\n  let count = 0;\n  const report = () => log(url, count);\n  return {\n    report,\n    start() {\n      setInterval(() => report(++count), 1000);\n    }\n  };\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is this inside a plain function call, and why is the answer different in an old script and a module?",
+      "contextIntro": "This is the root question, because every other this rule is a variation on how the receiver reached the function. It also tests whether the candidate knows that strict mode changes the outcome.",
+      "detailedAnswer": "A call passes a this argument [[dynamic-this|derived from the reference being called]]. When you write save(), the reference is a plain identifier, so its base is an environment record rather than an object, and the this argument is undefined. A strict-mode function then keeps that undefined, so this is undefined and any property read throws. A non-strict function coerces undefined or null to the global object, so the same call sees window as this. Modules are always strict, so in modern code the plain call genuinely gives undefined, and the global-object behaviour only appears in classic scripts. That is why the same source text, loaded as a script and loaded as a module, can produce different answers.",
+      "trapWarning": "The junior answer is that this is always the global object, which was true for sloppy code and is wrong in every module. The second trap is answering always undefined, which skips the strict-mode rule entirely. The third is confusing the plain call with a method call on a global function: writing window.save() does pass window, so the shape of the call matters even at the top level."
+    },
+    {
+      "question": "Why does this become undefined when a method is passed as a callback, and what are the correct fixes?",
+      "contextIntro": "Interviewers use this because it is the bug that actually ships: it survives code review, appears in production as a TypeError about some unrelated-looking property, and has three legitimate fixes with different costs.",
+      "detailedAnswer": "Because this is decided by the call, not by the definition. user.save() passes user; when you write const f = user.save you copy the function value out of the object, and later f() is a plain call, so the this argument is undefined and the body throws when it reads a property. The fixes are: wrap the call in an arrow that still performs a method call, as in () => user.save(); create a bound copy once with user.save.bind(user); or define the handler as a class field arrow so each instance stores a function with the receiver already attached. Each has a cost worth naming: bind and field arrows allocate a function, wrappers allocate one per creation site, and prototype methods allocate nothing but require discipline at every escape point.",
+      "trapWarning": "The junior answer is that the method loses its context because JavaScript copies the function incorrectly, which describes a symptom rather than the rule. The second trap is believing bind must be called again at every use, rather than once when producing the bound value. The third is assuming that storing the method on another object fixes it, when what matters is only whether the call has a base object."
+    },
+    {
+      "question": "How does an arrow function get its this, and why can call or bind not change it?",
+      "contextIntro": "This tests whether the candidate understands that arrows are not functions with different binding rules but functions with no this binding at all, which is a stronger and more useful statement.",
+      "detailedAnswer": "An [[arrow-function|arrow function]] is created with a [[lexical-this|lexical this mode]] and therefore never receives a this slot. Any use of this inside it resolves outward through the environment to the nearest enclosing ordinary function, whose environment record stores the this value for that call. Because there is no slot on the arrow itself, call, apply and bind have nothing to write: they may supply a this argument and it is simply ignored, and bind returns a function whose receiver is still the enclosing one. Two consequences follow: an arrow defined inside a method keeps that call's receiver, and two calls of the same method produce two arrows that each borrow their own call's receiver, so the arrow is lexical with respect to the enclosing call, not one fixed object for all time.",
+      "trapWarning": "The junior answer is that arrows bind this to the value at definition time, which is imprecise enough to predict wrong results when the arrow is created inside a function that is called twice. The second trap is expecting bind to work on an arrow and concluding bind is broken. The third is the reverse mistake: assuming a method converted to an arrow is automatically equivalent, when it also loses the ability to be reused with a different receiver."
+    },
+    {
+      "question": "In a class, what is the difference between a prototype method and a class field arrow, and when would you choose each?",
+      "contextIntro": "The question separates people who use class fields because a blog post said so from people who can reason about sharing, identity and memory.",
+      "detailedAnswer": "A prototype method is created once and shared by every instance, and its this comes from the call site, so it is safe only while the calls keep a receiver. A class field arrow is evaluated at the start of each constructor with the new instance as this, so it is stored on the instance, unique per instance, and permanently attached to that instance; it survives being detached, passed to libraries and used as an event listener. The costs are memory proportional to the number of instances, a broken expectation of shared identity in tests that compare functions, and no effect on the prototype, which matters if anything monkey-patches or subclasses it. A sensible rule is to make a method a field arrow when it is designed to be handed away, which is normally event handlers and callbacks, and a prototype method when the caller always provides the receiver, which is normally the rest of the class's own API.",
+      "trapWarning": "The junior answer is that a class field arrow is just sugar for bind, which hides the two facts that matter: it is created per instance in the constructor, and it is invisible on the prototype. The second trap is assuming prototype methods are bound to the instance, which is exactly the bug the field arrow is meant to avoid. The third is claiming field arrows are always preferable, ignoring the per-instance allocation in code that creates many objects."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const a = { n: 1, get() { return this.n; } }; const b = { n: 2 }; — what do a.get.call(b) and a.get() return?",
+      "options": [
+        "2, then 1 — call supplies the receiver, the plain call uses a itself",
+        "1, then 2 — call reads the object the method was defined on",
+        "2, then 2 — the receiver is remembered from the first call",
+        "undefined, then 1 — call is not allowed on object methods"
+      ],
+      "correctIndex": 0,
+      "explanation": "The body of the method is identical in both calls; only the receiver differs. a.get.call(b) passes b explicitly, so this is b and the method reads b.n. a.get() is a method call with a before the dot, so this is a and it reads a.n. That is the clearest demonstration that this is decided per call rather than fixed at definition."
+    },
+    {
+      "question": "const wizard = { name: 'Gandalf', greet() { return [1].map(() => this.name)[0]; } }; — what does wizard.greet() return?",
+      "options": [
+        "'Gandalf' — the arrow has no this of its own, so it uses greet's receiver",
+        "undefined — an arrow function never has a this, so this.name fails",
+        "the global object's name, because map creates a new scope",
+        "It throws a TypeError, because map does not pass a receiver"
+      ],
+      "correctIndex": 0,
+      "explanation": "The arrow is written inside greet, so its this resolves outward to greet's call-time this, which is the wizard object. Replace the arrow with a normal function and the answer changes to undefined, because a normal function would receive its own this from map's call, and map passes undefined."
+    },
+    {
+      "question": "Two instances of a class both define an event handler. One is written as incMethod() {} and one as incArrow = () => {}. Both are detached and called on their own. Which statement is correct?",
+      "options": [
+        "incArrow still sees its instance, while incMethod throws because it lost its receiver",
+        "Both still see their instance, because methods are bound to their object automatically",
+        "Both throw, because detaching a function always loses the receiver",
+        "incMethod still works and incArrow throws, because arrows cannot be detached"
+      ],
+      "correctIndex": 0,
+      "explanation": "The class field arrow was created per instance with this already attached, so it works alone. The prototype method is shared and takes its this from the call site, so a plain call passes undefined and the first property read throws. That is the trade: the field arrow costs one function per instance, the prototype method costs nothing but must keep its receiver."
+    }
+  ]
+}

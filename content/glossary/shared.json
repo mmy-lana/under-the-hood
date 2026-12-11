@@ -233,5 +233,79 @@
       "vanilla": "ESM import/export; a classic script is the old script tag without type=module"
     },
     "relatedTopic": "/frontend/javascript/scope-global-function-block-and-closures"
+  },
+  "invariant": {
+    "term": "Invariant",
+    "eli5": "A rule that must always stay true about something, enforced by the code that owns it. A balance that can never go negative is an invariant — and the method that changes the balance is the one that has to protect it, which is why that method needs to know which object it belongs to.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "dom-api": {
+    "term": "DOM API",
+    "eli5": "The browser's built-in objects for the page itself: the document, the elements, and events. Their methods act on the element they are called on, so inside them the receiver is that element — which is why this still earns its keep there.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "chainable-builder": {
+    "term": "Chainable Builder",
+    "eli5": "An object whose methods each hand back the same object, so calls can be written one after another in a chain. Handing back the object is exactly what makes the chain work, because the next call needs that same object before its dot.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "lexical-this": {
+    "term": "Lexical this",
+    "eli5": "A this taken from where the function was written rather than from where it is called. Arrow functions work this way: they borrow the surrounding code's this, which is why wrapping a call in an arrow keeps the receiver you expected.",
+    "equivalents": {
+      "vanilla": "arrow functions (lexical); every other function form is dynamic"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "dynamic-this": {
+    "term": "Dynamic this",
+    "eli5": "A this taken from the caller at the moment of the call, which is how ordinary functions and methods behave. Powerful and fragile at once: the same function can do different things depending on who calls it, and copying it out of its object leaves the caller with nothing to pass.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "prototype": {
+    "term": "Prototype",
+    "eli5": "The shared object behind every instance of the same class, where methods live so a thousand objects can share one function. A method found there reads whichever object the call was made on, because the call supplies the receiver and the method does not remember one.",
+    "equivalents": {
+      "vanilla": "the object referenced by the hidden Prototype link; class methods live there"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "class-field-arrow": {
+    "term": "Class Field Arrow",
+    "eli5": "An arrow function written straight into a class as a field, so every instance gets its own copy with this already attached to that instance. It survives being detached and handed to a timer or a library, and it costs one function per object.",
+    "equivalents": {
+      "vanilla": "a class field arrow; the older fix was bind in the constructor",
+      "angular": "a class property arrow, the usual way to pass a method to RxJS or a template without losing this"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "bind": {
+    "term": "bind",
+    "eli5": "A method on functions that returns a copy with the receiver already chosen, so the copy still works when it is called with nothing before its dot. Each call makes a new function, which is why binding inside a loop or inside a render quietly allocates.",
+    "equivalents": {
+      "vanilla": "Function.prototype.bind; call and apply do it for a single call instead"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "arrow-function": {
+    "term": "Arrow Function",
+    "eli5": "The short function form written with a fat arrow. It has no this of its own, so it borrows the this of the code around it, and it cannot be used with new. Because its receiver is settled where it is written, it is the usual fix for a callback that would otherwise lose its receiver.",
+    "equivalents": {
+      "vanilla": "arrow function; called a lambda in many other languages"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "strict-mode": {
+    "term": "Strict Mode",
+    "eli5": "The stricter dialect of JavaScript, switched on by a directive string at the top of a file or function and turned on automatically inside classes and modules. It converts old silent behaviour into errors: a bare call gets no receiver instead of the global object, and assigning to an undeclared name throws.",
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "global-object": {
+    "term": "Global Object",
+    "eli5": "The single catch-all object holding a page's built-ins and, in an old-style script, its top-level var and function declarations too. Because everything shares it, two scripts that pick the same name silently overwrite each other.",
+    "equivalents": {
+      "vanilla": "window in a browser; globalThis everywhere"
+    },
+    "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
   }
 }
