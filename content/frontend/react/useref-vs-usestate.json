@@ -1,0 +1,118 @@
+{
+  "id": "useref-vs-usestate",
+  "title": "useRef vs useState (when a re-render shouldn't happen)",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (ref as a regular prop; callback ref cleanup)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "useref",
+    "usestate",
+    "refs",
+    "rendering",
+    "callback-ref",
+    "latest-ref",
+    "dom-ref"
+  ],
+  "prerequisites": [
+    "useState: the value is a snapshot per render and its setter schedules the next render",
+    "Render must be pure: the same props and state produce the same output",
+    "Effects run after commit, and cleanup runs before the next run and on unmount"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a workshop with a big whiteboard that everyone in the room is looking at. If you write something new on the whiteboard, everybody notices and the job gets redone, because the board is the shared truth. Now imagine a small notepad you keep in your own pocket: you can scribble a timer, a count, or a reminder on it and change it whenever you like, and nobody in the room knows or cares. The notepad survives from one job to the next, the same little book each time, but writing in it never makes anybody redo anything. The whiteboard is state and the notepad is a ref. Choosing wrong is expensive: a timer id on the whiteboard makes the whole room redo the job for no reason, and a number that the screen shows in your pocket means the screen never learns it changed.",
+    "junior": "useState stores a value that belongs to rendering: changing it with the setter schedules a new render, and the component reads a fresh snapshot. [[use-ref|useRef(initial)]] returns a box with a current property; the same box is returned on every render, and writing to box.current changes the value without scheduling anything. That makes [[ref|refs]] the right place for values that the UI does not display: an interval or timeout id so you can clear it later, an AbortController, the previous version of a value for comparison, a flag recording whether it is the first render, a mutable counter updated in a hot listener, or a handle on a DOM element. Two rules that catch most mistakes: do not read or write ref.current during render, because render is supposed to be pure and React may run it twice or abandon it; do that in effects or event handlers instead. And if the value must appear on screen, it has to be state — mutating a ref leaves the UI showing the old value. Two easy-to-miss facts: useRef(expensive()) evaluates the expression on every render and only keeps the first result, so a costly initial value needs the same lazy-init or a plain useRef(null); and refs persist across renders, so clearing or initialising them is something you do deliberately.",
+    "senior": "A ref is an escape hatch from React's data flow: it is React's version of an instance field, a mutable slot that lives as long as the component instance and is invisible to rendering. The discipline is to decide which kind of value you hold. If the value changes what the user sees or influences the output of render, it is state and must be state; if it is a handle on something outside React or a record of something that only events and effects care about, it is a ref. Mixing the two is the source of classic bugs: mirroring state in a ref for 'performance' and then reading the stale copy, or storing a number in a ref and waiting for the screen to change. Real patterns worth knowing: the previous-value ref updated in an effect, the [[latest-ref-pattern|latest-callback ref]] that the effect reads while subscribing only once, DOM refs for measuring or focusing, and an imperative handle exposed through a ref when a child must expose methods to its parent. React 19 simplifies the prop plumbing by making ref an ordinary prop, with the older forwardRef wrapper now unnecessary, and [[callback-ref|callback refs]] may return a cleanup function that React calls when the element is removed or the ref is replaced. Under strict mode and concurrent rendering, renders may run twice and be thrown away, which is why writing refs during render is not merely a style preference; it is exactly the pattern that produces two different answers for the same render. When not to reach for a ref: to avoid a render for something the UI shows, to simulate instance fields for component state that changes together, or as a cache for derived values — those are a memo, a state object, or useReducer. And a ref is not a reactive store: when several components must observe the same mutable value, an external store with useSyncExternalStore is the honest mechanism.",
+    "underTheHood": "useRef is implemented as a hook whose memoizedState holds a tiny object with a current property. The first render creates that object once and stores it on the hook; every later render returns the same object and completely ignores the argument you pass. Mutating current is an ordinary property write on that object, with no call to the dispatcher and no scheduling, which is why nothing re-renders. useRef(null) for a DOM element is slightly different: during commit, React walks the refs of the finished tree and attaches the host node by assigning to current; callback refs are invoked with the node at that point and, on detach, with null or with the cleanup function they returned; that attachment happens synchronously before layout effects and before paint. Under Strict Mode development, a component mounts, unmounts and mounts again, so the ref object is attached, detached and attached again and effect-based setup around it runs twice, which is one more reason setup and cleanup must be symmetric. In concurrent rendering a render may be started, interrupted and thrown away before commit, so a write to current during render can land even though that render never committed, and React's compiler treats refs as values that may only be read and written outside the render phase for exactly that reason. Finally the DOM itself is not special to refs: a parent holding a ref to a child's node is an ordinary object reference, which is why a ref attached to a node that was never rendered is just null, and why conditional rendering can leave the previous value until the commit update."
+  },
+  "rosettaStone": {
+    "react": "State drives what renders and triggers renders; refs hold what render does not display and never trigger anything. A ref attached to an element gives the DOM node after commit, and a ref whose current holds a timer id, an abort controller or the latest callback is the standard way to keep instance-like values across renders.",
+    "angular": "A plain class field is the closest equivalent of a ref: it persists across change detection and changing it does not schedule anything, while a signal is state and notifies the template. Element access uses viewChild with an ElementRef rather than a ref object, and manual change detection exists but is a last resort.",
+    "vue": "The names are misleading here: a Vue ref (created with the ref function) is React state — it triggers re-renders when its value changes. The equivalent of React's useRef is a plain let variable or shallowRef for a non-reactive value, and a template ref or useTemplateRef gives an element, much closer to React terminology.",
+    "svelte": "A plain let inside a component script is like a ref: it can be changed without notifying anything. Reactive state comes from the $state rune, and template references use a bind:this directive that stores the element in a variable — the shared name with React refs is coincidence, not the same mechanism."
+  },
+  "codeComparison": {
+    "title": "State used for non-render data vs state for the screen and a ref for the rest",
+    "summary": "The first version keeps a timer id and the previous value in state, so starting a timer re-renders the component and the previous-value compare triggers extra renders while the displayed value is also derived badly. The second keeps the interval id and the previous count in refs, leaving state only for what the screen shows.",
+    "legacyOrBad": {
+      "label": "Everything in state, including handles and history",
+      "snippet": "const [timerId, setTimerId] = useState(null);  // ❌ changing it re-renders\nconst [prev, setPrev] = useState(0);            // ❌ a ref by nature\nsetTimerId(setInterval(() => setCount(count + 1), 1000)); // ❌ stale count too",
+      "fullFile": {
+        "filename": "ticker-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: every value goes into state, so non-visual data re-renders the UI.\nfunction Ticker() {\n  const [count, setCount] = useState(0);\n  const [timerId, setTimerId] = useState<number | null>(null); // ❌ not shown\n  const [previous, setPrevious] = useState(0); // ❌ just for comparison\n  const [first, setFirst] = useState(true); // ❌ a flag, not UI\n\n  function start() {\n    // ❌ Setting the timer id schedules another render before the timer even fires.\n    setTimerId(window.setInterval(() => {\n      // ❌ The callback captured count = 0 from this render: it always sets 1.\n      setCount(count + 1);\n    }, 1000));\n  }\n\n  // ❌ This effect re-runs on every change of count and writes more state,\n  //    causing an extra render just to record the old value.\n  useEffect(() => {\n    setPrevious(count);\n    setFirst(false); // ❌ sets state on every mount, causing a render at boot\n  }, [count]);\n\n  // ❌ Reading the DOM during render is a side effect in the render phase.\n  const footer = document.querySelector('footer')?.textContent;\n\n  return (\n    <div>\n      <p>{count} (was {previous})</p>\n      <button onClick={start}>start</button>\n      <span>{footer}</span>\n    </div>\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "State for the screen, refs for handles and bookkeeping",
+      "snippet": "const timerId = useRef<number | null>(null);   // ✅ changing it re-renders nothing\nconst previous = useRef(0);                     // ✅ bookkeeping only\nuseEffect(() => { previous.current = count; }, [count]); // ✅ compare without a render",
+      "fullFile": {
+        "filename": "ticker-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: only count is rendered, so only count is state.\nfunction Ticker() {\n  const [count, setCount] = useState(0);\n\n  // ✅ The interval id is not displayed: a ref is the right home for it,\n  // and mutating current never schedules a render.\n  const timerId = useRef<number | null>(null);\n\n  // ✅ The previous value is only consulted when something happens, so it\n  // is also a ref — updated in an effect, never written during render.\n  const previousCount = useRef(0);\n\n  // ✅ The first-render flag is bookkeeping. A ref is stable across renders\n  // and does not trigger a re-render when it changes.\n  const isFirstRender = useRef(true);\n\n  useEffect(() => {\n    return () => {\n      // ✅ Cleanup clears the timer using the ref; no state read needed.\n      if (timerId.current !== null) window.clearInterval(timerId.current);\n    };\n  }, []);\n\n  useEffect(() => {\n    // ✅ Record the value after commit; no state write, no extra render.\n    previousCount.current = isFirstRender.current ? count : previousCount.current;\n    isFirstRender.current = false;\n  }, [count]);\n\n  function start() {\n    if (timerId.current !== null) return; // ✅ guard with a ref, no render\n    // ✅ The updater form reads the latest count instead of a stale snapshot.\n    timerId.current = window.setInterval(() => {\n      setCount((c) => c + 1);\n    }, 1000);\n  }\n\n  // ✅ Refs can hold DOM nodes too; the node is available after commit.\n  const headingRef = useRef<HTMLHeadingElement>(null);\n  useEffect(() => {\n    headingRef.current?.focus(); // ✅ read the ref in an effect, not in render\n  }, []);\n\n  return (\n    <div>\n      <h1 ref={headingRef} tabIndex={-1}>{count}</h1>\n      <p>was {previousCount.current}</p>\n      <button onClick={start}>start</button>\n    </div>\n  );\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does changing ref.current cause a re-render? When do you use a ref instead of state?",
+      "contextIntro": "The base question, and the strong answer names the trade-off rather than only the rule.",
+      "detailedAnswer": "No. A ref is a plain object with a current property that React hands you and keeps the same object across renders; assigning to current is an ordinary write and never touches React's scheduling, so nothing re-renders. That is exactly why it is the place for values that the UI does not display: timer and request ids, DOM nodes, an abort controller, the previous value of a piece of state, a flag for first render, a latest callback for an effect. Anything the screen or the render output depends on must be state, because a ref mutation leaves the rendered UI stale; the two tools are chosen by whether the value belongs to the visual output, not by whether updates are frequent.",
+      "trapWarning": "The junior answer is that refs are reactive like state but faster, which confuses the two entirely. The second trap is using a ref for a value that is displayed and then wondering why the screen never updates. The third is reaching for a ref to avoid a render for something the UI does depend on, which silently breaks the rendering contract."
+    },
+    {
+      "question": "Can you read or write ref.current during render?",
+      "contextIntro": "This checks whether the candidate understands that render must be pure and that concurrent rendering can discard renders, which makes ref access during render a real correctness issue.",
+      "detailedAnswer": "Generally no. Render is supposed to be a pure function of props and state, and React may call it twice in Strict Mode or start it, throw it away and start again under concurrent rendering — a write to a ref during render therefore happens even for a render that never commits, so the value no longer corresponds to any rendered output. Reading a ref in render is equally unsafe because the value may be from a previous commit or from a render that was abandoned, so the screen would show something the render never legitimately knew. The safe places are effects, layout effects and event handlers, and the one acceptable exception is initialising the object once, as long as the mutation is idempotent and not read as render output; React's compiler goes as far as treating refs as forbidden to read during render.",
+      "trapWarning": "The junior answer is that refs do not re-render so they are safe to use in render, which is the opposite of the risk. The second trap is reading a ref in JSX to 'save a render' and then wondering why the first paint is wrong. The third is initialising a ref object inside render each time, which creates a new object on every render and defeats the whole point."
+    },
+    {
+      "question": "How do you let an effect read the latest props or callbacks without re-subscribing on every change?",
+      "contextIntro": "The question behind the latest-ref pattern, and it shows whether the candidate can keep an effect's lifetime and its data separate.",
+      "detailedAnswer": "Keep the long-lived subscription effect's dependency array small — usually empty or just an id — and store the changing value in a ref that is updated in another effect or a layout effect. The subscription's callback reads the ref at the moment it fires, so it always sees the latest function or props, while the subscription itself stays open. The same job is what the newer effect event primitive addresses directly: a callback declared with it always sees the latest values and can be called from an effect without becoming a dependency. Either way, updating the ref must happen in an effect rather than during render, so that it stays tied to a committed render, and if the subscription is not interested in the latest value, keeping it in state and resubscribing is the simpler correct option.",
+      "trapWarning": "The junior answer is to assign the ref during render so it is always current, which writes during render and can leave a value from an abandoned render. The second trap is adding the callback to the dependency array and resubscribing on every parent render, which is the problem the pattern is meant to solve. The third is using a ref when the data really should be in state and re-render the consumer."
+    },
+    {
+      "question": "How do you get a DOM node with a ref, and what is the difference between useRef(null), createRef and useState(null)?",
+      "contextIntro": "A practical question about DOM refs that also checks the identity difference between the three ways to hold a node.",
+      "detailedAnswer": "Attach the ref to the element or component, and React assigns the node to ref.current during commit, before layout effects and paint, which is why DOM reads and focus belong in an effect or a layout effect rather than in the render body. useRef(null) gives a stable box across the component's renders and is the standard for function components. [[create-ref|createRef]] creates a fresh box every time it is called, so it is meant for class components where it is created once as a field, not for function components where it would be new each render. useState(null) would work but is wrong for this job: setting the node would schedule a render, and the component would render twice for no visual reason. With React 19 a ref is an ordinary prop on function components, and callback refs may return a cleanup function that runs when the node is removed or the ref changes.",
+      "trapWarning": "The junior answer is that all three are interchangeable because each gives a current property. The second trap is reading the node during the render body, when it is not attached yet on the first render. The third is expecting the old forwardRef wrapper to still be required in React 19, when the ref prop works without it."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const timer = useRef(null); onTick: timer.current = setInterval(run, 1000); — how many extra renders does assigning timer.current cause?",
+      "options": [
+        "None — mutating current does not schedule a render",
+        "One, for the assignment",
+        "Two, one per tick",
+        "One per interval tick"
+      ],
+      "correctIndex": 0,
+      "explanation": "A ref is a plain object React keeps across renders; writing to current is an ordinary assignment with no scheduling involved. That is why a timer id or an abort controller lives in a ref — the render output never depends on it."
+    },
+    {
+      "question": "Which value must be state rather than a ref?",
+      "options": [
+        "The id returned by setInterval",
+        "The latest value of an input the screen displays",
+        "The previous value used only in a comparison inside an effect",
+        "The DOM node of a focused element"
+      ],
+      "correctIndex": 1,
+      "explanation": "A value the UI shows is part of the render output, so it has to be state: changing it schedules a render that displays the new value. Timer ids, previous values for bookkeeping and DOM nodes are invisible to render and belong in a ref."
+    },
+    {
+      "question": "const id = useRef(computeExpensiveInitial()); — what is wrong with this line?",
+      "options": [
+        "useRef cannot take function-call results",
+        "Nothing — useRef runs its argument once, like useState's lazy initialiser",
+        "computeExpensiveInitial() runs on every render, and its result is ignored after the first",
+        "The ref is recreated on every render, losing its value"
+      ],
+      "correctIndex": 2,
+      "explanation": "The expression is evaluated as an ordinary argument before useRef is called, so the cost is paid every render even though only the first result is stored. A ref stays the same object across renders, and a costly initial value should be guarded with a null check or moved to an effect."
+    }
+  ]
+}

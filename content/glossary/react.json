@@ -125,5 +125,36 @@
     "term": "useEffectEvent",
     "eli5": "A newer React hook that wraps a callback whose values should always be the latest, without making the effect re-subscribe every time they change. It replaces the pattern of keeping a callback in a ref just to read current props inside a long-lived effect.",
     "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
+  },
+  "ref": {
+    "term": "Ref (React)",
+    "eli5": "A box with a current property that React keeps the same across renders of a component. Writing into it changes nothing on screen and schedules no render — it is where handles to the outside world and bookkeeping live.",
+    "equivalents": {
+      "angular": "a plain class field (no notification) or an ElementRef from viewChild",
+      "vue": "a plain let variable or shallowRef for non-reactive data (Vue's ref function is React state, not this)",
+      "svelte": "a plain let in the script block (bind:this stores an element)",
+      "vanilla": "a variable in the enclosing closure"
+    },
+    "relatedTopic": "/frontend/react/useref-vs-usestate"
+  },
+  "use-ref": {
+    "term": "useRef",
+    "eli5": "The React hook that returns the stable box. useRef(initial) creates the object on the first render and ignores the argument afterwards, so the same box is handed back on every render even though the initial expression is still evaluated each time.",
+    "relatedTopic": "/frontend/react/useref-vs-usestate"
+  },
+  "callback-ref": {
+    "term": "Callback Ref",
+    "eli5": "A function passed as a ref instead of an object: React calls it with the DOM node when the element mounts and with null (or the cleanup it returned) when it unmounts or changes. It is how you measure, focus or set up a third-party library on a node.",
+    "relatedTopic": "/frontend/react/useref-vs-usestate"
+  },
+  "latest-ref-pattern": {
+    "term": "Latest Ref Pattern",
+    "eli5": "Keeping the newest props or callbacks in a ref that an effect reads, so the effect can subscribe once and still see current values when its callback fires. The ref is updated in an effect or layout effect, never during render.",
+    "relatedTopic": "/frontend/react/useref-vs-usestate"
+  },
+  "create-ref": {
+    "term": "createRef",
+    "eli5": "A React function that builds a brand-new ref box each time it is called, which is why it belongs in class components as a field and not inside a function component's body. There, a fresh box every render defeats its purpose.",
+    "relatedTopic": "/frontend/react/useref-vs-usestate"
   }
 }
