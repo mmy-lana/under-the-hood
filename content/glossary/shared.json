@@ -1688,5 +1688,30 @@
     "term": "TTFB (Time to First Byte)",
     "eli5": "The time from a navigation request until the first byte of the HTML response arrives. It is the first component of LCP, so slow servers, cold caches or redirects show up in both.",
     "relatedTopic": "/frontend/browser/core-web-vitals-lcp-and-cls"
+  },
+  "lazy-loading": {
+    "term": "Lazy Loading (images)",
+    "eli5": "Deferring an image download until it is near the viewport, via the native loading=\"lazy\" attribute or IntersectionObserver. It is for below-the-fold images only — never the LCP element — and always with reserved dimensions to avoid layout shift.",
+    "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
+  },
+  "route-splitting": {
+    "term": "Route-Based Code Splitting",
+    "eli5": "Making each route's module a dynamic import so the browser loads only the code for the page it is on, fetching other routes' chunks on navigation (and prefetching on hover or viewport). The entry bundle carries just the shell and the current route.",
+    "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
+  },
+  "fetchpriority": {
+    "term": "fetchpriority",
+    "eli5": "A hint attribute telling the browser's network scheduler the relative priority of an image or resource: high for the LCP hero image, low for offscreen or secondary ones. It changes scheduling, not the download itself.",
+    "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
+  },
+  "srcset": {
+    "term": "srcset / sizes",
+    "eli5": "Responsive image attributes: srcset lists candidate files with width descriptors and sizes tells the browser the rendered width for layout, so it picks the smallest file that looks sharp on this screen. Saves bytes versus shipping one large image to every device.",
+    "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
+  },
+  "content-visibility": {
+    "term": "content-visibility: auto",
+    "eli5": "A CSS property that skips rendering work for offscreen sections until they approach the viewport, so long pages render less in the first paint. Combined with contain-intrinsic-size to reserve layout space, it helps rendering cost without changing HTML.",
+    "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
   }
 }
