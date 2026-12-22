@@ -2768,5 +2768,30 @@
     "term": "Metaspace",
     "eli5": "Native memory area holding class metadata (klasses, method data, constant pools) — replaces the old PermGen. Grows as classes load; freed only when the defining ClassLoader is garbage-collected, so Metaspace OOM usually means a class-loader leak. Capped by -XX:MaxMetaspaceSize.",
     "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
+  },
+  "checked-exception": {
+    "term": "Checked Exception",
+    "eli5": "An Exception subclass that is not RuntimeException (IOException, SQLException, InterruptedException, ParseException): the compiler requires a method that may throw it to declare `throws` and every caller to catch it or declare it too; an override can only narrow, never widen the set. Compile-time only — the JVM does not enforce it.",
+    "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
+  },
+  "unchecked-exception": {
+    "term": "Unchecked Exception",
+    "eli5": "RuntimeException subclasses and Error: the compiler does not force catching or declaring them. Used for bugs/precondition violations (IllegalArgumentException, IllegalStateException, NullPointerException) and framework/domain errors at application layers (Spring DataAccessException).",
+    "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
+  },
+  "runtime-exception": {
+    "term": "RuntimeException",
+    "eli5": "The root of unchecked exceptions in Java (extends Exception). Its subclasses (NPE, IllegalArgumentException, IllegalStateException, IndexOutOfBoundsException, ClassCastException...) signal programming errors or unexpected state; overrides may always throw them, and Spring @Transactional rolls back on them by default.",
+    "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
+  },
+  "try-with-resources": {
+    "term": "try-with-resources",
+    "eli5": "Java syntax that closes AutoCloseable resources automatically at the end of the block in reverse order: try (var reader = Files.newBufferedReader(path)) { ... }. If the body throws and close() also fails, the original exception propagates and the close failure is attached via addSuppressed (printed as 'Suppressed:').",
+    "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
+  },
+  "exception-chaining": {
+    "term": "Exception Chaining (cause)",
+    "eli5": "Passing the original exception as the cause when translating to a domain exception — `throw new DomainException(Code.IO_FAILED, 'import', e)` — so the stack trace keeps the 'Caused by:' chain and logs/debugging retain the real root cause instead of losing it in a nested new RuntimeException(e) without context.",
+    "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
   }
 }
