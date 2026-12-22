@@ -1507,5 +1507,25 @@
     "term": "Barrel File",
     "eli5": "An index module that re-exports many others (export * from './icon'). It looks convenient but can keep whole folders in the bundle if its modules have import-time side effects or use CommonJS.",
     "relatedTopic": "/frontend/tooling/tree-shaking-and-dead-code-elimination"
+  },
+  "babel": {
+    "term": "Babel",
+    "eli5": "A JavaScript transpiler built from JavaScript plugins and presets: preset-env targets browsers via browserslist, preset-typescript strips types, preset-react compiles JSX. Unmatched plugin flexibility and ecosystem, slower than native tools.",
+    "relatedTopic": "/frontend/tooling/babel-vs-swc"
+  },
+  "swc": {
+    "term": "SWC",
+    "eli5": "A Rust transpiler with TypeScript, JSX, decorators and browserslist targeting built in, used through a native Node binding. It is roughly an order of magnitude faster than Babel and powers Next.js's default compiler; its plugins are WASM and less mature than Babel's.",
+    "relatedTopic": "/frontend/tooling/babel-vs-swc"
+  },
+  "transpiler": {
+    "term": "Transpiler",
+    "eli5": "A tool that rewrites source from one language level to another — latest JavaScript or TypeScript/JSX into syntax older browsers can run — by parsing to an AST, transforming it and printing code plus source maps. It rewrites syntax; it does not check types or supply runtime polyfills.",
+    "relatedTopic": "/frontend/tooling/babel-vs-swc"
+  },
+  "polyfill": {
+    "term": "Polyfill",
+    "eli5": "Runtime code that adds a missing built-in (Promise, Map, Array.prototype.at) to older browsers. Transpilers only rewrite syntax; polyfills like core-js must be injected or imported separately, unlike syntax transforms.",
+    "relatedTopic": "/frontend/tooling/babel-vs-swc"
   }
 }
