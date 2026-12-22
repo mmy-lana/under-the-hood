@@ -654,5 +654,59 @@
     "term": "Object.freeze",
     "eli5": "Makes an object refuse changes: in strict mode writing a property throws, and new properties cannot be added. It is shallow, so nested objects inside it stay mutable.",
     "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "higher-order-function": {
+    "term": "Higher-Order Function",
+    "eli5": "A function that either takes another function as an argument or returns one. It treats behaviour like data, so one piece of logic can be plugged into another.",
+    "equivalents": {
+      "vanilla": "map/filter/reduce, event handlers, component factories",
+      "react": "React.memo(Component), forwardRef, custom hooks, inline arrow handlers",
+      "angular": "RxJS operators, functional guards and interceptors",
+      "vue": "composables and watch/getter callbacks",
+      "svelte": "actions (use:), derived stores, compiled event handlers"
+    },
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "currying": {
+    "term": "Currying",
+    "eli5": "Turning a function of several arguments into a chain of functions that each takes one argument: add(a, b) becomes add(a)(b). Each call remembers what it was given and hands back a smaller function waiting for the rest.",
+    "equivalents": {
+      "vanilla": "a chain of arrow functions, or a generic curry helper",
+      "react": "a handler factory such as onSave(id) returning onClick",
+      "angular": "RxJS operator factories; http interceptor chains",
+      "vue": "a composable factory like useDebounced(fn, ms)",
+      "svelte": "a use:action factory with parameters"
+    },
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "partial-application": {
+    "term": "Partial Application",
+    "eli5": "Fixing some of a function's arguments now and getting a function that expects the rest. Currying is the one-argument-at-a-time case of it, and bind is JavaScript's built-in shortcut.",
+    "equivalents": {
+      "vanilla": "Function.prototype.bind / a spread arrow"
+    },
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "arity": {
+    "term": "Arity",
+    "eli5": "How many arguments a function expects, exposed as its length property. Curried helpers read it to know when enough arguments have been collected, which is why defaults and rest parameters confuse them.",
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "function-composition": {
+    "term": "Function Composition",
+    "eli5": "Building a new function by feeding the result of one function into the next, like pipe(f, g, h) meaning run f, then g, then h. Each step is a small function you can test on its own.",
+    "equivalents": {
+      "vanilla": "pipe / compose helpers, or chained method calls",
+      "react": "custom hooks composing other hooks",
+      "angular": "RxJS pipe(map(...), filter(...))",
+      "vue": "computed values built from other computeds",
+      "svelte": "$derived expressions built from other derived values"
+    },
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "point-free": {
+    "term": "Point-Free Style",
+    "eli5": "Writing code that composes functions without ever naming the value being passed along. It reads elegantly for short pipelines and stops being readable as soon as you have to reconstruct what the middle function receives.",
+    "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
   }
 }

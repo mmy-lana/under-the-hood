@@ -1,0 +1,116 @@
+{
+  "id": "higher-order-functions-and-currying",
+  "title": "Higher-order functions and currying",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (arrow functions, rest/spread, Function.prototype.bind)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "higher-order-functions",
+    "currying",
+    "partial-application",
+    "closures",
+    "composition",
+    "functional"
+  ],
+  "prerequisites": [
+    "Functions as values: passing a function to another function",
+    "Closures: a returned function keeps the variables of the call that made it",
+    "Arrow functions and default or rest parameters"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a toolmaker. Most tools make one thing — a hammer, a saw, a drill. A few tools make tools: a machine that stamps out cookie cutters is one of them. A higher-order function is that machine: it either accepts another tool as one of its inputs or hands you a new tool back. Currying is a particular habit of such machines: instead of taking all the ingredients at once, it takes one ingredient, hands you a smaller machine, takes the next, hands you another, and only when the last ingredient is in does the result come out.",
+    "junior": "A [[higher-order-function|higher-order function]] is one that takes a function as an argument, returns a function, or both. map, filter and reduce are higher-order because a function is one of their inputs; a function that returns a click handler is higher-order because a function is its result. [[currying|Currying]] turns a function of several arguments into a chain of one-argument calls: add becomes add(a)(b), and each call returns a version of the function with that argument already remembered. Currying belongs to the larger idea of [[partial-application|partial application]], which is fixing any number of the first arguments and getting a function for the rest — function.prototype.bind is the built-in version, and a spread arrow is often enough. The value is configuration you set once and reuse: const minLength = (n) => (s) => s.length >= n defines one tiny function that builds validators, and const atLeastThree = minLength(3) reuses the same rule everywhere; the same shape, (config) => (input) => result, is how you build loggers, interceptors, middleware and cache wrappers. Do not build curried functions for show: if a function is only called once, or its arguments come in a tuple you pass around together, a plain two-argument function is clearer.",
+    "senior": "Currying is really an API design decision about when an argument is supplied. It is generous when the first arguments are configuration shared by every call — a logger level, a database, a tax rate — because you can create the configured function once at the top of a module and pass only the input around later, which is also why dependency injection can be a plain function that returns a function. It is a liability when it hides missing arguments: a curried function called with too few arguments returns a function rather than an error, so a typo becomes a function that throws much later. Two stylistic traps are common. Over-currying makes debugging worse, because the stack trace is several anonymous call frames where one would do, and partial application by bind silently cuts off this and length, so libraries that inspect a function's arity see zero arguments. [[point-free|Point-free composition]], where the value being operated on never appears, reads beautifully for three steps and becomes a puzzle beyond that; naming the intermediate functions is almost always better for the next reader. The performance story is phrased in allocations rather than CPU instructions: each call returns a closure capturing the arguments so far, so the cost is one small allocation per partial call. That is invisible for configured functions and unacceptable if it happens in a render or an animation frame.",
+    "underTheHood": "A curried function is a chain of closures: each call to the outer function creates an execution context with the arguments captured, and returns an inner function whose environment record keeps those values alive — the same mechanism as [[closure|closures]]. That is why the arguments must live in a heap context rather than staying on the stack frame of the outer call, and why each partial call allocates a new function object. [[arity|Function.prototype.length]] counts the parameters before the first one with a default value and stops at a rest parameter, so a generic curry helper that reads length to know when to stop fails on functions using rest or defaults; implementations therefore either read length carefully or detect a special call. Function.prototype.bind does not create a closure chain at all: it returns a Bound Function exotic object that remembers a bound this, bound arguments and a target, which is why bound functions report no prototype and cannot be used as constructors when the target is not. [[function-composition|Composing functions into a pipeline]] adds one call per step: pipe(f, g, h)(x) calls three wrappers in a loop, so the stack depth is fixed by the pipeline rather than by nesting, but each step still costs a call. Engines inline small wrappers aggressively, so a three-step pipeline usually compiles to the same code as manual calls, while long or polymorphic pipelines stay real calls. As always, closure allocation is the only per-call effect a profiler will show, and that shows up only when curried factories are created inside hot code rather than at module load."
+  },
+  "rosettaStone": {
+    "react": "Higher-order components are literally functions from a component to a component, and React.memo and forwardRef are built-in higher-order functions that wrap a component. Hooks are higher-order in a second way: useState and useEffect take callbacks, and a custom hook is a function that returns functions. Every inline arrow in JSX such as onClick={() => save(id)} is partial application written by hand.",
+    "angular": "RxJS is built from higher-order functions: an operator such as map is a function that returns a function operating on observables, and the higher-order mapping operators such as switchMap take a function that returns an observable and flatten it. Functional guards and interceptors are curried chains such as (route: ActivatedRouteSnapshot) => (state) => true, and a factory provider is a function that returns a function.",
+    "vue": "Computed and watch take functions, and composables are factories: useDebounced(value, delay) returns a reactive value, so a composable is a higher-order function built on reactivity. The classic example is a composable that takes a config and returns functions, then callers destructure only what they need.",
+    "svelte": "Svelte actions are higher-order functions in the framework, since a use:action receives a node and optionally parameters and returns an object of lifecycle callbacks. Stores are built the same way: derived(store, fn) takes a function and returns a new store, and a custom action with parameters is a curried factory."
+  },
+  "codeComparison": {
+    "title": "Copy-pasting similar validators vs curried validator factories",
+    "summary": "Repeating the same rule with a different constant produces three functions that drift apart. Currying the rule into a factory turns the constant into configuration, which makes the shared logic testable once and the call sites read like the requirement.",
+    "legacyOrBad": {
+      "label": "One copy of the rule per constant",
+      "snippet": "function min3(s) { return s.length >= 3; }\nfunction min8(s) { return s.length >= 8; } // ❌ same rule, new constant\nfunction max20(s) { return s.length <= 20; }",
+      "fullFile": {
+        "filename": "validators-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: the same comparison copied with a different number in it.\nfunction minLength3(value) {\n  return value.length >= 3;\n}\nfunction minLength8(value) {\n  return value.length >= 8;\n}\nfunction maxLength20(value) {\n  return value.length <= 20;\n}\n\n// ❌ And the combination is hard-coded, so you cannot vary it:\nfunction isValidUsername(value) {\n  return minLength3(value) && maxLength20(value);\n}\n\n// ❌ A different resource repeats the same shape again:\nfunction minPassword8(value) {\n  return value.length >= 8; // ❌ same rule, slightly different copy\n}\n\n// ❌ Call sites read as a pile of separate functions:\nconst results = [\n  minLength3('ab'),\n  minLength8('short'),\n  maxLength20('a'.repeat(21)),\n  isValidUsername('ada')\n];"
+      }
+    },
+    "modernOrGood": {
+      "label": "Curried rule factories",
+      "snippet": "const atLeast = (min) => (value) => value.length >= min;\nconst atMost = (max) => (value) => value.length <= max;\nconst usernameOk = all(atLeast(3), atMost(20)); // ✅ rule as configuration",
+      "fullFile": {
+        "filename": "validators-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: each rule is one curried factory — configure once, reuse anywhere.\nconst atLeast = (min) => (value) => value.length >= min;\nconst atMost = (max) => (value) => value.length <= max;\n\n// ✅ A higher-order function that combines predicates into one predicate.\nconst all = (...checks) => (value) => checks.every((check) => check(value));\n\n// ✅ The configured validators are ordinary one-argument functions, so they\n//    read like a requirement and can be passed around like data.\nconst usernameOk = all(atLeast(3), atMost(20));\nconst passwordOk = atLeast(8);\n\nusernameOk('ab');            // false\nusernameOk('ada');           // true\npasswordOk('hunter2');       // false\n\n// ✅ Partial application is the same idea with bind or a spread arrow:\nconst logWith = (prefix) => (message) => console.log('[' + prefix + ']', message);\nconst info = logWith('info');\ninfo('ready');               // [info] ready\n\n// ✅ A middleware chain is just a curried factory: config first, then\n//    runtime values, so the store is captured once and the action later.\nconst withTiming = (label) => (next) => (action) => {\n  const start = performance.now();\n  const result = next(action);\n  console.log(label, performance.now() - start);\n  return result;\n};\n\n// ✅ Warning: do not curry inside a hot path — each partial call allocates\n//    a closure. Build `usernameOk` once (as above), not per item in a list."
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is a higher-order function, and is map a higher-order function?",
+      "contextIntro": "The base definition question, with a follow-up that checks whether the candidate recognises the two directions rather than only the callback direction.",
+      "detailedAnswer": "A higher-order function either takes one or more functions as arguments, returns a function, or both. map qualifies because its first argument is a function; a function that returns a click handler qualifies as well. The definition is about functions as values: in JavaScript functions are first-class, so they can be passed like numbers, stored in variables, and returned from other functions. Two related words matter: a callback is a function handed to another function to be called later, and a factory is a function that builds and returns another function.",
+      "trapWarning": "The junior answer is that a higher-order function is a function that returns a function, ignoring the case where one is passed in. The second trap is saying any function that calls another function is higher-order, which is false unless a function is passed as a value. The third is confusing it with recursion, which is a function calling itself rather than receiving a function."
+    },
+    {
+      "question": "What is the difference between currying and partial application?",
+      "contextIntro": "Interviewers ask this because the two words are used interchangeably in blogs, and a precise answer shows the candidate actually understands arity.",
+      "detailedAnswer": "Currying converts a function of several arguments into a chain of functions of one argument each: f(a, b, c) becomes f(a)(b)(c), and it is a transformation of the function's shape. Partial application fixes some of the arguments and returns a function expecting the remaining ones, which may be one or several: f.bind(null, 1) is partial application of f. Every curried call performs a partial application, but partial application does not require one argument at a time. In practice JavaScript has bind for partial application and arrow wrappers for both, and a generic curry helper fakes currying by accumulating arguments until enough have arrived.",
+      "trapWarning": "The junior answer is that they are the same thing, which hides the distinction. The second trap is claiming bind is currying, when it returns one function expecting whatever remains. The third is forgetting the flattening version: a curried function called with all arguments together is expected to work too in most implementations, and failing to support that surprises callers."
+    },
+    {
+      "question": "How does a generic curry helper know when to call the function, and what breaks it?",
+      "contextIntro": "A deeper implementation question that exposes whether the candidate understands function arity and closure allocation.",
+      "detailedAnswer": "The usual helper reads the target function's length property, which counts parameters before the first parameter that has a default value and stops at a rest parameter. It accumulates arguments until the count reaches that number, then calls the target. It breaks with rest parameters and defaults because length no longer reflects what the function believes it needs, so an explicit arity or a placeholder argument is needed. Using rest parameters in a function whose arity matters is therefore a real incompatibility. Each partial call also allocates a new closure capturing the arguments so far, and the returned functions lose this unless the helper forwards it.",
+      "trapWarning": "The junior answer is that the helper checks arguments.length, which is about the current call rather than the target function. The second trap is expecting length to count every parameter regardless of defaults. The third is forgetting that a generic curry wrapped in a hot loop creates one closure and one function object per partial call."
+    },
+    {
+      "question": "When would you avoid currying in a codebase?",
+      "contextIntro": "This separates people who have read about functional programming from people who have worked in a team where every function was curried.",
+      "detailedAnswer": "Avoid it where the configuration is not reused, because then the extra call layer buys nothing; in hot paths, because every partial call allocates a closure; when callers already pass arguments together as an object, because a single config object is clearer than six nested arrow layers; and anywhere the stack trace or the debugger matters, since nested curried calls produce several anonymous frames. It also earns its keep less in point-free pipelines beyond a couple of steps, where naming intermediate functions improves readability. When you do want configuration-at-the-top, a plain factory that returns a function, or a single object parameter, usually communicates the same design with less indirection.",
+      "trapWarning": "The junior answer is that currying is always more functional and therefore better. The second trap is currying without documenting the intended call shape, so the next developer guesses wrong. The third is using point-free style to avoid naming values, which makes the code shorter and the intent harder to recover."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which of these is a higher-order function?",
+      "options": [
+        "Number.prototype.toFixed",
+        "JSON.stringify",
+        "const once = (fn) => { let done = false; return (...a) => done ? undefined : (done = true, fn(...a)); }",
+        "Array.prototype.slice"
+      ],
+      "correctIndex": 2,
+      "explanation": "once takes a function and returns a new function, either of which is enough to qualify. The other three take numbers, values or indices, not functions, so they are ordinary functions. A function qualifies by taking a function as input, returning one, or both."
+    },
+    {
+      "question": "const add = (a) => (b) => a + b; — what is add(2)(3), and what is add(2)?",
+      "options": [
+        "5 and 5",
+        "5 and a function expecting the second number",
+        "a function and 5",
+        "5 and undefined"
+      ],
+      "correctIndex": 1,
+      "explanation": "The first call closes over a = 2 and returns the inner arrow; the second call supplies b = 3 and returns 5. That one-argument-at-a-time shape is what currying means, and the inner function can be stored and reused with a fixed first argument."
+    },
+    {
+      "question": "const f = (a, b, c) => a + b + c; const g = f.bind(null, 1); g(2, 3); — what is this an example of?",
+      "options": [
+        "Currying, because one argument is fixed first",
+        "Machine learning of the function's arity",
+        "Recursion, because g calls f",
+        "Partial application, because some arguments are fixed and the rest are supplied at once"
+      ],
+      "correctIndex": 3,
+      "explanation": "bind fixes the first argument and returns a function that takes the remaining two together, which is partial application. Currying would have produced f(1)(2)(3), one argument per call. Currying always implies partial application, but partial application does not require single arguments."
+    }
+  ]
+}
