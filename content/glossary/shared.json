@@ -1558,5 +1558,35 @@
     "term": "Remote Cache",
     "eli5": "A shared cache (Vercel Remote Cache, Nx Cloud, or self-hosted) keyed by the same task hash as the local cache, so a task built on one machine or an earlier CI run is restored rather than re-executed anywhere.",
     "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
+  },
+  "npm": {
+    "term": "npm",
+    "eli5": "Node's bundled package manager: resolves semver ranges, hoists dependencies as shallow as possible into node_modules, writes package-lock.json, supports workspaces and `npm ci` for frozen installs. Maximum ecosystem compatibility.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "pnpm": {
+    "term": "pnpm",
+    "eli5": "A package manager with a content-addressable store, hard-linked virtual store and symlinked node_modules: packages see only their declared dependencies, disk is shared, installs are fast, and workspaces use the workspace protocol. Common in monorepos.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "yarn": {
+    "term": "Yarn",
+    "eli5": "Two products share the name: Yarn 1 classic (hoisted node_modules with a good offline cache) and Yarn 2–4 Berry, which defaults to Plug'n'Play — a resolution map and zip cache with no node_modules — plus an optional node-modules linker.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "lockfile": {
+    "term": "Lockfile",
+    "eli5": "The exact resolved dependency graph: versions, sources and integrity hashes for every direct and transitive package. Committed per repo and reviewed in PRs; frozen installs (npm ci, --frozen-lockfile) fail when manifest and lock drift.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "phantom-dependency": {
+    "term": "Phantom Dependency",
+    "eli5": "A package that a module imports without declaring it in its own package.json, working only because hoisting put a copy at the top of node_modules. It breaks when the package that brought it changes; strict layouts and PnP reject it.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "node-modules-hoisting": {
+    "term": "node_modules Hoisting",
+    "eli5": "Placing each dependency as high as possible in one top-level node_modules, nesting only on version conflicts, so Node's upward lookup finds it from anywhere. It deduplicates copies, but it is what allows phantom dependencies.",
+    "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
   }
 }
