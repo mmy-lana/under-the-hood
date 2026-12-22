@@ -1421,5 +1421,25 @@
     "term": "Visual Regression Testing",
     "eli5": "Screenshot diffing in a real browser against reviewed baseline images, catching layout, colour and responsive breakage that text snapshots cannot see. It is a separate tool from the test runner and needs stable fonts, data and disabled animations.",
     "relatedTopic": "/frontend/testing/snapshot-testing-when-it-helps-and-when-it-s-a-trap"
+  },
+  "test-coverage": {
+    "term": "Test Coverage",
+    "eli5": "The percentage of code — statements, branches, functions, lines — executed while tests ran. It is a map of which code has never been visited, not proof that visited code is verified or correct.",
+    "relatedTopic": "/frontend/testing/test-coverage-why-100-doesn-t-mean-bug-free"
+  },
+  "branch-coverage": {
+    "term": "Branch Coverage",
+    "eli5": "The share of decision arms exercised: both sides of an if/else, each case, each short-circuit arm of && and ||, each ternary and default parameter result. Higher signal than line coverage because bugs live in conditionals.",
+    "relatedTopic": "/frontend/testing/test-coverage-why-100-doesn-t-mean-bug-free"
+  },
+  "mutation-testing": {
+    "term": "Mutation Testing",
+    "eli5": "A technique that changes the code in small deliberate ways (flip a comparison, remove a call) and reruns the tests: a killed mutant means a test noticed, a surviving one means the tests executed that code without verifying it. Slow, so reserved for critical modules or nightly runs.",
+    "relatedTopic": "/frontend/testing/test-coverage-why-100-doesn-t-mean-bug-free"
+  },
+  "v8-coverage": {
+    "term": "V8 Coverage",
+    "eli5": "Coverage read from the JavaScript engine's own instrumentation via the inspector protocol rather than by rewriting code with counters. Vitest's default provider uses it; it is fast but reports byte ranges that need source maps and reconstruction into branch counts.",
+    "relatedTopic": "/frontend/testing/test-coverage-why-100-doesn-t-mean-bug-free"
   }
 }

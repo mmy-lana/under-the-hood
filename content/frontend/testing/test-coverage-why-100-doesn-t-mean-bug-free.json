@@ -1,0 +1,119 @@
+{
+  "id": "test-coverage-why-100-doesn-t-mean-bug-free",
+  "title": "Test coverage: why 100% doesn't mean bug-free",
+  "category": "frontend",
+  "subcategory": "testing",
+  "versionContext": "Vitest 2/3 (@vitest/coverage-v8, @vitest/coverage-istanbul); Jest 29 --coverage; StrykerJS; 2025",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "test-coverage",
+    "branch-coverage",
+    "istanbul",
+    "v8-coverage",
+    "mutation-testing",
+    "quality",
+    "metrics",
+    "testing"
+  ],
+  "prerequisites": [
+    "Unit and integration tests: what assertions actually verify",
+    "Statements, branches and functions in JavaScript control flow",
+    "Test runners and transform pipelines: Vitest, Jest and source maps",
+    "The idea of a metric being gamed when it becomes the target"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A hotel inspector carries a map and marks each room they walk into. 100% coverage means every room was entered — it does not mean the beds were checked. The inspector may have stepped through the door, seen nothing and moved on; the room may have had a safe nobody opened because the map never showed it (a branch the tests never reach); a mirror could be cracked and nobody looked because they only counted the rooms; or the whole wing is a place the map does not mention at all, because somebody replaced two rooms with a staircase and the map was never updated. Coverage is a map of where you have not been yet. It is a wonderful way to find forgotten wings and a terrible proof that the hotel is comfortable. A different inspector — a guest who stays the night and tries the shower — is the mutation test that checks whether the rooms actually work, and the guest is expensive, so you call them in for the important wings only.",
+    "junior": "[[test-coverage|Coverage]] measures which parts of your code were executed while tests ran. The common percentages are statements, branches, functions and lines: lines and statements count whether each executable piece ran, functions check each function was called, and [[branch-coverage|branches]] check each side of every decision — both arms of an if and else, each case of a switch, each short-circuit arm of && and ||, each ternary result. Tools instrument the compiled code with counters (Istanbul) or read V8's own coverage data (Vitest's default V8 provider), then print reports and can fail CI under thresholds. Coverage is useful as a map of omissions: a file at 0% or a branch never taken shows a path nobody has verified. But executing a line is not the same as checking it: a test with no assertion, a snapshot nobody reads, or a mock-call assertion all light up coverage while verifying nothing about the result. Beyond execution, coverage knows nothing about scenarios it was not given — an off-by-one that only happens for zero, a race between two requests, an error path only reachable from a server response, accessibility, or a requirement nobody implemented at all. So 100% is a signal that no line was left unexecuted, not that the product is correct; and a team that makes 100% the target usually gets tests written to hit lines without checking behaviour.",
+    "senior": "Coverage is a leading indicator of risk exposure, and it is the textbook case of Goodhart's law: once the number becomes the target, effort moves to hitting lines cheaply rather than verifying behaviour. The healthy way to use it is as a neighbourhood map: examine uncovered areas and ask what behaviour there is unverified and how likely it is to break, use branch coverage rather than line coverage because an unexercised branch is where conditional logic silently differs, and enforce it as a ratchet on changed code rather than a global pursuit — thresholds that fail when coverage drops, new-code coverage in the diff, generated code, vendor code and type-only barrels excluded, and ignore comments rare enough that each one carries a reason. It also needs pairing with a measure of assertion strength, which is what [[mutation-testing|mutation testing]] provides: it changes your code in small ways that ought to break tests — flipping a comparison, negating a condition, deleting a call, swapping arithmetic — and reruns the suite; mutants the tests kill mean the assertions detect that change, and surviving mutants point at tests that executed the code but never checked its output. Mutation testing is slow, so it runs on critical modules or nightly, while coverage runs every commit. Neither replaces thinking about the scenarios worth testing: contracts between modules, concurrency and interleavings, browser-only paths like hydration mismatches, accessibility and the requirement nobody wrote a test for do not show up on a coverage map at all. In practice a review asks 'which behaviours here are risky and unverified', looks at the uncovered diff and the survivor list from mutation, and treats a coverage percentage as a conversation starter rather than a grade.",
+    "underTheHood": "Istanbul-based coverage (Jest's default and Vitest's istanbul provider) rewrites the code during the transform: it parses the AST and inserts counter statements at the start of each statement, function body and each branch arm, plus a file-level coverage object keyed by file path with maps from IDs to source locations. At runtime those counters increment plain JavaScript properties, and the runner or the nyc/c8 collection layer reads the global coverage object and writes a JSON report with line and branch hit counts; the reporter maps them back through source maps to the original line numbers and produces the text summary, html drill-down and lcov.info. Its notion of a branch comes from the AST: an if/else has two arms, a ternary has two, a switch has one per case plus default, a logical && has a right-hand side that may be skipped, and a default parameter has a default arm — which is why branch coverage reported by Istanbul reflects syntactic arms. [[v8-coverage|V8 coverage]] instead uses the engine's own instrumentation: turning on precise coverage in the inspector protocol makes the engine record bytecode ranges that ran, and c8 or Vitest's v8 provider maps those ranges back through source maps. It is faster because the code is not rewritten, but its granularity is byte ranges rather than AST arms, so branch counts are reconstructed and can differ from Istanbul's. Source maps are essential in both: without them a TypeScript line hides in compiled offsets. Mutation testing is not a runtime feature at all: StrykerJS generates a mutated file per mutation, starts the test runner against it, and marks the mutant killed if a test fails and survived if all tests pass; it enables coverage analysis to skip mutants in code that no test reaches, and parallelises across worker processes because the cost is running the suite many times."
+  },
+  "rosettaStone": {
+    "react": "Vitest or Jest --coverage on component and unit tests: branch coverage is dominated by conditionals in JSX, hooks and reducers; jsdom code counts, but CSS, layout and real browser behaviour are outside the map. Stryker's React preset works on the JS modules.",
+    "angular": "The Angular CLI test builder runs coverage with the V8 or Istanbul provider over TestBed suites and reports files under src; templates compile to code that shows in the map, while style blocks are untouched.",
+    "vue": "Vitest's coverage provider over @vue/test-utils and composable tests reports the setup functions and computed getters; template branches from v-if appear as function statements in the compiled render, so branch coverage reflects them.",
+    "svelte": "Vitest coverage over compiled Svelte components counts the generated update code and rune functions, which makes lines look higher than the hand-written logic; read branch reports against source maps and exclude generated code."
+  },
+  "codeComparison": {
+    "title": "Tests written to reach 100% with no real assertions vs a small suite that checks boundaries and would kill mutants",
+    "summary": "The first version hits every line and branch of the tax calculator by calling it in loops and asserting only that it does not throw, with coverage ignore comments where a branch is awkward — 100% on the report and a broken discount survives. The second checks the actual outputs for each boundary case in a table, including the rounding and no-tax branches, and the same coverage report is lower but every mutation of the logic fails a test.",
+    "legacyOrBad": {
+      "label": "Line-hitting calls with no meaningful assertions",
+      "snippet": "it('covers tax', () => { for (const amount of [0, 10, -5, 1e9]) { expect(() => calculateTax(amount)).not.toThrow(); } }); // ❌ runs all lines, checks nothing\n/* istanbul ignore next */ // ❌ ignores the hard branch",
+      "fullFile": {
+        "filename": "tax-bad.test.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the tests exist to colour the coverage report green. Every line\n// and branch runs, nothing checks the result, and the awkward branch is\n// excluded so the percentage reaches 100.\nimport { describe, expect, it } from 'vitest';\nimport { calculateTax, isExempt } from './tax';\n\ndescribe('calculateTax', () => {\n  it('does not throw for any input', () => {\n    // ❌ Calls the function across enough values to execute every branch —\n    //    but the only assertion is 'did not throw'. A wrong rate, a wrong\n    //    rounding, or swapping the two tax brackets all pass this test.\n    for (const amount of [0, 10, -5, 120, 5000, 1e9]) {\n      expect(() => calculateTax(amount)).not.toThrow();\n    }\n  });\n\n  it('calls isExempt', () => {\n    // ❌ Calls the helper to mark its lines covered, then asserts nothing\n    //    about what it returned. Coverage: 100%; behaviour: unchecked.\n    isExempt('book');\n    isExempt('food');\n    isExempt('luxury');\n    expect(true).toBe(true);\n  });\n});\n\n// In the source file:\n// export function calculateTax(amount: number) {\n//   /* istanbul ignore else */ // ❌ the else branch is not tested, so it is\n//   if (amount <= 0) return 0;  //    hidden from the report instead of tested\n//   const rate = amount > 100 ? 0.2 : 0.1;\n//   return Math.round(amount * rate * 100) / 100;\n// }\n// export function isExempt(category: string) {\n//   return category === 'food' || category === 'book';\n// }\n// ❌ The report shows statements 100%, branches 100%, functions 100%. A\n//    bug in the tax rate, rounding or exemption list ships with a green badge."
+      }
+    },
+    "modernOrGood": {
+      "label": "Table-driven boundary assertions for the real outputs, plus an explicit ignore with a reason",
+      "snippet": "it.each([\n  [0, 0], [100, 10], [101, 20.2], [-5, 0], // ✅ both arms + boundaries + rounding\n])('calculateTax(%s) = %s', (amount, expected) => expect(calculateTax(amount)).toBe(expected));\n// every mutant of rate/rounding/condition makes one of these fail",
+      "fullFile": {
+        "filename": "tax-good.test.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: fewer calls, each one asserting the actual result. The cases pick\n// out the branches and the boundaries a bug would live on, so almost any\n// mutation of the comparison, rate or rounding turns a test red.\nimport { describe, expect, it } from 'vitest';\nimport { calculateTax, isExempt } from './tax';\n\ndescribe('calculateTax', () => {\n  // ✅ One table asserts every branch and both sides of each boundary:\n  //    the <= 0 early return, the > 100 rate switch at exactly 100 and 101,\n  //    and the rounding at the half-cent.\n  it.each([\n    { amount: 0, expected: 0 },        // ✅ early return boundary\n    { amount: -5, expected: 0 },       // ✅ negative branch\n    { amount: 100, expected: 10 },     // ✅ threshold itself: 10% rate\n    { amount: 101, expected: 20.2 },   // ✅ other side: 20% rate\n    { amount: 50, expected: 5.05 },    // ✅ rounding to cents\n    { amount: 1000, expected: 200 }    // ✅ large amount\n  ])('tax on $amount is $expected', ({ amount, expected }) => {\n    expect(calculateTax(amount)).toBe(expected);\n  });\n\n  // ✅ If someone captures a regressed output as a snapshot, mutation\n  //    testing still catches the weak assertion: a change to the rate makes\n  //    the snapshot differ and the test fails. (Unlike a not.toThrow test.)\n});\n\ndescribe('isExempt', () => {\n  // ✅ The real return values, including the false side — a mutant that\n  //    deletes one `||` arm or flips equality is killed by these.\n  it.each([\n    ['food', true],\n    ['book', true],\n    ['luxury', false],\n    ['', false]\n  ] as const)('isExempt(%s) is %s', (category, expected) => {\n    expect(isExempt(category)).toBe(expected);\n  });\n});\n\n// ✅ If something truly cannot be tested (unreachable compatibility branch,\n//    dev-only guard), exclude it explicitly with a reason near the code:\n//   /* c8 ignore next 2 -- Safari 13 legacy path, cannot run in CI */\n// ✅ CI uses branch coverage and a ratchet on changed files, not a global\n//    100% target; the report highlights uncovered branches for review, and\n//    the mutation report (Stryker) runs weekly on the money-handling modules:\n//    any surviving mutant points at an assertion gap like the old not.toThrow.\n\n// Source under test:\n// export function calculateTax(amount: number): number {\n//   if (amount <= 0) return 0;\n//   const rate = amount > 100 ? 0.2 : 0.1;\n//   return Math.round(amount * rate * 100) / 100;\n// }\n// export function isExempt(category: string): boolean {\n//   return category === 'food' || category === 'book';\n// }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Why doesn't 100% test coverage mean the code is bug-free?",
+      "contextIntro": "The core question, where the strong answer separates executed from verified and code from behaviour.",
+      "detailedAnswer": "Coverage only reports which code ran while tests executed; it knows nothing about whether a test asserted anything. A test that calls a function and asserts it did not throw, a snapshot nobody reads, or a mock-call assertion can cover every line while a wrong rate or an incorrect branch ships. Beyond that, coverage counts code, not scenarios: branches it was never given inputs to reach, off-by-one values, races between requests, hydration or browser-only paths, accessibility and missing requirements are invisible on the map. Tests can also execute a line only through mocks that hide the real behaviour, so a fully covered function whose dependency contract is wrong still fails in production. That is why coverage is best treated as a map of unvisited areas — a file at zero or an untaken branch is a real risk signal — and as a ratchet against regression, not as a quality grade; assertion strength is what mutation testing measures, and scenario design is what thinking about the requirement provides.",
+      "trapWarning": "The junior answer is that 100% coverage means tested code, which confuses executed with verified. The second trap is the opposite overcorrection that coverage is useless, when an uncovered branch is a genuine gap signal. The third is counting a test that only calls the function without asserting anything as coverage of its behaviour."
+    },
+    {
+      "question": "What is the difference between line coverage and branch coverage, and why does branch coverage matter more?",
+      "contextIntro": "A metrics-detail question that reveals whether the candidate knows what counts as a branch and where bugs hide.",
+      "detailedAnswer": "Line and statement coverage count whether each executable line or statement ran at least once. Branch coverage counts whether each arm of every decision ran: the true and false sides of an if and else, each case and default of a switch, each side of a short-circuit operator, each ternary result and each default parameter. A condition like if (user.isAdmin || user.isOwner) can have its line executed on every test while the isOwner arm is never evaluated — line coverage says 100%, branch coverage shows the gap. Bugs concentrate in conditionals: a wrongly grouped boolean, a reversed comparison, an unhandled else, a boundary that only matters when a value is zero or equal. So a branch report tells you which argument or case you have not tried. It is not the same as full path or condition coverage — a branch per arm is what Istanbul reports from the AST, while V8 coverage reconstructs it from bytecode ranges — and even 100% branch coverage still does not prove the branches do the right thing, only that both sides ran.",
+      "trapWarning": "The junior answer is that line coverage and branch coverage are the same number, which ignores short-circuit arms and else branches. The second trap is assuming branch coverage means every combination of conditions is tested, when it only exercises each arm at least once. The third is chasing branch coverage by adding a test that forces the branch with no assertion on the result."
+    },
+    {
+      "question": "What does mutation testing add over coverage, and why isn't it run on every commit?",
+      "contextIntro": "A question about stronger test signals and the cost trade-off that decides where the tool belongs.",
+      "detailedAnswer": "Mutation testing checks assertion strength: it generates small deliberate changes to the code — flip <= to <, swap + for -, negate a condition, remove a call, replace a boolean — and reruns the tests against each mutant. A mutant is killed when some test fails, which proves an assertion noticed that change; a mutant that survives means the tests executed that code without checking anything affected by the change, exactly the uncovered-logic gap coverage cannot see. The score is killed over total mutants, and surviving mutants are a to-do list of weak spots. It is expensive: the suite runs once per mutant, so the time grows as mutants times suite time; a large project runs it on changed files or critical modules nightly or on a schedule rather than blocking every pull request. Coverage answers 'did anything run here' at commit speed, and mutation testing answers 'would the tests notice if this were wrong' at a slower cadence — the two are complementary, not substitutes, and coverage analysis is often used inside Stryker to skip mutants in unreached code.",
+      "trapWarning": "The junior answer is that mutation testing replaces coverage, when it complements it and its cost is proportional to both mutant count and test duration. The second trap is aiming for a 100% mutation score, which would mean testing meaningless log lines and defensive branches. The third is running it on the full repository on every commit and then disabling it because it is too slow."
+    },
+    {
+      "question": "How would you use coverage sensibly in CI and code review, including thresholds, ignores and reporting?",
+      "contextIntro": "A process question about real teams, where the answer should show how the metric is kept honest.",
+      "detailedAnswer": "Use coverage as a gap report and a regression ratchet rather than a global target. In CI, report branch coverage, show the uncovered lines in the changed diff, and set a threshold that fails when coverage drops relative to the base branch, or a per-directory floor for critical modules — not a single 100% that encourages gaming. New or changed code should come with tests, evaluated by a human looking at the diff and the report, not by a percentage target. Exclude generated code, vendor bundles, type-only files and config from measurement, and allow an inline ignore only with a reason for genuinely unreachable or environment-specific paths (a legacy browser guard), never for the branch that was hard to test. Pair the report with mutation testing on the modules where correctness is expensive, run nightly, and track escaped defects and flaky tests as the outcome metrics coverage cannot measure. In review, the question is not 'is the number higher' but 'which risky behaviours here are unverified, and does an uncovered branch hide a real scenario'. A team that treats coverage this way gets the map without the incentive to colour it in.",
+      "trapWarning": "The junior answer is to set every project to 100% and fail any pull request below it, which produces line-hit tests and snapshot padding. The second trap is a broad istanbul ignore file or comment to fix the report, when the honest move is to test the branch or delete dead code. The third is treating a passing coverage gate as evidence the change is safe, when the scenarios and assertions still need a reader."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A file reports 100% line coverage but 60% branch coverage. What does that tell you?",
+      "options": [
+        "There are no bugs in the code",
+        "Every line ran at least once, but decisions are missing one side — an else, a case, a short-circuit arm or a ternary result — so those paths are unverified",
+        "The test runner is misconfigured",
+        "Coverage ignores the file entirely"
+      ],
+      "correctIndex": 1,
+      "explanation": "Line coverage says each statement executed; the missing branch coverage says some conditional arms never ran, which is where the untested logic lives. It does not tell you the code is bug-free, the runner is wrong, or the file was excluded."
+    },
+    {
+      "question": "A test calls calculateTax with several values and asserts only expect(() => calculateTax(x)).not.toThrow(). What is the problem?",
+      "options": [
+        "The test is slow",
+        "It executes the code and lights up coverage but verifies no result, so a wrong rate, rounding or branch behaviour passes",
+        "not.toThrow is not valid syntax",
+        "It should use a snapshot instead"
+      ],
+      "correctIndex": 1,
+      "explanation": "The test proves the function does not throw — nothing about its output. It is the classic line-hitting test coverage is criticised for: the metric counts it while the logic could be wrong. Asserting exact values for the boundary cases fixes it; a snapshot would also need review, but explicit output assertions give better failure messages."
+    },
+    {
+      "question": "What does a surviving mutant in a mutation testing run indicate?",
+      "options": [
+        "The mutated code is the correct version",
+        "The tests ran the changed code without any assertion failing, pointing at a gap in what the suite verifies",
+        "The test suite is too slow",
+        "Coverage is below the threshold"
+      ],
+      "correctIndex": 1,
+      "explanation": "A mutant survives when every test passes despite a deliberate change to the behaviour — so the code was exercised but the change went unverified, which is exactly the weak-assertion gap coverage cannot detect. It says nothing about which version is correct or about speed or coverage thresholds."
+    }
+  ]
+}
