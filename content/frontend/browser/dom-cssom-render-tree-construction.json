@@ -5,21 +5,11 @@
   "subcategory": "browser",
   "versionContext": "Chromium rendering pipeline",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "browser",
-    "html-parser",
-    "cssom",
-    "render-tree",
-    "rendering",
-    "critical-path"
-  ],
-  "prerequisites": [
-    "HTML/CSS basics",
-    "Understanding of how browsers load a page"
-  ],
+  "tags": ["browser", "html-parser", "cssom", "render-tree", "rendering", "critical-path"],
+  "prerequisites": ["HTML/CSS basics", "Understanding of how browsers load a page"],
   "progressiveExplaining": {
     "eli5": "A construction crew gets the blueprints (HTML) and the decoration list (CSS) for a building. First they read the blueprints line by line, erecting each wall as they go. The decorator reads the decoration list, and whenever a wall is finished they decide what color to finish it. The building cannot be 'shown' to the public until enough walls and colors are done. If the decoration list is huge or arrives slowly, the crew waits before revealing anything — because no one wants to see an unfinished skeleton.",
-    "junior": "When a browser loads a page, it parses HTML into the DOM (a tree of elements) and CSS into the CSSOM (a tree of style rules). Both trees combine into the RenderTree: the visible nodes with their computed styles. A <style> or <link rel=\"stylesheet\"> blocks rendering: the browser must build the CSSOM before painting, so CSS is a render-blocking resource. Scripts without async/defer also block parsing (they pause HTML parsing while executing). The RenderTree contains only visible elements (display:none elements are excluded). This pipeline (DOM + CSSOM → RenderTree → Layout → Paint) is the critical rendering path.",
+    "junior": "When a browser loads a page, it parses HTML into the [[dom|DOM]] (a tree of elements) and CSS into the [[cssom|CSSOM]] (a tree of style rules). Both trees combine into the [[render-tree|RenderTree]]: the visible nodes with their computed styles. A <style> or <link rel=\"stylesheet\"> blocks rendering: the browser must build the CSSOM before painting, so CSS is a [[render-blocking|render-blocking resource]]. Scripts without async/defer also block parsing (they pause HTML parsing while executing). The RenderTree contains only visible elements (display:none elements are excluded). This pipeline (DOM + CSSOM → RenderTree → Layout → Paint) is the [[critical-rendering-path|critical rendering path]].",
     "senior": "Architecturally, HTML parsing is incremental: the parser builds the DOM as tokens arrive, so the browser can start building the render tree before the full document downloads. But CSS is render-blocking: the browser delays first paint until the CSSOM is constructed (or a timeout), because painting without styles would cause a flash of unstyled content. The RenderTree construction walks the DOM and CSSOM, matching elements to rules (style resolution), producing layout objects with computed styles. This is also where display:none, head elements, and comment nodes are filtered out. Scripts block parsing (unless async/defer) because they can modify the DOM via document.write and must run at their position.",
     "underTheHood": "The HTML parser (in Blink: HTMLDocumentParser + tokenizer) produces tokens → nodes via the tree construction step, with speculative parsing for subsequent fetches. The CSS parser builds the CSSOM (StyleSheetContents + StyleRule nodes) with rule matching via the selector matcher (and StyleEngine with cascade/specificity resolution). The RenderTree (LayoutObject tree) is created by StyleResolver/Element::RecalcStyle walking the DOM; each rendered element gets a computed style and a LayoutObject. Render-blocking is implemented by deferring the first 'BeginFrame'/paint until the pending stylesheets are loaded (the render-blocking count) or a timeout (for crossorigin/async styles). Layout then computes geometry (LayoutTree), followed by paint/composite."
   },
@@ -55,7 +45,7 @@
     {
       "question": "Why does CSS block rendering but not HTML parsing, and what exactly is 'render-blocking'?",
       "contextIntro": "This tests the critical rendering path — interviewers want the precise mechanics of which resource blocks which phase, not the vague 'CSS is slow'.",
-      "detailedAnswer": "CSS is render-blocking because the browser will not paint without a complete-enough CSSOM: painting unstyled content would cause a flash of unstyled text (FOUC) and wasteful repaints. So the browser delays the first paint (and the first layout) until all render-blocking stylesheets are downloaded and parsed (subject to a timeout for some cases). HTML parsing itself continues incrementally while CSS loads — the parser keeps building the DOM — it's the RENDER (paint) that waits. Scripts, by contrast, block HTML parsing: a classic synchronous script must execute at its position because it may call document.write or read the partially-built DOM. This asymmetry (CSS blocks render, scripts block parse) is central to the critical path.",
+      "detailedAnswer": "CSS is render-blocking because the browser will not paint without a complete-enough CSSOM: painting unstyled content would cause a flash of unstyled text (FOUC) and wasteful repaints. So the browser delays the [[first-contentful-paint|first paint]] (and the first layout) until all render-blocking stylesheets are downloaded and parsed (subject to a timeout for some cases). HTML parsing itself continues incrementally while CSS loads — the parser keeps building the DOM — it's the RENDER (paint) that waits. Scripts, by contrast, block HTML parsing: a classic synchronous script must execute at its position because it may call document.write or read the partially-built DOM. This asymmetry (CSS blocks render, scripts block parse) is central to the critical path.",
       "trapWarning": "The naive answer is 'CSS blocks everything'. It blocks render, not parsing. Another trap: assuming all stylesheets block — media queries that don't match the current device (e.g. media=print) are non-blocking, which is the trick used for async loading. Candidates who distinguish parse-blocking vs render-blocking show real understanding."
     },
     {

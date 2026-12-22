@@ -1778,5 +1778,35 @@
     "term": "Size Budget",
     "eli5": "A CI-enforced ceiling on an entry's or route's compressed size, e.g. with size-limit or bundlewatch plus the framework's First Load JS report. A PR that crosses the budget fails until it is justified or reduced, stopping drift.",
     "relatedTopic": "/frontend/performance/bundle-size-analysis-and-reducing-it"
+  },
+  "critical-rendering-path": {
+    "term": "Critical Rendering Path",
+    "eli5": "The sequence a browser must complete before it can paint pixels: parse HTML into the DOM, CSS into the CSSOM, combine them into the render tree, compute layout, paint and composite. Which resources block each step decides first paint and LCP.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "render-blocking": {
+    "term": "Render-Blocking",
+    "eli5": "A resource the browser must load and parse before it can paint — stylesheets block rendering; ordinary scripts block HTML parsing. Optimisations like inline critical CSS, media attributes and async/defer decide whether the first paint waits.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "first-contentful-paint": {
+    "term": "First Contentful Paint (FCP)",
+    "eli5": "The first moment any text or image is painted. Render-blocking CSS and scripts delay it; it is the first milestone on the critical rendering path and a Core Web Vitals diagnostic input.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "dom": {
+    "term": "DOM (Document Object Model)",
+    "eli5": "The browser's tree of elements and text parsed from HTML. Scripts can mutate it, and the parser pauses when a blocking script runs; it is one of the two inputs to the render tree.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "cssom": {
+    "term": "CSSOM (CSS Object Model)",
+    "eli5": "The tree of parsed CSS rules and computed styles. It is render-blocking: the browser builds it before painting so content does not flash unstyled, and it feeds selector matching for the render tree.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "render-tree": {
+    "term": "Render Tree",
+    "eli5": "The tree of nodes that will actually be rendered — visible DOM elements with their computed styles, combined from DOM and CSSOM. display:none nodes are excluded, visibility:hidden nodes stay. Layout and paint work from this tree.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
   }
 }
