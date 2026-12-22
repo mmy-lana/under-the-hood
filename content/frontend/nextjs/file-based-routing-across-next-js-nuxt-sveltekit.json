@@ -1,0 +1,119 @@
+{
+  "id": "file-based-routing-across-next-js-nuxt-sveltekit",
+  "title": "File-based routing across Next.js / Nuxt / SvelteKit",
+  "category": "frontend",
+  "subcategory": "nextjs",
+  "versionContext": "Next.js 15 App Router; Nuxt 3.13+/4 (pages/ directory); SvelteKit 2 (src/routes)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "routing",
+    "file-based-routing",
+    "nextjs",
+    "nuxt",
+    "sveltekit",
+    "app-router",
+    "conventions",
+    "comparison"
+  ],
+  "prerequisites": [
+    "URL structure: segments, dynamic ids, query strings",
+    "Server-side frameworks and how a request reaches a page component",
+    "Layouts and nested UI shells",
+    "Next.js App Router basics (app/ directory), Nuxt pages/, SvelteKit routes/"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Three libraries organise shelves by the labels on their folders. One says a folder is a room, and inside each room the cards on the door tell you what kind of room it is: a page card means this room is a stop on the tour, a layout card means it wraps all rooms below, an error card handles accidents. The second says one particular cabinet — the pages drawer — mirrors the front door menu exactly: a drawer for each menu item, and anything else is configuration you do inside a card. The third says one routes drawer has one folder per step, and each folder holds three or four cards: the page, the data it needs, and the frame it sits in. All three turn folders and file names into URLs; they differ in how much a file means by its name versus how much the folder says by its position.",
+    "junior": "Next.js App Router maps folders under app/ to URL segments. A folder becomes a public route only when it contains a page.tsx (or route.ts for an endpoint); layout.tsx wraps that segment and its children and persists across navigation inside the segment, and special files such as loading.tsx, error.tsx or not-found.tsx add state around it. [[dynamic-route|Dynamic segments]] are bracketed folders: app/products/[id]/page.tsx matches /products/123, app/blog/[...slug]/page.tsx [[catch-all-route|catches any remaining segments]], and a folder name in parentheses such as (marketing) [[route-group|groups routes for sharing a layout without adding a URL segment]]. Nuxt mirrors the pages/ directory onto URLs: pages/index.vue is /, pages/about.vue is /about, pages/users/[id].vue is /users/123 and a parent users.vue next to the users/ folder wraps the child routes; layouts live in layouts/ and are applied with definePageMeta or a NuxtLayout wrapper. SvelteKit puts one folder per route in src/routes with co-located files: +page.svelte for the page, +page.ts or +page.server.ts for loading data, +layout.svelte and +layout.ts for a shared shell and its load, +error.svelte for errors, +server.ts for an API route; [id] is a dynamic segment, [...rest] a catch-all, and (group) folders organise files without appearing in the URL. In all three, folders are the route tree, files inside a folder are the parser, and layouts are the nesting.",
+    "senior": "The three designs express the same route tree with different grammars, and the differences show up at the edges. Next.js App Router treats [[file-based-routing|files as roles within a segment]]: a folder is a layout scope even when it has no page, its special files are colocated conveniences (streaming fallback, error boundary, not-found), and route groups let a folder share one layout without owning a URL segment; since layouts stay mounted across navigations inside them, moving between sibling pages preserves the shell's state, while template.tsx opts into remounting. Nuxt keeps the classic pages-directory convention: every file is a route, nested files nest through a parent component or folders, layouts are chosen by the page with definePageMeta, and route middleware at the page or layout level guards routes; there is no role-by-filename split, which keeps the mental model simple but means request-level pieces such as data loading happen inside the component with composables like useFetch rather than in a file beside it. SvelteKit makes the folder the unit and the files its facets: page, layout, load and error files for browsers and server-only variants for secrets, with a typed params object generated per route; the layout system is the route tree itself, so wrapping and resetting a layout is a property of where a file sits and a suffix like +page@.svelte moves a page to a different layout. The practical consequences: SvelteKit's loader interface and Next's server components both keep data loading out of the client component, while Nuxt's composables bind data inside the setup; Next and SvelteKit let a directory mean 'layout' even without a page, Nuxt needs an explicit layout choice; and all three solve dynamic params with bracket syntax. Learn one grammar and the other two are mostly renaming.",
+    "underTheHood": "Next.js builds a route tree from the app directory at build time: each folder is a segment node, each file assigns a role — page, layout, loading, error, not-found, template or route handler — and the manifest records which components attach to which node. A request matches a sequence of segments; the renderer nests the layouts of the matched segments around the page, and on client navigation the router reuses the layout components already mounted while rendering only the changed segment's page, fetching its RSC payload. Nuxt scans the pages directory and generates route records: each file becomes a route whose path comes from its directory path, with an index file becoming the directory's path, bracket names generating parameters and the parent-child relationship giving nested <NuxtPage> outlets; layouts are looked up from layouts/ by name and wrapped around the resolved page by the NuxtLayout component or the page's meta. SvelteKit compiles src/routes into a route manifest of nodes, where each directory is a node carrying its layout, page, load and error files: route matching uses a generated matcher where [param] captures a segment, [...rest] matches the remainder, (group) segments are skipped in the URL, and the server runs the load functions in layout-to-page order, merging their returned data into the page's props. Its generated $types give the route's params and data TypeScript definitions, which is how the bracket syntax stays typed. All three are static analysis at build time — no runtime configuration file decides the routes — which is why adding a page is adding a file."
+  },
+  "rosettaStone": {
+    "react": "Next.js maps app/ folders to segments with files for roles — page.tsx for a route, layout.tsx for a persistent shell, loading.tsx and error.tsx for states, route.ts for an endpoint — while React Router codebases declare a route table by hand. Dynamic segments use [param] folders, catch-all uses [...slug], and (group) shares a layout with no URL segment.",
+    "angular": "Angular declares routes in code as a RouterModule or provideRouter array with path strings, lazily loaded components and child routes; a file-system convention is not built in, so Next.js's page.tsx role has no direct equivalent. Dynamic routes use ':id' parameters in the path string.",
+    "vue": "Nuxt turns pages/ into routes: a file is a route, directory nesting is nested routes, [id].vue is dynamic and [...slug].vue is catch-all; layouts live in layouts/ and are selected with definePageMeta, while middleware and data composables are configured in the page itself.",
+    "svelte": "SvelteKit puts a folder per route in src/routes with +page.svelte, +layout.svelte, +page.ts / +page.server.ts for load and +server.ts for endpoints; [id], [...rest] and (group) follow the same bracket grammar as Next.js, and the framework generates $types for typed params and load data."
+  },
+  "codeComparison": {
+    "title": "A hand-maintained route table that drifts vs file-system routes with a nested layout",
+    "summary": "The first version keeps its URLs, nested wrappers and list-to-detail relationship in a configuration array that every new screen has to remember to update, and a missing child route means a 404 no compiler catches. The second lets the folder tree be the router: a layout shared by the whole section, a dynamic product segment, a catch-all, and route groups that reuse a layout without polluting the URL.",
+    "legacyOrBad": {
+      "label": "Routes declared in a config array",
+      "snippet": "const routes = [{ path: '/products', element: <List /> }, { path: '/products/:id', element: <Detail /> }];\n// ❌ adding a page means editing this table; nesting, loading and errors are manual",
+      "fullFile": {
+        "filename": "routes-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: the URL tree lives in one big configuration array, so every new\n// page means editing this file and remembering to wire its wrapper, its\n// loading state and its dynamic param by hand.\nimport { createBrowserRouter, type RouteObject } from 'react-router-dom';\n\nconst routes: RouteObject[] = [\n  {\n    path: '/',\n    element: <RootLayout />,\n    children: [\n      {\n        path: 'products',\n        element: <ProductsLayout />, // ❌ wrapper repeated for every child route\n        children: [\n          // ❌ Forgetting a child entry here makes a page 404 at runtime; the\n          //    only compile check is that the paths are strings.\n          { path: '', element: <ProductList /> },\n          { path: ':id', element: <ProductDetail /> },\n          { path: ':id/reviews', element: <ProductReviews /> },\n          { path: 'categories/:slug', element: <CategoryPage /> }\n        ]\n      },\n      // ❌ An error state and a loading state are per-route imports, and a\n      //    catch-all page has to be added as another entry with path: '*'.\n      { path: '*', element: <NotFound /> }\n    ]\n  }\n];\n\nexport const router = createBrowserRouter(routes);\n\n// ❌ And each page still has to fetch its own data in an effect, with the\n//    param read as a string from useParams and cast by hand:\n//   const { id } = useParams(); const id2 = id as string; // unchecked\ndeclare function RootLayout(): JSX.Element;\ndeclare function ProductsLayout(): JSX.Element;\ndeclare function ProductList(): JSX.Element;\ndeclare function ProductDetail(): JSX.Element;\ndeclare function ProductReviews(): JSX.Element;\ndeclare function CategoryPage(): JSX.Element;\ndeclare function NotFound(): JSX.Element;"
+      }
+    },
+    "modernOrGood": {
+      "label": "Next.js App Router files as the route tree (with Nuxt and SvelteKit equivalents in comments)",
+      "snippet": "app/products/layout.tsx            // wraps /products and every child\napp/products/page.tsx              // /products\napp/products/[id]/page.tsx         // /products/123, params.id typed\nexport async function generateStaticParams() { ... } // prebuilt pages\napp/products/[...slug]/page.tsx    // catch-all for extra segments",
+      "fullFile": {
+        "filename": "app-products-files.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: the folder tree is the router. Each file plays one role in its\n// segment: layout (persistent shell), page (the route), loading and error\n// (streamed and caught states). Adding a page is adding a file.\n//\n// File tree:\n//   app/products/layout.tsx          -> shared shell, stays mounted\n//   app/products/page.tsx            -> /products\n//   app/products/[id]/page.tsx       -> /products/123   (params.id)\n//   app/products/[id]/error.tsx      -> error boundary for one product\n//   app/products/[id]/loading.tsx    -> suspense fallback while it renders\n//   app/products/[...slug]/page.tsx  -> /products/a/b/c (catch-all)\n//   app/(shop)/cart/page.tsx         -> /cart, shares the (shop) layout\n//                                          with no URL segment\n\n// ✅ app/products/layout.tsx: a layout for the whole products section. It\n// receives children and is NOT re-mounted when moving between products.\nexport default function ProductsLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <section className=\"products\">\n      <nav>Products</nav>\n      {children}\n    </section>\n  );\n}\n\n// ✅ app/products/[id]/page.tsx: a dynamic segment. In Next.js 15 params is\n// a Promise; the file passes it to generateStaticParams to pre-render pages.\nexport async function generateStaticParams() {\n  const ids = await db.products.listIds();\n  return ids.map((id) => ({ id }));\n}\n\nexport default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params; // ✅ typed from the folder name\n  const product = await db.products.find(id);\n  return (\n    <article>\n      <h1>{product.name}</h1>\n      <AddToCart id={product.id} />{/* ✅ a client island inside a server page */}\n    </article>\n  );\n}\n\n// ✅ Nuxt equivalent: pages/ mirrors the URL directly — pages/products/index.vue,\n//    pages/products/[id].vue (route.params.id), pages/products/[...slug].vue,\n//    a parent pages/products.vue wrapping <NuxtPage />, and layouts/products.vue\n//    chosen by definePageMeta({ layout: 'products' }); data via useFetch.\n// ✅ SvelteKit equivalent: src/routes/products/+layout.svelte wraps the\n//    section; +page.svelte is /products; [id]/+page.svelte has load in\n//    +page.ts or +page.server.ts and typed params from ./$types; [...slug]\n//    is the catch-all and (shop) is a route group with no URL segment.\n\ninterface Product { id: string; name: string }\ndeclare const db: { products: { listIds(): Promise<string[]>; find(id: string): Promise<Product> } };\ndeclare function AddToCart(props: { id: string }): JSX.Element;"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does each framework turn files into routes?",
+      "contextIntro": "The core comparison question, where a strong answer gives each grammar and its unit — folder, file, or role.",
+      "detailedAnswer": "Next.js App Router makes folders the URL segments and files the roles inside them: a folder is a route only when it has a page file, layouts wrap the segment and stay mounted across navigation within it, and special files add loading, error and not-found states around the page. Nuxt makes the pages directory a direct mirror of the URL: files are routes, index files map to the directory path, nested files or folders produce nested routes with a parent component as the outlet, and layouts are a separate directory chosen from the page's metadata. SvelteKit makes the folder the route unit and the files its facets: a page file for the view, layout files for the shell, load files for data, an error file for failures and a server file for endpoints, with the framework generating typed params and data per route. All three use bracket names for dynamic segments, so the main thing to know is the unit: Next.js folders mean segments and files mean roles; Nuxt files mean routes and convention; SvelteKit folders mean route nodes and the files are its parts.",
+      "trapWarning": "The junior answer is that every framework uses page.vue or page.tsx the same way, which confuses the conventions. The second trap is assuming a Next.js folder with only a layout creates a route, when a segment without a page is not publicly routable. The third is saying Nuxt doesn't support nested layouts or dynamic routes, when parent pages and [id].vue files do exactly that."
+    },
+    {
+      "question": "How do dynamic, catch-all, optional and grouped segments look in each framework?",
+      "contextIntro": "A syntax-and-meaning question that separates people who have used the routing conventions from those who have heard of them.",
+      "detailedAnswer": "Dynamic segments use bracket folders in Next.js and SvelteKit and bracketed file names in Nuxt: products/[id] or pages/products/[id].vue, with the value exposed as a params object, and both frameworks generating typed params for their routes. A catch-all that swallows any remaining segments is [...slug] in Next.js, pages/[...slug].vue in Nuxt and [...rest] in SvelteKit; an optional catch-all or optional parameter uses double brackets in Next.js or SvelteKit by doubling the brackets around the segment name, while Nuxt writes an optional param the same way inside a file name. Route groups that organise files without adding a URL segment use parentheses — (marketing) in Next.js, and (group) in SvelteKit — so several sections can share one layout while keeping clean URLs; private folders in Next.js use an underscore prefix to opt out of routing entirely. Nuxt has no route-group folder by default: to share a layout across several unrelated routes it applies the same layout via definePageMeta, or wraps route tree fragments in a route with a custom path. SvelteKit also lets a page break out of its parent layout's chain with a layout-reset suffix on its file name, which is the equivalent of choosing another layout.",
+      "trapWarning": "The junior answer is that brackets are just a naming style, when optional and catch-all brackets mean different matching rules and different typing. The second trap is assuming a catch-all and a dynamic segment are interchangeable, which changes what 404s and what matches. The third is expecting a Next.js (group) folder to appear in the URL, when it exists precisely to not appear."
+    },
+    {
+      "question": "How do layouts and their persistence differ across Next.js, Nuxt and SvelteKit?",
+      "contextIntro": "A question about where the shell lives and what survives navigations, which is where routing and state interact.",
+      "detailedAnswer": "In Next.js the layout is a file in the folder it wraps: a layout at a segment stays mounted while navigation moves between pages inside that segment, so component state and scroll-laden side effects survive; nested layouts compose down the route tree, and a template file opts into remounting on navigation. Nuxt keeps layouts in a layouts directory and a page selects one through page metadata or a NuxtLayout wrapper in the app shell, so a layout is not tied to a folder's position and switching it is a page-level decision; the page tree still nests through parent pages with a NuxtPage outlet. SvelteKit makes the layout part of the route node itself, with one layout file per directory that wraps everything below it, so the layout hierarchy is literally the folder hierarchy; a page can escape its parent chain with a layout-reset suffix, and layout load functions run for every navigation through their subtree, sharing data with the page. The shared idea is that layout identity controls what survives the navigation: in Next.js and SvelteKit it comes from where the file sits, while in Nuxt it comes from which layout the page names.",
+      "trapWarning": "The junior answer is that layouts are the same as a wrapper component per page, when layouts are persistent and shared at the router level. The second trap is putting a per-page stateful header in the root layout and wondering why it never resets between routes. The third is assuming Nuxt's layout is chosen by folder structure like the other two, when definePageMeta selects it."
+    },
+    {
+      "question": "Where does data loading live in each framework, and how are params typed?",
+      "contextIntro": "A follow-up question that checks whether the candidate knows how routes and data fit together rather than only the file names.",
+      "detailedAnswer": "Next.js App Router loads data in the component: a page or layout can be an async server component that queries directly, with generateStaticParams pre-building dynamic routes and the framework's data cache controlling freshness; there is no separate load file, because the component is the load. Nuxt loads data inside the page's setup with composables such as useFetch and useAsyncData, which handle SSR payload transfer and deduplication, and route middleware guards the page before it renders. SvelteKit keeps loading beside the page in load functions: a universal load that runs on both sides, or a server-only load for secrets and databases; layout loads run first and their data merges into the page, and cached data is passed from server to client by the framework. Typing follows the same split: SvelteKit generates a $types module for each route with the params and data shape so load files and page components are type-checked; Nuxt types the route through its route composables and typed route-name utilities; Next.js derives params from the bracket folder and passes them to the page and generateStaticParams, with the Next 15 generated route types. In all three the route tree is known at build time, so params and data can be typed rather than cast.",
+      "trapWarning": "The junior answer is that every framework has load functions in a separate file, which is SvelteKit's model and not Next's or Nuxt's. The second trap is reading params as an untyped string out of a generic object, when each framework can generate types from the bracket names. The third is fetching in the layout of one framework and the page of another by habit, which changes what is cached and when it runs."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which of these creates the URL path /products/42 in the Next.js App Router?",
+      "options": [
+        "app/products/[id]/page.tsx",
+        "pages/products.vue",
+        "src/routes/products/[id]/+page.svelte",
+        "app/products/[id]/layout.tsx alone"
+      ],
+      "correctIndex": 0,
+      "explanation": "Next.js App Router makes app/products/[id] a dynamic segment and the page file makes it publicly routable, with the value in params.id. The .vue file is Nuxt syntax, the +page.svelte file is SvelteKit, and a layout alone does not create a route."
+    },
+    {
+      "question": "In which frameworks does a (group) folder share a layout without adding a URL segment?",
+      "options": [
+        "Only Next.js",
+        "Next.js App Router and SvelteKit both use parenthesised route groups this way",
+        "All three, including Nuxt",
+        "None, route groups are only for API routes"
+      ],
+      "correctIndex": 1,
+      "explanation": "Parenthesised folders are route groups in Next.js App Router and SvelteKit, letting unrelated sections share a layout while their URLs stay clean. Nuxt has no route-group folder by default; it applies a layout through page metadata or wraps routes."
+    },
+    {
+      "question": "Which statement about data loading and params is correct?",
+      "options": [
+        "All three use a load function in a separate file beside the page",
+        "SvelteKit pairs +page.svelte with +page.ts/+page.server.ts and generates $types; Next.js loads inside async server components and generateStaticParams; Nuxt loads with useFetch/useAsyncData in the page",
+        "Next.js only allows fetching in client components with useEffect",
+        "Nuxt types route params only through a manual cast"
+      ],
+      "correctIndex": 1,
+      "explanation": "SvelteKit's loader files sit next to the page and are typed by generated route types; Next.js treats the component as the loader with generateStaticParams for pre-rendering; Nuxt's composables load data in setup and handle payload transfer. None of them leaves params untyped by necessity, and Next.js server components can fetch directly."
+    }
+  ]
+}

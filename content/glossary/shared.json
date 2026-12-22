@@ -1179,5 +1179,20 @@
       "svelte": "no official equivalent — a rune module or writable store is the small version"
     },
     "relatedTopic": "/frontend/svelte/svelte-stores-vs-pinia-redux-context"
+  },
+  "dynamic-route": {
+    "term": "Dynamic Route",
+    "eli5": "A route whose URL has a variable segment: products/[id] in Next.js and SvelteKit, pages/products/[id].vue in Nuxt. The value is exposed as params.id to the page and its loader, and the framework can generate typed params from the bracket name.",
+    "relatedTopic": "/frontend/nextjs/file-based-routing-across-next-js-nuxt-sveltekit"
+  },
+  "catch-all-route": {
+    "term": "Catch-All Route",
+    "eli5": "A route segment that swallows any remaining URL segments: [...slug] in Next.js, pages/[...slug].vue in Nuxt, [...rest] in SvelteKit. A single bracket is one segment; doubling the brackets (as in Next.js's optional catch-all) makes the segment optional.",
+    "relatedTopic": "/frontend/nextjs/file-based-routing-across-next-js-nuxt-sveltekit"
+  },
+  "route-group": {
+    "term": "Route Group",
+    "eli5": "A folder in parentheses such as (marketing) or (shop) that organises routes and shares a layout without adding a segment to the URL — supported by Next.js App Router and SvelteKit. Nuxt applies layouts through page metadata instead.",
+    "relatedTopic": "/frontend/nextjs/file-based-routing-across-next-js-nuxt-sveltekit"
   }
 }
