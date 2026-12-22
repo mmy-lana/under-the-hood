@@ -410,5 +410,48 @@
     "term": "Starvation",
     "eli5": "A queue that never gets a turn because another kind of work keeps refilling a higher-priority queue ahead of it. A promise chain that keeps scheduling more promise work starves timers the same way a never-ending urgent tray starves the main counter.",
     "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  },
+  "promise": {
+    "term": "Promise",
+    "eli5": "A placeholder value for something that is not ready yet, with three possible fates: still waiting, fulfilled with a value, or rejected with a reason. It is created by running the work immediately, so it is a value you can pass around, store and await later.",
+    "equivalents": {
+      "vanilla": "Promise (ES2015+)",
+      "react": "a value from fetch or a lazy() component",
+      "angular": "often converted from an observable with firstValueFrom"
+    },
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "executor": {
+    "term": "Executor",
+    "eli5": "The function you hand to a new promise, which the engine runs straight away and gives two buttons: resolve and reject. Calling either settles the promise once, and any throw inside the executor becomes a rejection instead of escaping to the caller.",
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "promise-chaining": {
+    "term": "Promise Chaining",
+    "eli5": "The pattern where every then returns a brand-new promise, so steps line up one after another instead of nesting. Returning a value passes it to the next step, and returning a promise makes the chain wait for that promise first.",
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "thenable": {
+    "term": "Thenable",
+    "eli5": "Any object with a callable then method, which a promise treats as promise-like and adopts by calling that method. It is why returning a promise from inside a then works, and why a custom object can act like a promise if it implements then.",
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "settled": {
+    "term": "Settled",
+    "eli5": "A promise that has already been fulfilled or rejected and can never change its outcome again. Every later resolve or reject call is silently ignored, which is the single-settlement guarantee behind the first one wins rule.",
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "unhandled-rejection": {
+    "term": "Unhandled Rejection",
+    "eli5": "A rejection that nobody attached a handler to, like a returned parcel nobody answers the door for. Browsers log it loudly and Node treats it as an event that can terminate the process, which is why fire-and-forget promises need an explicit catch.",
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "promise-combinators": {
+    "term": "Promise Combinators",
+    "eli5": "Built-in helpers that take several promises at once: all waits for every value and fails on the first failure, allSettled reports every result either way, race settles with the first to finish, and any returns the first success.",
+    "equivalents": {
+      "vanilla": "Promise.all / allSettled / race / any"
+    },
+    "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
   }
 }

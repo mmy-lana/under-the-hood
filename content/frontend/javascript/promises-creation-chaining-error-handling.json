@@ -1,0 +1,117 @@
+{
+  "id": "promises-creation-chaining-error-handling",
+  "title": "Promises: creation, chaining, error handling",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (Promises); ES2020 (allSettled); ES2021 (any)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "promises",
+    "promise-chaining",
+    "error-handling",
+    "thenable",
+    "unhandled-rejections",
+    "promise-combinators",
+    "microtasks"
+  ],
+  "prerequisites": [
+    "Callbacks and why nesting them gets painful",
+    "The event loop: microtasks vs macrotasks — promise reactions are microtasks",
+    "Throwing and catching errors"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of ordering food at a counter. The kitchen cannot hand you your meal at the counter, so it hands you a buzzer instead. That buzzer is in one of three conditions: still waiting, ready, or sorry-we-could-not-make-it. When it buzzes, you get the result; when it buzzes red, you get the reason. A promise is that buzzer. You can also add instructions for what to do when it buzzes — chop the burger, then hand me the tray — and each instruction hands you a fresh buzzer for the next step, which is how a whole chain of steps stays connected without ever going back to the counter.",
+    "junior": "A [[promise|promise]] is a placeholder for a value that is not ready yet. You create one with new Promise((resolve, reject) => { ... }) — the function you pass is the [[executor|executor]]; the engine runs it immediately, and it [[settled|settles]] the promise from inside by calling resolve, never more than once and never after the other side already won. Before that it is pending; once resolved it is fulfilled with a value, once rejected it is rejected with a reason, and settled means it is one of those two and will never change again. To use the result you attach a reaction with .then(onFulfilled, onRejected), and crucially each .then returns a brand-new promise so [[promise-chaining|calls chain]]: returning a plain value fulfils the next promise with that value, while returning another promise makes the chain wait for it and adopt its outcome, which is how a chain stays clean instead of nesting. Errors behave the same way: a throw inside a .then callback is caught and turns into a rejection of the new promise, so one .catch at the end of the chain receives an error thrown at any earlier step; .finally runs either way without changing the value. For parallel work there are [[promise-combinators|combinators]]: Promise.all waits for all and rejects on the first rejection, Promise.allSettled waits for all and tells you each result as fulfilled or rejected, Promise.race settles with the first to settle, and Promise.any fulfils with the first success. The common bugs are small and predictable: forgetting to return inside a .then, creating a new promise for a promise you already have, mixing callbacks and promises, and never attaching a handler so a rejection [[unhandled-rejection|goes unhandled]] — which browsers report loudly and Node treats as an error.",
+    "senior": "The architectural property that explains most of promise design is that a promise is an eager value, not a recipe. Calling an async operation starts it immediately and returns a value you can store, pass around, await twice and combine; that is why a promise can be a cache entry, thrown by Suspense, or handed to four subscribers, and why nothing about it needs a subscription and teardown like a stream would. The trade is that a promise cannot be cancelled and cannot be restarted: once a request is in flight, aborting it needs a separate signal such as AbortController threaded through the call, which is the honest reason libraries that need cancellation expose an observable or signal model instead. Error handling is the other place the eager model shows up: there is no retry and no operator pipeline, so recovery policy lives at call sites, and the position of a catch matters — a catch after a then also swallows errors from that then, while a then after a catch recovers the chain and continues it. Two habits keep large codebases healthy. Never wrap a promise you already have in new Promise: it adds a redundant constructor and hides the error path, and the habit becomes dangerous when the executor is async because a throw after the first await escapes the executor and becomes an unhandled rejection. Always attach a terminal handler to fire-and-forget work, either catch and report or explicitly hand it to a boundary, because an unhandled rejection is a process-level incident in Node and invisible-in-cleanup in a browser. Use Promise.all where results must all arrive together, and prefer allSettled where one failure should not erase the successes. Finish with the leaning: write error handling with await and try/catch at ordinary call sites, and keep raw promise combinators for true fan-out; and remember that every .then adds a microtask hop, so deep chains are scheduling work as well as data flow — the reason a chain of twenty promise steps is a design smell more often than a performance one.",
+    "underTheHood": "A promise is an object with internal slots for state, result, and the reaction lists for the two settled outcomes. Creating one builds a capability: resolving and rejecting functions closed over the promise. Each resolving function is single-use by specification: once called, it records that the promise is resolved and from that point refuses further calls, so calling resolve twice — or resolve after reject — does nothing. Resolving with a value is not the same as fulfilling with it: if the value is a [[thenable|thenable]], the promise adopts it by enqueueing a PromiseResolveThenableJob as a microtask, which calls the thenable's then with fresh resolving functions; that adoption is why a promise that resolves to a pending promise stays pending, and why calling resolve on a thenable that throws ends up rejecting. Fulfilling or rejecting walks the reaction list and enqueues each reaction as a microtask, one per attached handler, so the callbacks always run after the current synchronous work has finished; a .finally is implemented as a then whose callbacks return the shared value and rethrow the shared reason. async/await compiles to this same machinery underneath a generator-like state machine, where await is a .then that suspends the continuation. V8 represents the object as a JSPromise with a state enum and reaction arrays, and reports promises that were rejected without a handler through the host's rejection tracker, which is how Node can decide to turn an unhandled rejection into a process failure. The event loop does not know about promises at all; it only knows microtasks, which is why a chain of promise callbacks can starve timers."
+  },
+  "rosettaStone": {
+    "react": "Fetching in an effect is the common promise site: the effect kicks off the request, ignores the result if the component unmounted, and cleans up the cancellation. Suspense reverses the flow by letting a component throw its pending promise so React can render a fallback, and use() consumes that promise directly on the rendering path.",
+    "angular": "HttpClient hands you observables, which are lazy and cancellable, so teams often convert them to promises with firstValueFrom when they want a value. The resource API combines a signal with an async loader and exposes its loading and error state as signals.",
+    "vue": "An async setup returns a promise and must be read inside Suspense; libraries such as Nuxt's useAsyncData deduplicate promises across components, so two components asking for the same data share one request.",
+    "svelte": "The await block consumes a promise in the template and renders pending, fulfilled and rejected branches without component state. SvelteKit load functions may return promises, and a nested promise lets a page stream slow data while the rest arrives."
+  },
+  "codeComparison": {
+    "title": "Callback pyramid vs a promise chain with one catch",
+    "summary": "Nested callbacks make error handling a copy at every level and the happy path an indentation staircase. A returned promise chain keeps the steps flat and lets a single catch receive a failure from any step, because returning a promise makes the next link wait for it.",
+    "legacyOrBad": {
+      "label": "Nested callbacks",
+      "snippet": "getUser(id, (err, user) => {\n  if (err) return done(err); // ❌ repeated at every level\n  getOrders(user, (err, orders) => { if (err) return done(err); /* ⬇ pyramid */ });\n});",
+      "fullFile": {
+        "filename": "dashboard-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: every level repeats error handling and indents one more step.\nexport function loadDashboard(userId, done) {\n  getUser(userId, (err, user) => {\n    if (err) return done(err); // ❌ 1\n    getOrders(user.id, (err, orders) => {\n      if (err) return done(err); // ❌ 2\n      getPrefs(user.id, (err, prefs) => {\n        if (err) return done(err); // ❌ 3\n        // ❌ 4. Third-party APIs that forgot to call back leave done hanging\n        //    forever, and there is no timeout or retry visible here.\n        done(null, { user, orders, prefs });\n      });\n    });\n  });\n}\n\n// ❌ 5. Sequential by construction: prefs cannot start until orders finish,\n//    even though nothing depends on the ordering.\nfunction getUser(id, cb) {\n  fetch('/api/users/' + id).then((r) => r.json()).then((u) => cb(null, u));\n}\nfunction getOrders(id, cb) {\n  fetch('/api/orders?user=' + id).then((r) => r.json()).then((o) => cb(null, o));\n}\nfunction getPrefs(id, cb) {\n  fetch('/api/prefs?user=' + id).then((r) => r.json()).then((p) => cb(null, p));\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Promise chain with fan-out and one catch",
+      "snippet": "return Promise.all([getOrders(user.id), getPrefs(user.id)])\n  .then(([orders, prefs]) => ({ user, orders, prefs }))\n  .catch(handleFailure); // ✅ one place for every failure",
+      "fullFile": {
+        "filename": "dashboard-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the steps are flat, because a returned promise becomes the next\n// link in the chain — failing anywhere jumps to the single catch below.\nconst getJson = (url) =>\n  fetch(url).then((res) => {\n    // ✅ A non-2xx response is not an error by default, so turn it into one.\n    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);\n    return res.json();\n  });\n\nexport function loadDashboard(userId) {\n  return getJson('/api/users/' + userId)\n    .then((user) =>\n      // ✅ Fan-out in parallel: both requests start now, not one after the other.\n      Promise.all([\n        getJson('/api/orders?user=' + user.id),\n        getJson('/api/prefs?user=' + user.id)\n      ]).then(([orders, prefs]) => ({ user, orders, prefs }))\n    )\n    .catch((error) => {\n      // ✅ One handler for every failure above, including a throw in any then.\n      return { user: null, orders: [], prefs: {}, error: error.message };\n    });\n}\n\n// ✅ allSettled instead of all when partial success is worth keeping:\n//   Promise.allSettled([a(), b()]) -> [{status:'fulfilled',value}, {status:'rejected',reason}, ...]\nexport function loadPartial(userId) {\n  return Promise.allSettled([\n    getJson('/api/orders?user=' + userId),\n    getJson('/api/prefs?user=' + userId)\n  ]).then(([orders, prefs]) => ({\n    orders: orders.status === 'fulfilled' ? orders.value : [],\n    prefs: prefs.status === 'fulfilled' ? prefs.value : {}\n  }));\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does the body of new Promise(...) run immediately or when someone reads it?",
+      "contextIntro": "This exposes whether the candidate treats promises as eager values or as lazy recipes, which decides whether they understand why a promise cannot be cancelled and why the executor's errors become rejections.",
+      "detailedAnswer": "The executor runs synchronously during the Promise constructor, before the constructor call returns, which is why a promise already has a settling outcome by the time you get the variable. Only the reactions attached with then, catch and finally are asynchronous: they are scheduled as microtasks after the current synchronous work finishes. The error behaviour follows from the same timing: a throw inside the executor is caught by the constructor and rejects the promise, but a throw in an async executor after the first await escapes because control left the constructor long ago, which is why an async executor needs its own catch.",
+      "trapWarning": "The junior answer is that a promise starts when you await it, which predicts laziness and wrong ordering. The second trap is claiming a synchronous throw inside the executor escapes to the caller, when it becomes a rejection. The third is writing an async executor and wondering why its throw is an unhandled rejection rather than a rejection of the promise."
+    },
+    {
+      "question": "What happens if a promise is resolved twice, or resolved after it was rejected, and what does resolving with a thenable do?",
+      "contextIntro": "This checks the single-settlement guarantee and the adoption rule that makes returning a promise from a then work.",
+      "detailedAnswer": "The resolving functions are one-shot by design. The first call fixes the promise's fate, and every later attempt is silently ignored: there is no error and no re-settlement. Resolving with a non-thenable value fulfils immediately, but resolving with a thenable does not: the promise adopts it by scheduling a job that calls the thenable's then, which is why resolving to a still-pending promise keeps the outer promise pending until that one settles, and why a throwing then rejects the outer promise. Rejecting always rejects with the given reason and ignores later calls.",
+      "trapWarning": "The junior answer is that the last resolve wins, which is backwards. The second trap is thinking resolve fills in the value immediately, which fails for thenables. The third is expecting an error when a callback calls resolve after reject, when nothing happens at all, which hides bugs where a promise appears settled but the code path that lost is invisible."
+    },
+    {
+      "question": "Why does forgetting return inside a then break the chain?",
+      "contextIntro": "The single most common real bug in promise-based code, and a candidate who can explain the mechanism also understands how chains flatten and how to debug them.",
+      "detailedAnswer": "Each then returns a fresh promise whose outcome comes from whatever its callback returns. Returning a value fulfils that promise with the value, returning a promise makes the chain wait for it and adopt its outcome, and returning nothing fulfils with undefined right away. So a forgotten return detaches the inner request from the chain: the next link receives undefined immediately, the inner failure has nobody attached to it and surfaces as an unhandled rejection, and the outer success resolves too early. The fix is to return every promise the callback starts, and an async function body makes this harder to get wrong because an unreturned await-less promise is equally easy to miss.",
+      "trapWarning": "The junior answer is that then automatically waits for any promise started inside its callback, which is only true for the promise it is returned. The second trap is blaming the catch for missing the error instead of the missing return. The third is adding await without awaiting the value, which hides the same bug inside an async function."
+    },
+    {
+      "question": "What happens to a rejected promise nobody attached a handler to, and how do Promise.all and Promise.allSettled differ?",
+      "contextIntro": "Error handling at the process level and fan-out semantics at the library level are the two places where a promise skill gap turns into an incident.",
+      "detailedAnswer": "A promise rejected without a handler is reported by the host: browsers log an error and fire an unhandled rejection event, and Node emits one on the process and, depending on its configuration, can terminate. Attaching a handler later, after the turn has passed, is too late for the report even though the handler still runs; the report happens at the end of the microtask checkpoint. Promise.all fulfils only when every promise fulfils and rejects as soon as one rejects, leaving the others running with no consumer; Promise.allSettled never rejects and gives a status per promise; Promise.race settles with the first to settle; Promise.any fulfils with the first success and rejects with an aggregate error when all fail.",
+      "trapWarning": "The junior answer is that a rejected promise is simply ignored if nobody reads it, which is wrong in Node and noisy in every browser. The second trap is thinking Promise.all cancels the remaining work when one fails, when they keep running. The third is choosing allSettled when a missing result should fail the whole operation, or all when partial results are valuable."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Promise.resolve().then(() => console.log('a')); console.log('b'); — what order is printed?",
+      "options": [
+        "b then a — the reaction is a microtask, so it runs after the synchronous code",
+        "a then b — then runs its callback immediately",
+        "Only b, because the promise was never awaited",
+        "Both print at the same time as the statement runs"
+      ],
+      "correctIndex": 0,
+      "explanation": "Attaching a handler schedules it as a microtask; the current synchronous statement finishes first, so b prints before a. Awaiting would print the same order: the value resolves but the continuation still waits for the microtask checkpoint."
+    },
+    {
+      "question": "Promise.resolve(1).then(() => 2).then((v) => console.log(v)) — what logs?",
+      "options": [
+        "2 — the returned value becomes the next promise's value",
+        "1 — then callbacks only receive the original value",
+        "undefined — then does not chain values unless you await",
+        "Nothing — a promise chain stops after the first then"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each then returns a new promise: returning 2 fulfils the next promise with 2, and returning a promise makes the chain wait and adopt its result. That flat chaining is why successive steps do not nest."
+    },
+    {
+      "question": "new Promise((resolve) => { resolve(1); resolve(2); }).then(console.log) — what happens?",
+      "options": [
+        "1 is logged — the first settle wins and later calls are ignored",
+        "2 is logged — the last resolve wins",
+        "It throws, because resolve was called twice",
+        "Nothing — the promise stays pending after two calls"
+      ],
+      "correctIndex": 0,
+      "explanation": "The resolving function is single-use: the first call fixes the promise as fulfilled with 1, and later calls do nothing at all. This is why an executor that resolves twice cannot produce a conflicting result."
+    }
+  ]
+}
