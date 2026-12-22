@@ -185,5 +185,10 @@
     "term": "update:modelValue",
     "eli5": "The event a child component emits to update its parent's v-model binding. v-model=\"x\" compiles to :modelValue=\"x\" plus @update:modelValue=\"v => x = v\", and defineModel emits it for you.",
     "relatedTopic": "/frontend/vue/define-model-two-way-binding"
+  },
+  "effect-scope": {
+    "term": "Effect Scope",
+    "eli5": "Vue's container for the reactive effects created during setup: watchers, lifecycle hooks and computed values registered inside it are disposed together when the component unmounts. That is why a composable called from setup cleans up automatically.",
+    "relatedTopic": "/frontend/vue/composables-vs-custom-hooks-vs-services"
   }
 }

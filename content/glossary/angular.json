@@ -335,5 +335,15 @@
     "term": "Multi Provider",
     "eli5": "A provider registered with multi: true contributes one entry to an array for its token instead of replacing the previous provider. It turns a token into a registry — interceptors, validators, plugin hooks — and the entries are injected together in registration order.",
     "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "injectable-service": {
+    "term": "Injectable Service",
+    "eli5": "An Angular class marked @Injectable that the injector constructs and hands to callers. It lives as long as the injector that provides it — the whole application by default, or one component's subtree when provided there — and is shared by everyone in that scope.",
+    "relatedTopic": "/frontend/vue/composables-vs-custom-hooks-vs-services"
+  },
+  "provided-in-root": {
+    "term": "providedIn: 'root'",
+    "eli5": "The Angular service setting that registers a provider in the application's root injector: one instance for the whole app, created lazily on first injection, tree-shaken if nothing injects it. It is what makes most services singletons.",
+    "relatedTopic": "/frontend/vue/composables-vs-custom-hooks-vs-services"
   }
 }

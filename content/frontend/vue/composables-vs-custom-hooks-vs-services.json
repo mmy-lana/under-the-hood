@@ -1,0 +1,120 @@
+{
+  "id": "composables-vs-custom-hooks-vs-services",
+  "title": "Composables (Vue) vs custom hooks (React) vs services (Angular)",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+; React 19; Angular 18+ (inject(), signals)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "react",
+    "angular",
+    "composables",
+    "custom-hooks",
+    "services",
+    "comparison",
+    "reuse",
+    "dependency-injection"
+  ],
+  "prerequisites": [
+    "Vue composables: functions returning refs and using watch or lifecycle hooks",
+    "React custom hooks and the rules of hooks",
+    "Angular services and the injector hierarchy",
+    "The idea of a state unit that either belongs to the caller or is shared by a scope"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Three offices share a useful skill. The React office writes a checklist the worker runs through at his own desk every time he starts work: it can set up things on that desk, but each worker's copy is his own and the steps have to be run in the same order every time. The Vue office provides a toolbox: you ask for one and it arrives with its own drawers of reactive parts, already wired, and you use it straight away; making one happens once when your desk is set up, not every time you look at the desk. The Angular office has a central storeroom and a supplier: you order a piece of equipment from the supplier (the injector), who picks the right instance for your floor — one shared copy for the whole floor, or a fresh copy if your order says so — and the equipment lives as long as the storeroom's floor does. Three reuse tools, three answers to the same two questions: who owns the state it creates, and how long it lives.",
+    "junior": "A React [[custom-hook|custom hook]] is a function whose name starts with use that is called at the top of a component or another hook on every render, so it can hold useState and useEffect; it returns values and functions the component uses, and every component calling it gets its own state. A Vue [[composable|composable]] is also a function, usually named useSomething, called inside setup or script setup once per component instance, which creates refs, computed values, watchers and lifecycle registrations and returns them; Vue binds those effects to the component instance so they are cleaned up when it unmounts. An Angular [[injectable-service|service]] is a class marked @Injectable and resolved through the injector: [[provided-in-root|providedIn: 'root']] makes one instance for the whole application, a component's providers array creates an instance scoped to that component and its children, and injecting it in a constructor or with inject() gives the caller that instance, so every caller in scope shares the same state. In one line: hooks and composables give each caller its own state and logic, while services give a scope one shared instance. Use a hook or composable for stateful logic local to a component (a debounced value, a form's validation state, a resize listener), and a service for things that are genuinely shared or external (auth, an API client, a cart store, a cache). To share a hook's or composable's state between components you would lift it, provide it through context or provide/inject, or put it in a store rather than reaching for a module-level variable.",
+    "senior": "The difference in lifetime is the one that shapes architecture. In React a custom hook runs on every render, closing over that render's values, so a hook that returns a callback must keep its dependencies honest and identity stable; its effects use dependency arrays and its state is the component's. In Vue a composable runs once when the component is set up, and the render effect that reads its refs re-runs independently, which is why a composable needs no dependency array and why destructuring its returned refs is safe only when they stay refs; cleanup is automatic because watchers and lifecycle hooks registered during setup belong to the component. In Angular a service is a class instance owned by an injector, so its lifetime is the injector's — application, route or component — and its dependencies arrive through DI, which also makes it the easiest of the three to test by replacing a provider. That gives each framework a natural default to reach for: services are the Angular way to get shared behaviour and shared state; in Vue a composable is the way to write reusable logic and Pinia or provide/inject is how shared state is done; in React the hook is the unit of logic and context or an external store is the unit of sharing. Two consequences show up in real apps. First, a design that reaches for a hook or a composable to share state across components is working against its own framework: add sharing explicitly through context, provide/inject or a store instead of module state, which also leaks between server-rendered requests. Second, the same idea converges: Angular has functional helpers using inject(), Vue composables and React custom hooks look almost identical, and React's move toward signals mirrors Vue and Angular fine-grained reactivity. The differences that remain are mostly about ownership: per-call state with framework-managed cleanup, versus a shared instance whose scope you choose.",
+    "underTheHood": "A React hook is not a separate unit of state: calling it during a component's render appends its useState and useEffect records to that fiber's hook list in call order, which is why the rules of hooks exist and why each caller has independent state. A Vue composable runs inside setup while Vue has a current instance and a current [[effect-scope|effect scope]]; refs it creates are plain reactive objects, and watch or onMounted calls register on that scope so they stop when the component unmounts, which is why a composable only works when called synchronously from setup and why nothing re-runs when the component re-renders — the render effect reads the same refs again. An Angular service is produced by a provider record in an injector: the injector resolves the constructor's dependencies lazily on first injection, instantiates the class once per scope, caches it, and calls ngOnDestroy or DestroyRef callbacks when that injector is destroyed; component-level providers create a node injector for the component, so its instance lives and dies with the component. To share a composable's state you pass the refs around or inject them, and to share a hook's state you put it in context above the callers, because in both cases the state lives on the caller's own instance, while a service's state lives on the injector and is therefore the natural home for state that has to be the same object for everyone who asks for it."
+  },
+  "rosettaStone": {
+    "react": "A custom hook is a function called during every render of a component; its state records live on that component's hook list, so state is per caller, and rules of call order apply. Sharing needs context, a store or lifting state; there is no injector.",
+    "angular": "A service is a class instance owned by an injector, shared within its scope (application, route or component) and resolved lazily through DI, with lifecycle tied to the injector. Functional helpers that call inject() are the closest thing to a composable, used for guards, interceptors and reusable signal-based logic.",
+    "vue": "A composable is a plain function called once per component instance during setup; it creates refs and registers watchers or lifecycle hooks on the component's scope, returns what the template needs, and needs no dependency array. Shared state goes through Pinia or provide/inject rather than a module-level ref.",
+    "svelte": "Reusable logic is a plain function returning $state-backed getters or a small class with runes; like a Vue composable it runs once when the instance is created and the compiler tracks the reactive reads. Shared state is a module of $state values or a store, and there is no injector or hook-order rule."
+  },
+  "codeComparison": {
+    "title": "Sharing state through module-level variables vs a composable plus an explicit store",
+    "summary": "The first version tries to share state by hoisting a reactive ref to module scope, which gives every component the same object and leaks it across server-rendered requests, and duplicates the debounce logic in each component. The second puts reusable per-caller logic in a composable and the genuinely shared state in one explicit store.",
+    "legacyOrBad": {
+      "label": "Module-level reactive state and duplicated logic",
+      "snippet": "const count = ref(0);              // ❌ a module singleton: every caller shares it and SSR leaks it\nexport function useCounter() { count.value++; return count } // ❌ not per-caller\n// debounce logic copy-pasted into three components",
+      "fullFile": {
+        "filename": "counter-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: sharing is done by hoisting reactive state to module scope, and\n// per-component logic is copy-pasted instead of being reused.\nimport { ref, watch } from 'vue';\n\n// ❌ Module-level ref: created once per module, so every component instance\n//    calling useCounter reads and writes the SAME state, and on the server\n//    the same module is reused across requests — one user's count is in the\n//    next user's page.\nconst count = ref(0);\n\nexport function useCounter() {\n  count.value += 1; // ❌ runs per caller on shared state, not per instance\n  return count; // ❌ returning a shared ref instead of one owned by the caller\n}\n\n// ❌ And the debounce logic is written inline in each component that needs it,\n//    so every copy has to be fixed separately when the cancel logic is wrong:\nexport function SearchBox() {\n  const query = ref('');\n  let timer: ReturnType<typeof setTimeout> | undefined;\n  watch(query, (value) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      console.log('search for', value); // ❌ duplicated in two more components\n    }, 300);\n  });\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "A composable owning per-caller state, with shared state in a store",
+      "snippet": "export function useDebouncedValue<T>(value: Ref<T>, delay = 300) {\n  const debounced = ref(value.value)   // ✅ created per caller, per instance\n  watch(value, (v, _, onCleanup) => { const t = setTimeout(() => (debounced.value = v), delay); onCleanup(() => clearTimeout(t)); })\n  return debounced\n}",
+      "fullFile": {
+        "filename": "counter-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: reusable logic lives in a composable that creates its own state per\n// caller; genuine shared state lives in an explicit store (Pinia), not in a\n// module-level ref.\nimport { ref, watch, computed, type Ref } from 'vue';\nimport { defineStore } from 'pinia';\n\n// ✅ A composable: plain function, called once per component instance, creates\n//    state and effects owned by the caller. No module-level state, no SSR leak.\nexport function useDebouncedValue<T>(source: Ref<T>, delay = 300) {\n  const debounced = ref(source.value) as Ref<T>;\n\n  // ✅ watch registers on the component's effect scope, so it stops on unmount;\n  //    onCleanup clears the pending timer before each re-run.\n  watch(source, (value, _old, onCleanup) => {\n    const timer = setTimeout(() => (debounced.value = value), delay);\n    onCleanup(() => clearTimeout(timer));\n  });\n\n  return debounced; // ✅ each component gets its own debounced ref\n}\n\n// ✅ A counter owned by the caller: every component calling it has its own count.\nexport function useCounter(initial = 0) {\n  const count = ref(initial);\n  const double = computed(() => count.value * 2);\n  function increment() {\n    count.value += 1;\n  }\n  return { count, double, increment };\n}\n\n// ✅ State that must be shared is shared explicitly, through a store that owns\n//    its own lifetime and is created per application / per server request.\nexport const useCartStore = defineStore('cart', () => {\n  const items = ref<Item[]>([]);\n  const total = computed(() => items.value.reduce((sum, i) => sum + i.price, 0));\n  function add(item: Item) {\n    items.value.push(item);\n  }\n  return { items, total, add };\n});\n\n// ✅ React equivalent of the composable is a custom hook called every render\n//    with its dependencies listed; Vue's version runs once per instance and\n//    lets reactivity track itself. Angular replaces the composable with an\n//    injectable service (shared by its injector scope) plus functional helpers\n//    that call inject() for per-call logic.\n\ninterface Item { id: string; price: number }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How do a React custom hook, a Vue composable and an Angular service differ in when they run and who owns their state?",
+      "contextIntro": "The core three-way comparison, and the strong answer is about the execution unit and the ownership of the state each creates.",
+      "detailedAnswer": "A React custom hook is called during every render of the component using it; its state and effects are attached to that component's hook list in call order, so each caller has its own state, and the hook body runs again on each render with its dependency arrays controlling effects. A Vue composable is called once when the component instance is set up; it creates refs and registers watchers or lifecycle hooks on the component's scope, so each caller has its own state, the body does not re-run on re-renders, and cleanup is automatic with the component. An Angular service is an instance produced by an injector and shared by every caller in that injector's scope — the whole application with providedIn: 'root', or a component subtree when provided there — so state owned by a service is an object that many callers see. The first two are units of per-caller logic, the third is a unit of shared state and behaviour; to share state between hook or composable callers you add an explicit context, provide/inject or store.",
+      "trapWarning": "The junior answer is that hooks and composables run at the same moments, when React's run per render and Vue's run once per instance. The second trap is calling a service a singleton in every case, when a component-provided service is one instance per component. The third is reaching for a module-level variable to share a hook's or composable's state, which leaks between instances and between server-rendered requests."
+    },
+    {
+      "question": "When do you reach for an Angular service, and when is a plain function or a component-scoped provider the right answer?",
+      "contextIntro": "A design question about scopes, which checks whether the candidate understands that Angular's answer to shared state is the injector hierarchy.",
+      "detailedAnswer": "A root-provided service is for state and behaviour that really is shared by the application — an authentication session, an API client, a cart, a cache — and because it is a class instance resolved through DI, it is easy to replace in a test with a fake via the same token. A service provided in a component's providers array is the component-scoped alternative: each component instance gets its own copy, shared with its children and destroyed with it, which is how Angular does what a per-call composable does for a group of collaborating components without passing refs around. A plain function that takes its inputs and returns signals is the right choice for logic that needs no injected dependencies or shared lifetime, and a function that calls inject() is the right form for a reusable helper that does — the pattern that now looks like a composable and is used for guards, interceptors and signal utilities. The question to ask is scope: does every caller need the same object, then provide it at the narrowest injector that should see it; or does each caller need its own, then keep the state in the caller or in a component-provided service.",
+      "trapWarning": "The junior answer is to make everything a root service, which turns component-local state into global state. The second trap is using a service for state that belongs to one component, when a field on the component or a component-provided service would be destroyed with it. The third is expecting a function helper to be injectable because it calls inject(), when it must be called in an injection context such as a setup, constructor or field initialiser."
+    },
+    {
+      "question": "Can a composable be used to share state between components, and how do you share state in each framework?",
+      "contextIntro": "A question about the most common misuse of reuse mechanisms, and the frameworks' explicit sharing tools.",
+      "detailedAnswer": "A composable called in two components creates two separate states, just as a custom hook does; it shares logic, not state. To share state in Vue you either lift it into a parent and pass it down, provide it through provide and inject so descendants read the same refs, or put it in a Pinia store, which is the normal choice for cross-component and cross-route state. React's equivalents are lifting state to a common ancestor, context, or an external store read through useSyncExternalStore or a library hook; sharing through module-level state inside a hook file is the anti-pattern in both because it outlives components, survives tests, and on the server is shared across requests. In Angular shared state usually lives in a root-provided service or a store library, with signals or observables inside it; a composable-equivalent helper in Angular should only create state per caller and stay out of module scope for the same reason.",
+      "trapWarning": "The junior answer is to keep the shared ref in the composable's module scope, which works in a browser demo and breaks when two components need independent state, when a test runs after another, and when the server renders two requests concurrently. The second trap is assuming provide/inject gives global state, when it only reaches descendants of the provider. The third is lifting everything into a store when the state is only used by one subtree."
+    },
+    {
+      "question": "How does lifecycle cleanup differ across the three, and what goes wrong on the server?",
+      "contextIntro": "A lifecycle-and-SSR question that tests whether the candidate treats reuse mechanisms as having a runtime owner.",
+      "detailedAnswer": "React's hook cleanup is the function returned from an effect: it runs before the effect re-runs on a dependency change and on unmount, so a hook that starts a subscription or a timer must return its cleanup and list honest dependencies. Vue's composable registers watchers and lifecycle hooks on the component's effect scope, so they stop when the component unmounts, and cleanup for an async operation goes in the watcher callback's cleanup argument or onUnmounted; because the composable runs once, there is no dependency array and the registration happens synchronously in setup. Angular's service lives as long as the injector that created it, so cleanup belongs to the injector: ngOnDestroy on the service, DestroyRef.onDestroy for callbacks, or takeUntilDestroyed on a subscription, with a component-provided service cleaned up when the component is destroyed and a root service only when the application is. On the server, all three must avoid module-level mutable state: Vue's Nuxt and React's server rendering reuse modules across requests, and Angular creates an application per request, so a module-scoped singleton is a cross-user leak in any of them while an injector-owned service or per-instance state is safe.",
+      "trapWarning": "The junior answer is that all three frameworks clean up automatically, which is only true for registrations made through the framework's own lifetime (effects, watchers, DestroyRef). The second trap is creating a subscription in a composable inside an async callback, outside setup, so it is never attached to the component scope. The third is keeping a cache in a module-level Map in a server-rendered app, which turns one user's data into everyone's."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Two Vue components both call useCounter() from a composable. What is true?",
+      "options": [
+        "They share one count because both called the same function",
+        "Each component gets its own count; a composable shares logic, not state",
+        "The second call returns undefined because composables are single-use",
+        "The count is shared only if the composable returns a ref"
+      ],
+      "correctIndex": 1,
+      "explanation": "A composable is a plain function: each call creates its own refs and effects, attached to the calling component's scope. Sharing state requires provide/inject, a parent passing values down, or a store such as Pinia — not placing a ref at module scope, which would share it globally and leak across server-rendered requests."
+    },
+    {
+      "question": "What is the difference between a React custom hook and a Vue composable in how many times their bodies run?",
+      "options": [
+        "Both run once per component instance",
+        "The React hook body runs on every render; the Vue composable body runs once per component instance",
+        "The Vue composable body runs on every render; the React hook body runs once",
+        "Both run on every render, in every framework"
+      ],
+      "correctIndex": 1,
+      "explanation": "A custom hook is part of a component's render function, so it executes each time the component renders and its effects use dependency arrays to control re-subscription. A composable is called from setup once per instance; its refs drive the template through Vue's reactivity, so it does not need to rerun on re-renders."
+    },
+    {
+      "question": "Which is the correct Angular equivalent of a Vue composable's per-caller state?",
+      "options": [
+        "A root-provided service, so every component shares it",
+        "A service listed in the component's providers array, giving each component instance its own copy",
+        "A module-level variable exported from the service file",
+        "A signal declared at the top of the service file and shared globally"
+      ],
+      "correctIndex": 1,
+      "explanation": "A service provided at the component level creates an element injector scoped to that component: each instance gets its own service instance, shared with children and destroyed with the component. A root service is shared by the whole application, and module-level variables are global singletons with the usual SSR and test leaks."
+    }
+  ]
+}
