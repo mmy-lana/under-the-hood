@@ -2893,5 +2893,30 @@
     "term": "Captive Dependency",
     "eli5": "A long-lived service (singleton) holding a shorter-lived one (scoped) — typically a DbContext captured by a singleton or BackgroundService, shared across requests (concurrency exceptions, data leaks). Enable ValidateScopes and ValidateOnBuild at startup to fail fast; background workers create a scope per job via IServiceScopeFactory.",
     "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
+  },
+  "entity-framework-core": {
+    "term": "Entity Framework Core (EF Core)",
+    "eli5": "Microsoft's ORM for .NET: DbContext + DbSet<T> map LINQ queries and entity objects to SQL; a change tracker detects edits and batches SaveChanges into SQL; migrations evolve the schema; features include Include/AsSplitQuery loading, AsNoTracking, projections, concurrency tokens, query filters, ExecuteUpdate/ExecuteDelete.",
+    "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
+  },
+  "dbcontext": {
+    "term": "DbContext",
+    "eli5": "The EF Core unit-of-work session: DbSets for tables, the change tracker/identity map for tracked entities, OnModelCreating for model configuration, SaveChanges (batched, transactional) to persist. Registered scoped per request via DI; never shared across threads — use IDbContextFactory for parallel/background work.",
+    "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
+  },
+  "change-tracking": {
+    "term": "Change Tracking",
+    "eli5": "EF Core's snapshot/diff mechanism: tracked entities keep original values and a state (Added/Modified/Deleted/Unchanged); DetectChanges compares current vs original (and fixes up relationships); SaveChanges emits only the needed INSERT/UPDATE/DELETE in FK order. Untracked contexts (AsNoTracking/projections) skip this for reads.",
+    "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
+  },
+  "asnotracking": {
+    "term": "AsNoTracking",
+    "eli5": "A query option that returns entities without adding them to the change tracker (no snapshots, lower memory, faster; no identity dedupe unless AsNoTrackingWithIdentityResolution). The default for read endpoints; mutate tracked entities via load+SaveChanges, never Update() on detached DTO graphs.",
+    "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
+  },
+  "migrations": {
+    "term": "EF Core Migrations",
+    "eli5": "Generated, versioned schema changes: `dotnet ef migrations add` diffs the model against a ModelSnapshot into Up/Down operations; `database update`/idempotent SQL scripts apply them and record each in __EFMigrationsHistory. Review, add data migrations, expand/contract for zero-downtime; EnsureCreated is tests-only and Migrate() at startup only single-instance/locked.",
+    "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
   }
 }
