@@ -2693,5 +2693,30 @@
     "term": "Data Mapper Pattern",
     "eli5": "Keeping domain/model objects separate from the persistence layer: a session/mapper loads rows into objects and writes changes back in a unit of work (SQLAlchemy's Session + identity map). Contrast Active Record (Django models carry save()/manager methods themselves).",
     "relatedTopic": "/backend/python/django-orm-vs-sqlalchemy-patterns-and-trade-offs"
+  },
+  "pydantic": {
+    "term": "Pydantic",
+    "eli5": "Python's data validation/serialisation library (v2): declare models as classes with typed attributes (class Item(BaseModel): name: str), pass raw data, get validated Python objects with coercion rules, field-level errors, JSON Schema export and serialisation. FastAPI leans on it for request bodies, query/path params and response models.",
+    "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
+  },
+  "basemodel": {
+    "term": "BaseModel",
+    "eli5": "The Pydantic class you subclass to define a schema: typed fields (with defaults, constraints like Field(gt=0)), config (extra='forbid', frozen), validators and serialisers. Instantiating or calling model_validate() validates the input; model_dump()/model_dump_json() serialise the result.",
+    "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
+  },
+  "pydantic-core": {
+    "term": "pydantic-core",
+    "eli5": "The Rust validation/serialisation engine behind Pydantic v2: each model is compiled into a CoreSchema AST and a native Validator function, making validation serialisation many times faster than v1's pure-Python validators while keeping the Python API.",
+    "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
+  },
+  "field-validator": {
+    "term": "Pydantic Validator (@field_validator / @model_validator)",
+    "eli5": "Decorated methods that run custom validation in Pydantic v2 — @field_validator checks/transforms one field, @model_validator sees the whole model (e.g. cross-field rules). Validation errors become ValueError/AssertionError-style Pydantic issues with field locations.",
+    "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
+  },
+  "model-validate": {
+    "term": "model_validate()",
+    "eli5": "Pydantic v2's entry point for validating raw data without manual instantiation: User.model_validate(obj) (or model_validate_json) returns a validated model or raises ValidationError with structured field errors; model_dump()/model_dump_json() serialise it.",
+    "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
   }
 }
