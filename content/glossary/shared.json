@@ -2083,5 +2083,25 @@
     "term": "revert-layer",
     "eli5": "A CSS-wide keyword that rolls a property back to the value it had from the previous cascade layer (or earlier origin), a surgical alternative to !important when a later layer must yield. revert rolls back to the user/UA origin instead.",
     "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "html-parser": {
+    "term": "HTML Parser",
+    "eli5": "The browser component that reads HTML bytes as a stream and builds the DOM: a tokenizer produces tags/text/comments, a tree builder turns tokens into nodes (with error recovery and implicit elements like tbody), and scripts pause it unless async/defer.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "speculative-preload-scanner": {
+    "term": "Speculative Parser (Preload Scanner)",
+    "eli5": "A second, fast scanner the HTML parser runs ahead of the blocking work to find resources (scripts, images, stylesheets) in the remaining bytes and start fetching them early, so a parser-blocking script does not delay network requests it has not reached yet.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "style-resolution": {
+    "term": "Style Resolution",
+    "eli5": "Matching DOM elements to CSS rules from the CSSOM and computing their styles, including cascade and inheritance, before building the render tree. The result is each element's computed style.",
+    "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "reflow": {
+    "term": "Reflow (Layout)",
+    "eli5": "Computing the geometry of the render tree — position and size of every box. A reflow recalculates layout for changed elements and what depends on them; forced synchronous layouts (reading geometry after writing styles) make it costly.",
+    "relatedTopic": "/frontend/browser/layout-reflow-vs-repaint"
   }
 }

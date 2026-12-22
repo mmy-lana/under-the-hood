@@ -5,22 +5,11 @@
   "subcategory": "browser",
   "versionContext": "Chromium/WebKit layout & paint model",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "browser",
-    "reflow",
-    "repaint",
-    "layout",
-    "forced-layout",
-    "performance",
-    "geometry"
-  ],
-  "prerequisites": [
-    "CSS layout and the box model",
-    "Understanding of the rendering pipeline"
-  ],
+  "tags": ["browser", "reflow", "repaint", "layout", "forced-layout", "performance", "geometry"],
+  "prerequisites": ["CSS layout and the box model", "Understanding of the rendering pipeline"],
   "progressiveExplaining": {
     "eli5": "A warehouse has a floor plan that says exactly where every box goes. When you move one box, the manager must re-draw the floor plan (reflow) and then re-color the labels on the floor (repaint). Re-drawing the plan is expensive because it can move other boxes. Now imagine someone asks, 'where is box X right now?' while the manager is mid-move — the manager is forced to finish re-drawing the plan immediately, even if he was going to batch several moves. That's an on-the-spot re-planning: an innocent question that makes the expensive re-drawing happen instantly.",
-    "junior": "Reflow (layout) recomputes the geometry (position/size) of elements; repaint redraws the pixels. Reading layout properties like offsetWidth, getBoundingClientRect(), offsetTop forces a synchronous reflow if the layout is dirty — the browser cannot answer without computing layout first. Writing styles (changing width/height) marks layout dirty but batches the actual reflow until needed. The classic perf bug is a read-write-read-write loop (layout thrashing): each read forces a reflow, making the loop O(N) reflows. Fix: batch reads together and writes together, or use modern APIs (IntersectionObserver, ResizeObserver).",
+    "junior": "[[reflow|Reflow]] (layout) recomputes the geometry (position/size) of elements; repaint redraws the pixels. Reading layout properties like offsetWidth, getBoundingClientRect(), offsetTop forces a synchronous reflow if the layout is dirty — the browser cannot answer without computing layout first. Writing styles (changing width/height) marks layout dirty but batches the actual reflow until needed. The classic perf bug is a read-write-read-write loop (layout thrashing): each read forces a reflow, making the loop O(N) reflows. Fix: batch reads together and writes together, or use modern APIs (IntersectionObserver, ResizeObserver).",
     "senior": "Architecturally, the browser maintains a dirty-layout flag: style/layout invalidations mark the document (or affected subtrees) dirty, and the actual layout pass runs lazily before paint. Reading geometry properties (offsetWidth, clientTop, getBoundingClientRect, scrollHeight, etc.) forces the layout to run synchronously if dirty, because the read must return current values. This 'forced synchronous layout' (FSL) breaks the browser's batching and can cascade: in a loop, each iteration reads then writes, so the write dirties and the read flushes — reflowing the whole tree per iteration. Layout is also affected by style recalculation scope (dirty style → layout), and both are global-ish in classic engines, which is why CSS containment and content-visibility were introduced to scope invalidation.",
     "underTheHood": "In Blink, a dirty bit (needsLayout/needsStyleRecalc) marks subtrees. The layout pass is invoked by UpdateLayout() which runs when the dirty bit is set before paint or on demand. Reading a geometry property triggers a synchronous layout via the layout tree's UpdateStyleAndLayoutIfNeeded() — the engine walks the dirty subtree, recomputes boxes (BlockLayoutAlgorithm, floats, etc.), and then the read returns. FSL is why reading offsetTop in a loop is O(N^2)-ish: each read flushes the full pending layout. Repaint is separate: after layout, Paint records draw commands (display lists) into layers; paint invalidation only repaints the dirty regions (or the whole layer if not optimized). Writing a style only sets the dirty bit; the cost materializes at the next flush — so reading-then-writing interleaving is the worst pattern."
   },
