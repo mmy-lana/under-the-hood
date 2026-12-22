@@ -1527,5 +1527,36 @@
     "term": "Polyfill",
     "eli5": "Runtime code that adds a missing built-in (Promise, Map, Array.prototype.at) to older browsers. Transpilers only rewrite syntax; polyfills like core-js must be injected or imported separately, unlike syntax transforms.",
     "relatedTopic": "/frontend/tooling/babel-vs-swc"
+  },
+  "monorepo": {
+    "term": "Monorepo",
+    "eli5": "One repository holding several apps and shared packages, linked by a workspace tool so packages import each other by name. The benefit is atomic cross-package changes and one toolchain; the cost is scale, boundary discipline and CI design.",
+    "equivalents": {
+      "react": "apps/web + packages/ui with pnpm workspaces and Turborepo/Nx",
+      "vue": "Nuxt apps and libraries in a pnpm workspace",
+      "angular": "Nx workspace with apps and libs and tag-based boundaries",
+      "svelte": "SvelteKit apps and UI packages in a pnpm workspace + Turborepo"
+    },
+    "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
+  },
+  "turborepo": {
+    "term": "Turborepo",
+    "eli5": "A cache-first task runner for monorepos: turbo.json declares tasks, their dependencies (dependsOn ^build) and outputs; it hashes inputs, runs tasks in topological order, restores cached results locally or from a remote cache, and filters to affected packages.",
+    "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
+  },
+  "nx": {
+    "term": "Nx",
+    "eli5": "A fuller monorepo tool: plugin graph built from source imports, generators to scaffold packages, executors to run tasks, tag-based module boundary rules, caching and affected detection, plus distributed task execution with Nx Cloud. Heavier than Turborepo, stronger governance.",
+    "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
+  },
+  "task-graph": {
+    "term": "Task Graph",
+    "eli5": "The dependency graph of build/test tasks across packages: a package's build runs after the builds of the packages it depends on, so the runner can parallelise independent tasks and order dependent ones.",
+    "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
+  },
+  "remote-cache": {
+    "term": "Remote Cache",
+    "eli5": "A shared cache (Vercel Remote Cache, Nx Cloud, or self-hosted) keyed by the same task hash as the local cache, so a task built on one machine or an earlier CI run is restored rather than re-executed anywhere.",
+    "relatedTopic": "/frontend/tooling/monorepos-turborepo-nx-and-why-companies-use-them"
   }
 }
