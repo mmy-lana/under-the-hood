@@ -1958,5 +1958,30 @@
     "term": "Source Order",
     "eli5": "The final tiebreaker in the cascade: when origin, importance, layer and specificity are equal, the declaration that appears later in the stylesheet (or later stylesheet/import) wins.",
     "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "flexbox": {
+    "term": "Flexbox",
+    "eli5": "A one-dimensional CSS layout model: items flow along a main axis (row or column), can wrap, and grow/shrink from a flex-basis while aligning on the cross axis. Content decides sizes — the right tool for toolbars, nav rows, button groups, centering and card internals.",
+    "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
+  },
+  "css-grid": {
+    "term": "CSS Grid",
+    "eli5": "A two-dimensional layout model: declare rows and columns (fixed, fr, auto, minmax, repeat) and place items into cells, areas or spans. Layout-first tracks that align across items — page shells, dashboards, card walls, form grids.",
+    "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
+  },
+  "flex-basis": {
+    "term": "flex-basis",
+    "eli5": "A Flexbox item's starting size along the main axis before free space is distributed by grow/shrink. flex: 1 sets basis 0 (equal distribution), flex: auto uses the content size as the base.",
+    "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
+  },
+  "minmax": {
+    "term": "minmax()",
+    "eli5": "A Grid track sizing function giving a minimum and maximum: minmax(240px, 1fr) or minmax(0, 1fr). The 0 minimum removes the default min-content floor so long words/wide tables cannot blow a track out of the container.",
+    "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
+  },
+  "subgrid": {
+    "term": "subgrid",
+    "eli5": "A CSS Grid Level 2 value letting a nested grid adopt the parent's tracks for rows, columns or both, so items across nested grids align on the same lines (e.g. card titles across a card wall).",
+    "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
   }
 }
