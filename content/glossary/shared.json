@@ -1462,5 +1462,30 @@
     "term": "Contract Testing",
     "eli5": "Checking that two sides agree on their interface — the client's request shape and the server's reply shape — without deploying both. In tests, validating MSW handler requests and responses with schemas, and running contract tests against the real service, stop the mocks from drifting from the API.",
     "relatedTopic": "/frontend/testing/mocking-api-calls-vs-mocking-modules"
+  },
+  "webpack": {
+    "term": "Webpack",
+    "eli5": "The mature JavaScript bundler: builds the module graph, runs loaders and plugins over a lifecycle, emits chunks and supports hot module replacement and Module Federation. Powerful and heavily extensible, at the cost of config complexity and slower graph rebuilds.",
+    "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
+  },
+  "vite": {
+    "term": "Vite",
+    "eli5": "A build tool with an on-demand development server: serves source as native ES modules, transforms files on request with esbuild and pre-bundles dependencies, then bundles production with Rollup. Fast starts and HMR from state, with two pipelines for dev and build.",
+    "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
+  },
+  "esbuild": {
+    "term": "esbuild",
+    "eli5": "A Go-based JavaScript/TypeScript parser, transformer and minifier known for speed: no type checking, a limited plugin model. It is a component inside Vite and other tools rather than a full application bundler.",
+    "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
+  },
+  "turbopack": {
+    "term": "Turbopack",
+    "eli5": "Next.js's Rust bundler built on incremental computation: the build is a graph of memoised tasks with a persistent cache, so a change recomputes only what depended on it. It is framework-shaped and not webpack-plugin compatible.",
+    "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
+  },
+  "hmr": {
+    "term": "Hot Module Replacement (HMR)",
+    "eli5": "Swapping a changed module into the running app without a full page reload, preserving state where possible. In Webpack it runs over a WebSocket and the runtime's module cache; in Vite over the ESM module graph with import.meta.hot handlers.",
+    "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
   }
 }
