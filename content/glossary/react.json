@@ -260,5 +260,10 @@
     "term": "Diffing Heuristic",
     "eli5": "The assumptions that make React's comparison cheap: a different element type is a different thing, and nodes only move relative to their siblings. They give up optimal tree matching in exchange for a linear pass.",
     "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
+  },
+  "index-key": {
+    "term": "Index as Key",
+    "eli5": "Using the array position as a React key, which makes position the identity: after a sort or filter, state, focus and inputs follow the slot instead of the item. It is the classic list bug and fine only when the list never reorders or filters and rows keep no state.",
+    "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
   }
 }
