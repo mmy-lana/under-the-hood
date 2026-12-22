@@ -584,5 +584,25 @@
     "term": "Stale-While-Revalidate",
     "eli5": "Serving the cached (possibly out-of-date) result immediately while a fresh one is computed in the background, so the next request gets the update. It is the semantics behind ISR and many CDN caches; it trades strict freshness for speed.",
     "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
+  },
+  "hydration-mismatch": {
+    "term": "Hydration Mismatch",
+    "eli5": "When the HTML the server sent is not what the client's first render would produce — because of the clock, locale, randomness, browser-only state or repaired invalid markup. The framework logs it and re-renders the affected region on the client.",
+    "relatedTopic": "/frontend/nextjs/hydration-what-it-is-and-why-hydration-mismatches-happen"
+  },
+  "use-id": {
+    "term": "useId",
+    "eli5": "A framework hook that generates an ID from the component's position in the tree, so server and client produce the same value. It replaces random ids in aria and label-for pairs and avoids the mismatch they would cause.",
+    "relatedTopic": "/frontend/nextjs/hydration-what-it-is-and-why-hydration-mismatches-happen"
+  },
+  "suppress-hydration-warning": {
+    "term": "suppressHydrationWarning",
+    "eli5": "A React prop that silences the hydration warning on that element's own text — intended for legitimately time-dependent leaves such as a formatted timestamp. It does not fix structural mismatches and should not be wrapped around whole regions.",
+    "relatedTopic": "/frontend/nextjs/hydration-what-it-is-and-why-hydration-mismatches-happen"
+  },
+  "selective-hydration": {
+    "term": "Selective Hydration",
+    "eli5": "Hydrating server-rendered content on demand: a Suspense boundary waits until the user interacts with it before its JavaScript runs, while the rest of the page is already hydrated. It makes server rendering feel interactive sooner.",
+    "relatedTopic": "/frontend/nextjs/hydration-what-it-is-and-why-hydration-mismatches-happen"
   }
 }
