@@ -2443,5 +2443,30 @@
     "term": "Strangler Pattern",
     "eli5": "Incrementally replacing a legacy app: a shell/router sends some paths to the old app and others to new slices, migrating one domain at a time with flags and rollback per route until the legacy paths are removed — safer than a big-bang rewrite.",
     "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
+  },
+  "clean-architecture": {
+    "term": "Clean Architecture",
+    "eli5": "Layering a codebase as domain/entities → application/use cases → interface adapters → frameworks/drivers, with source-code dependencies pointing inward only so business rules stay pure and testable while UI, storage and framework details live in outer rings that can be swapped.",
+    "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
+  },
+  "ports-adapters": {
+    "term": "Hexagonal Architecture / Ports & Adapters",
+    "eli5": "The same inward-dependency idea: the application defines ports (interfaces in domain terms — CartRepository, PaymentGateway, Clock) and outer adapters implement them with real technology (HTTP, IndexedDB, fakes in tests); the core never imports fetch, storage or framework code.",
+    "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
+  },
+  "use-case": {
+    "term": "Use Case (Application Layer)",
+    "eli5": "A function/class that orchestrates one user goal — load cart, validate, apply rules, charge payment, save order — receiving its ports as dependencies and returning plain data or a typed Result. Plain TypeScript: no React, no fetch, no storage imports.",
+    "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
+  },
+  "dependency-inversion": {
+    "term": "Dependency Inversion",
+    "eli5": "Depending on an abstraction you own instead of a concrete detail: the use case types against a port interface while the adapter implements it. Business code never imports HTTP/storage/framework; swapping implementations touches only the outer ring and the composition root.",
+    "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
+  },
+  "composition-root": {
+    "term": "Composition Root",
+    "eli5": "The one place at app bootstrap where concrete adapters are created and wired into use cases (createServices(), Angular providers, React context, Vue provide) — the only code that knows which API client, storage, clock and analytics exist. Tests build the same root with fakes.",
+    "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
   }
 }
