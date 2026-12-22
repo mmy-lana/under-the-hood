@@ -1487,5 +1487,25 @@
     "term": "Hot Module Replacement (HMR)",
     "eli5": "Swapping a changed module into the running app without a full page reload, preserving state where possible. In Webpack it runs over a WebSocket and the runtime's module cache; in Vite over the ESM module graph with import.meta.hot handlers.",
     "relatedTopic": "/frontend/tooling/bundlers-webpack-vs-vite-vs-esbuild-vs-turbopack"
+  },
+  "dead-code-elimination": {
+    "term": "Dead Code Elimination (DCE)",
+    "eli5": "A minifier or compiler pass that removes code provably never reachable or never used within what it is given: branches folded from constants, code after a return or throw, unused locals. It is local per file, unlike cross-module tree-shaking.",
+    "relatedTopic": "/frontend/tooling/tree-shaking-and-dead-code-elimination"
+  },
+  "side-effects-flag": {
+    "term": "sideEffects (package.json)",
+    "eli5": "A library's declaration to bundlers about import-time side effects: false means unused modules can be skipped entirely; an array lists the files or globs (CSS, polyfills, registrations) that must be kept. A wrong false quietly deletes needed code in production.",
+    "relatedTopic": "/frontend/tooling/tree-shaking-and-dead-code-elimination"
+  },
+  "pure-annotation": {
+    "term": "/*#__PURE__ */ Annotation",
+    "eli5": "A comment before a call that promises it has no side effects, so a minifier may drop the call when its result is unused — essential for top-level factories like export const api = /*#__PURE__*/ createClient().",
+    "relatedTopic": "/frontend/tooling/tree-shaking-and-dead-code-elimination"
+  },
+  "barrel-file": {
+    "term": "Barrel File",
+    "eli5": "An index module that re-exports many others (export * from './icon'). It looks convenient but can keep whole folders in the bundle if its modules have import-time side effects or use CommonJS.",
+    "relatedTopic": "/frontend/tooling/tree-shaking-and-dead-code-elimination"
   }
 }
