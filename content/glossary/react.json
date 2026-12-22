@@ -265,5 +265,44 @@
     "term": "Index as Key",
     "eli5": "Using the array position as a React key, which makes position the identity: after a sort or filter, state, focus and inputs follow the slot instead of the item. It is the classic list bug and fine only when the list never reorders or filters and rows keep no state.",
     "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
+  },
+  "controlled-component": {
+    "term": "Controlled Component",
+    "eli5": "An input whose value comes from React state: you pass value and an onChange handler, and React writes the state back into the DOM on every render. State is the single source of truth, which is why other UI can react to each keystroke.",
+    "equivalents": {
+      "angular": "ngModel or a reactive form control bound to the model",
+      "vue": "v-model bound to a reactive value",
+      "svelte": "bind:value on the input",
+      "vanilla": "an input event listener that keeps a variable and sets input.value"
+    },
+    "relatedTopic": "/frontend/react/controlled-vs-uncontrolled-components"
+  },
+  "uncontrolled-component": {
+    "term": "Uncontrolled Component",
+    "eli5": "An input whose value the DOM owns. You pass defaultValue or defaultChecked and React never touches it afterwards; the value is read when it matters, through a ref or FormData at submit.",
+    "equivalents": {
+      "angular": "a plain template reference input read on submit",
+      "vue": "a template ref on a plain input",
+      "svelte": "bind:this on a plain input",
+      "vanilla": "just a plain input and its value property"
+    },
+    "relatedTopic": "/frontend/react/controlled-vs-uncontrolled-components"
+  },
+  "default-value": {
+    "term": "defaultValue",
+    "eli5": "The React prop that sets an input's initial value once, leaving the DOM in charge afterwards — the opposite of value, which keeps writing on every render. defaultChecked is the same idea for checkboxes and radios.",
+    "relatedTopic": "/frontend/react/controlled-vs-uncontrolled-components"
+  },
+  "form-data": {
+    "term": "FormData",
+    "eli5": "The browser's built-in collector of a form's named controls: new FormData(form) reads the current DOM values, files and all, at the moment you call it. It is how an uncontrolled form is read on submit without state for every field.",
+    "equivalents": {
+      "vanilla": "new FormData(formElement) in the browser and Node",
+      "react": "the payload of a React 19 form action",
+      "angular": "a FormsModule or reactive form value collected on submit",
+      "vue": "a form element read with FormData in a submit handler",
+      "svelte": "a form element read with FormData in a submit handler"
+    },
+    "relatedTopic": "/frontend/react/controlled-vs-uncontrolled-components"
   }
 }

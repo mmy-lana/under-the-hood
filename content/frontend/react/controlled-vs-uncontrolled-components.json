@@ -1,0 +1,117 @@
+{
+  "id": "controlled-vs-uncontrolled-components",
+  "title": "Controlled vs uncontrolled components",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (useRef, defaultValue, form actions and FormData)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "controlled-components",
+    "uncontrolled-components",
+    "forms",
+    "inputs",
+    "default-value",
+    "form-data"
+  ],
+  "prerequisites": [
+    "useState: the value is a snapshot per render and the setter schedules the next one",
+    "Refs: a box that gives you the DOM node after commit without causing a render",
+    "Native inputs: value, checked, defaultValue and the input event"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think about keeping a note in a school planner. With the controlled way, the teacher writes the entry in her own register and the student's planner is copied from it every morning: if the student writes something different, the teacher's register wins and the next copy overwrites it. With the uncontrolled way, the planner itself is the record. Nobody copies anything into it; the teacher only sets up the first page, and when she needs what was written she opens the student's planner and reads it. The first way means the teacher always knows the current text immediately and can react to every letter as it is written — at the cost of writing a new copy each time. The second means the planner is the truth and reading it happens when the teacher asks, which is cheaper and lets the student use the planner's own rules.",
+    "junior": "In a [[controlled-component|controlled component]], React state is the single source of truth for an input: you pass value={text} and an onChange handler that calls setText(event.target.value), so every keystroke updates state, the component re-renders, and React writes the new value back into the DOM. An [[uncontrolled-component|uncontrolled component]] lets the DOM hold the value itself: you pass [[default-value|defaultValue]] (or defaultChecked for a checkbox) and read the value when you need it, through a ref at the moment of the event, or through the browser's [[form-data|FormData]] when the form submits. Controlled is the right choice when the value must drive other UI — a live character count, a button disabled until valid, formatting as you type, conditional fields, or the value stored somewhere as you go. Uncontrolled is simpler for values that only matter at submit, for file inputs where the browser forbids setting value, and when integrating with libraries that want the DOM node. Two errors catch everyone: passing value without onChange makes a read-only input and React warns about it, and letting an input's value go from defined to undefined mid-life makes React warn about switching between controlled and uncontrolled, so initialise text as '' rather than undefined. Checkboxes and radios use checked rather than value, and select uses value with an onChange handler.",
+    "senior": "The real trade is where the source of truth sits and how often it changes. A controlled input makes React re-render the component on every keystroke: on a small form that is nothing, on a form with fifty fields in one component it is the classic typing-latency hotspot, and the fix is not to fight the model but to split fields into components, or to let the inputs be uncontrolled and subscribe to what matters. Uncontrolled inputs lean on the browser: autofill works, the input method editor composes characters without React overwriting in-progress text, resets and native form behaviour work, and validation happens when you decide to read — on blur or submit. That is why libraries such as react-hook-form are built on uncontrolled inputs and a subscription, while form libraries in the controlled tradition keep everything in state for immediate validation. Neither is a ranking; the choice is per field. If another part of the UI reacts to every character, the field is controlled; if the value is only read at submit or on blur, leaving it to the DOM is cheaper and less code. Recent React leans into the browser: form actions submit native FormData produced by the browser from uncontrolled fields, so a form can be uncontrolled end to end and still handled by React on submit, while a single search box that filters a list stays controlled because the list changes with every keystroke. And the prop-to-state sync antipattern — copying a prop into state so an input can be controlled — is worth naming explicitly: if the parent owns the value, pass an onChange callback up instead of keeping a private copy that will fall out of step.",
+    "underTheHood": "A controlled input is React writing the DOM property on commit: the input's value property is set to the state value, then the browser's own input event fires on typing, React's delegated listener at the root turns it into the synthetic onChange, your handler runs setState, a render produces the new value, and the commit writes it back. Because the DOM holds the text between renders, a slow or asynchronous handler can leave the DOM momentarily showing characters React has not yet accepted, which is why React treats the value as controlled and overwrites it. React tracks the previous value with an internal value tracker to decide whether to fire onChange and warns when value is provided without onChange or with readOnly missing. In an uncontrolled input React only sets defaultValue or defaultChecked on mount, by writing the element's defaultValue and defaultChecked properties, and never touches value again, so the browser owns it; the node's current value is available from a ref, and FormData reads named controls straight from the DOM at submit time using the browser's own form serialisation. That is also why a file input cannot be controlled — the value property of an input of type file is read-only by specification — and why resetting a form needs either the native form reset or a key change that remounts it. `value` and `checked` are DOM properties, while defaultValue and defaultChecked correspond to the initial attribute, so setting `value` as an attribute instead of a property — what a template does when it is not aware of React — gives the one-time behaviour of defaultValue rather than a controlled field."
+  },
+  "rosettaStone": {
+    "react": "A controlled field passes value and onChange and lets React state drive the DOM on every render; an uncontrolled field passes defaultValue and is read with a ref or FormData at submit. File inputs can only be uncontrolled, and React 19 form actions work naturally with uncontrolled fields because the browser produces the FormData.",
+    "angular": "Template-driven forms with [(ngModel)] are the controlled style written in two-way syntax, while reactive forms keep the model in the component and update it on every input, which is exactly a controlled input with validators attached. Uncontrolled is a plain input with a template ref or viewChild, read when the form is submitted.",
+    "vue": "v-model is compiler sugar for a value binding plus an input listener, so it behaves like a controlled input with the state kept in the component. The .lazy modifier makes it update on change rather than every keystroke, and a plain template ref on an uncontrolled input gives you the DOM element to read when needed.",
+    "svelte": "bind:value keeps the variable and the input in sync on every input, which is the controlled model with almost no code; bind:value with a lazy pattern via events, or a plain bind:this on the input, leaves the DOM owning the value and lets you read it on submit. Svelte's reactivity tracks the binding, so there is no prop-to-state sync to get wrong."
+  },
+  "codeComparison": {
+    "title": "Copying props into state and controlling everything vs choosing the source of truth per field",
+    "summary": "The first version copies a prop into local state so an input can be controlled, validates in an effect and controls a file input it cannot control. The second keeps the field whose value drives UI in state, leaves a search field and a file field to the DOM, and reads them at the moment they matter.",
+    "legacyOrBad": {
+      "label": "Prop copied into state, and controls that cannot work",
+      "snippet": "const [name, setName] = useState(props.initialName); // ❌ prop→state copy\neffect(() => setName(props.initialName), [props.initialName]); // ❌ sync effect\n<input type=\"file\" value={file} /> // ❌ file inputs cannot be controlled",
+      "fullFile": {
+        "filename": "settings-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: every field is controlled, a prop is mirrored into state, and\n// validation is done in an effect instead of where the value changes.\nfunction SettingsForm({ initialName }: { initialName: string }) {\n  // ❌ undefined is a common initial value and switches the input between\n  //    controlled and uncontrolled, which React warns about and then mixes.\n  const [name, setName] = useState<string>(undefined as unknown as string);\n  const [file, setFile] = useState<File | null>(null);\n  const [errors, setErrors] = useState<string[]>([]);\n\n  // ❌ Copying a prop into state: when initialName changes, the field only\n  //    catches up through this effect, and any typing is lost on the way.\n  useEffect(() => {\n    setName(initialName);\n  }, [initialName]);\n\n  // ❌ Validation in an effect, running one render after the keystroke,\n  //    and setting state from state.\n  useEffect(() => {\n    const next: string[] = [];\n    if (name && name.length < 3) next.push('name too short');\n    setErrors(next);\n  }, [name]);\n\n  // ❌ File inputs cannot be controlled: the browser ignores value here and\n  //    React warns that a value prop was given without an onChange handler.\n  return (\n    <form>\n      <input value={name} onChange={(e) => setName(e.target.value)} />\n      <input type=\"file\" value={file ?? ''} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />\n      <input value={name} /> {/* ❌ a second field with value and no onChange: read only */}\n      {errors.map((message) => <p key={message}>{message}</p>)}\n    </form>\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Controlled where UI depends, uncontrolled where the DOM owns it",
+      "snippet": "const [query, setQuery] = useState('');            // ✅ drives the list live\n<input value={query} onChange={(e) => setQuery(e.target.value)} />\n<input type=\"file\" name=\"avatar\" />                 // ✅ read from FormData on submit",
+      "fullFile": {
+        "filename": "settings-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: per field, the question is whether other UI needs the value live.\nfunction SettingsForm({ onSaved }: { onSaved: (name: string) => void }) {\n  // ✅ Controlled: the character counter and the disabled state depend on it\n  // on every keystroke, so the value drives the render.\n  const [name, setName] = useState('');\n  const nameOk = name.trim().length >= 3;\n\n  // ✅ Uncontrolled: read only at submit, so the DOM can own it.\n  const emailRef = useRef<HTMLInputElement>(null);\n  const [error, setError] = useState<string | null>(null);\n\n  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    // ✅ FormData reads named controls from the DOM right now — including the\n    // file input that cannot be controlled, and the uncontrolled email.\n    const data = new FormData(event.currentTarget);\n    const email = String(data.get('email') ?? '');\n    if (!email.includes('@')) {\n      setError('enter a valid email');\n      emailRef.current?.focus(); // ✅ a ref gives the node for focus too\n      return;\n    }\n    const avatar = data.get('avatar'); // ✅ a File or null\n    setError(null);\n    void fetch('/api/settings', { method: 'POST', body: data });\n    onSaved(name);\n    if (avatar) console.log('avatar', (avatar as File).name);\n  }\n\n  return (\n    <form onSubmit={handleSubmit}>\n      {/* ✅ Controlled with a check shown live, initialised as '' not undefined */}\n      <input value={name} onChange={(e) => setName(e.target.value)} />\n      <span>{name.length} characters</span>\n\n      {/* ✅ Uncontrolled fields: the DOM owns the value until submit */}\n      <input ref={emailRef} name=\"email\" defaultValue=\"ada@example.com\" />\n      <input type=\"file\" name=\"avatar\" />\n\n      <button type=\"submit\" disabled={!nameOk}>save</button>\n      {error && <p>{error}</p>}\n    </form>\n  );\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between a controlled and an uncontrolled component, and how do you choose?",
+      "contextIntro": "The base question, and the strong answer is about where the source of truth lives and who reads it when, rather than about which is better.",
+      "detailedAnswer": "In a controlled component React state holds the value: the input gets value and an onChange handler that calls the setter, so each keystroke triggers a render and React writes the value back to the DOM. In an uncontrolled component the DOM holds the value: the input gets defaultValue or defaultChecked and the value is read when needed through a ref or through FormData at submit. Choose controlled when the value must drive other UI on every change, such as a live counter, validation state, a dependent field or a value mirrored somewhere; choose uncontrolled when the value is only needed at submit or on blur, when integrating with a library that wants the DOM node, or for file inputs that cannot be controlled. Both are legitimate; the decision can differ per field inside one form.",
+      "trapWarning": "The junior answer is that controlled is always better because it is more React-y, which ignores re-render cost and browser-native behaviour. The second trap is that uncontrolled means no validation, when validation on submit or blur works perfectly well. The third is controlling a file input or a checkbox with the wrong prop."
+    },
+    {
+      "question": "Why does React warn about a value prop without an onChange handler, and how do you make an input read-only properly?",
+      "contextIntro": "A small warning that reveals whether the candidate understands the controlled contract rather than treating the warning as noise.",
+      "detailedAnswer": "Passing value tells React that the state is the source of truth and that it will overwrite whatever the user types on the next render; with no onChange handler the value can never change, so the field becomes read-only and the user is stuck. React warns because that is almost always a mistake. If a read-only field is genuinely wanted, pass readOnly explicitly, which tells React the behaviour is intentional. The related mistake is giving a checkbox value instead of checked, or passing value to a file input, where the browser forbids setting the value property. A read-only display is often better as plain text than as a disabled or readOnly input, since an input suggests it can be interacted with.",
+      "trapWarning": "The junior answer is to add an empty onChange to silence the warning, which leaves the field editable and the state never updating — a silent bug. The second trap is using disabled instead of readOnly, which strips the value out of form submission and from some accessibility paths. The third is writing the field as a value attribute via dangerous HTML or template copying, when in React it must be the property through JSX."
+    },
+    {
+      "question": "React sometimes warns about switching a component from uncontrolled to controlled. What causes that, and how do you avoid it?",
+      "contextIntro": "This checks the value/defaultValue distinction and the need for a defined initial state, which is a common real warning.",
+      "detailedAnswer": "The warning appears when the same input receives undefined for value on the first render and a defined value on a later one, or the other way around. Passing value={undefined} makes React treat the input as uncontrolled, using defaultValue, until state arrives; the switch changes who owns the value mid-life, and React reports it. The fix is to give the state a defined initial value — an empty string or a boolean — rather than undefined, or to keep the input genuinely uncontrolled with defaultValue and never pass value at all. The same rule applies to checked versus defaultChecked for checkboxes, and to select. Initialising state from props is fine as long as the first value is defined and the prop is not also copied in a later effect that will overwrite the user's typing.",
+      "trapWarning": "The junior answer is to use defaultValue for the first render and value afterwards, which is exactly the switch that triggers the warning. The second trap is initialising state to undefined and typing the value prop conditionally with value={name ?? ''} while forgetting the handler uses the same fallback. The third is assuming the warning is cosmetic, when it signals conflicting ownership of the field."
+    },
+    {
+      "question": "How do you read the value of an uncontrolled input, and why can a file input never be controlled?",
+      "contextIntro": "A practical question about refs and FormData that also tests whether the candidate knows the DOM constraint behind the file case.",
+      "detailedAnswer": "An uncontrolled input is read at the moment it is needed: a ref gives the DOM node and ref.current.value reads the current text in an event handler or an effect, while a form submit can read everything at once with new FormData(event.currentTarget), which collects the named controls including files and unchecked boxes are omitted. The file case is a browser rule: an input of type file has a value property that is read-only by design, because letting script set a path would allow submitting a local file without the user choosing it. React therefore cannot control it, and any file selection is read from event.target.files or from FormData as a File object. Reset works the same way: either call the form's reset method on the DOM element or change a key to remount the form with fresh defaults.",
+      "trapWarning": "The junior answer is that ref.current is state and changing it re-renders, when a ref read is just a DOM read and the component does not know the value changed. The second trap is setting value on a file input, which the browser ignores and React warns about. The third is reaching for a controlled field plus a state array to hold files, when the browser hands the File to the submit handler unasked."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which input is controlled?",
+      "options": [
+        "<input defaultValue=\"ada\" />",
+        "<input name=\"email\" />",
+        "<input value={name} onChange={(e) => setName(e.target.value)} />",
+        "<input type=\"file\" name=\"avatar\" />"
+      ],
+      "correctIndex": 2,
+      "explanation": "A value prop that is backed by state and a handler makes React the source of truth on every keystroke. defaultValue and name-only inputs are uncontrolled, the DOM holds the value, and a file input can only be uncontrolled because the browser forbids setting its value."
+    },
+    {
+      "question": "You see the warning \"A component is changing a controlled input to be uncontrolled\". What most likely caused it?",
+      "options": [
+        "The onChange handler is slow",
+        "value was undefined on the first render and defined on a later one",
+        "The input has a name attribute and no value",
+        "defaultValue and value were both passed with the same string"
+      ],
+      "correctIndex": 1,
+      "explanation": "Passing value={undefined} makes React consider the field uncontrolled, and when state arrives with a real value the ownership switches, which triggers the warning. Initialise state to '' or another defined value, or keep the field uncontrolled and never pass value."
+    },
+    {
+      "question": "A form has fifty text fields and only reads them on submit, then validates once. What is the simplest correct approach?",
+      "options": [
+        "Make every field controlled with one state object and validate on each keystroke",
+        "Leave the fields uncontrolled and read them from FormData on submit",
+        "Keep each field in a ref and set state on every input event",
+        "Put every field into a single string and parse it on submit"
+      ],
+      "correctIndex": 1,
+      "explanation": "When the value is needed only at submit, the DOM can own the fields and the browser gives FormData on submit; validation happens then in one place, and there is no re-render per keystroke. Controlled fields are the right choice only for fields whose value must drive other UI live."
+    }
+  ]
+}
