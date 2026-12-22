@@ -1,0 +1,109 @@
+{
+  "id": "pinia-vs-vuex",
+  "title": "Pinia vs Vuex (why state management evolved)",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Pinia 2.x (Vue 3); Vuex 4 (Vue 3, legacy) / Vuex 3 (Vue 2)",
+  "lastUpdated": "2026-12-08",
+  "tags": ["vue", "pinia", "vuex", "state-management", "stores", "modules", "typescript"],
+  "prerequisites": [
+    "Vue reactivity: ref, reactive and computed",
+    "Composition API and script setup",
+    "Why shared state needs one owner: a store, a composable, or provide/inject"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two ways to organise the filing room. The old way is a single big cabinet divided into labelled sections: the cabinet has a rule that nothing can be written directly — every change must be written on a slip, handed to a clerk, who is the only one allowed to file it, and every slip has to be named uniquely across the whole cabinet. It keeps a strict record, but you spend a lot of time writing slips, and with a big cabinet you must always know which section you are in. The new way gives each area its own small drawer unit with a label: you just write on the page you need and anyone can read it, and each unit knows the shape of what it holds. The strict slip system kept order at the cost of ceremony; the drawer system keeps the useful part — a shared place for shared state — and drops the part that only made sense when the cabinet was one enormous thing.",
+    "junior": "[[vuex|Vuex]] organises shared state in one store: state holds the data, getters expose derived values, mutations are the only functions allowed to change state and must be synchronous, and actions contain async logic that commits mutations; large apps split state into modules that can be namespaced to avoid name collisions. [[pinia|Pinia]] keeps the same role with less ceremony: a store is defined with defineStore('id', ...), either as a [[setup-store|setup store]] returning refs, computed values and plain functions or an options store with state, getters and actions. There are no mutations — an action mutates state directly and may be async — and there is no nested module tree: a store can simply use another store inside its actions when they need each other. Pinia stores are reactive objects, so destructuring state or getters out of them loses reactivity and you use [[store-to-refs|storeToRefs(store)]] to pull out refs that stay connected, the same pattern as destructuring any reactive object. For types, Pinia is typed from the store's definition, so state, getters and actions come with their types without declarations, which was the most painful part of Vuex in large TypeScript codebases. Pinia is the official recommendation for new Vue 3 apps, and Vuex 4 still works but is in maintenance mode.",
+    "senior": "The evolution was driven by three costs of Vuex's design in a Vue 3 world. The mutation layer was a ceremony that duplicated the action list in a second place, and business logic and the actual shape of the state drifted apart as a result. Namespaced modules forced global name allocation and nested paths, which made a store hard to type: Vuex's store was one reactive object whose type had to be assembled from module declarations. And Vue's new Composition API gave developers a better primitive: a store can just be a composable that happens to be shared, with refs, computed and functions, and because it is created by a plain function, its inferred type comes for free. Pinia made that a first-class API: no mutations (a change is just an assignment inside an action), stores that compose by calling each other, code splitting per store and one store instance per app rather than a module-level singleton, which is also what makes server-side rendering safe — a new Pinia instance per request holds that request's state. The trade-off is that removing mutations removed Vuex's strict mode, which existed to catch state mutated outside an action: Pinia relies on convention and code review for that, and the devtools timeline still records changes but cannot refuse an assignment. The other trade is a little less structure about where state should live; the pragmatic design is small stores by domain, actions that own their transitions, getters for derived data, and no giant global store that every component imports.",
+    "underTheHood": "Vuex creates a single store object that wraps a reactive state object and exposes commit and dispatch: commit(type, payload) looks up functions in the mutations map and runs them synchronously, dispatch looks up actions, whose return values are wrapped in promises, and getters are computed values cached on the store. Modules register into a tree, namespaced modules prefix their types, and strict mode installs a deep watcher on the state that throws when a mutation happens outside commit — the watcher itself is part of the overhead. The store is installed on the app and its reactive state is read through normal Vue proxy tracking, so any component that reads it re-renders when the fields it read change. Pinia's defineStore returns a store created per Pinia instance: the state is wrapped with reactive (for options stores) or comes from the refs returned by a setup store, actions are wrapped so that subscribers registered with $onAction and the devtools timeline see every call, and $patch either merges an object as a single tracked mutation or runs a function so a multi-field update notifies subscribers once. Plugins registered with pinia.use receive each store and can attach properties or wrap actions, and the stores live in a map keyed by id on the Pinia instance rather than as module-level singletons, which is exactly what lets a server create a fresh Pinia per request, serialise its state into the HTML and rehydrate it on the client."
+  },
+  "rosettaStone": {
+    "react": "There is no official store in React: context with useReducer is the smallest shared-state tool, Redux Toolkit is a store with reducers and an action convention close to Vuex's mutations, and Zustand is closer to Pinia — a small store created from a function, consumed through hooks, with no ceremony layer.",
+    "angular": "NgRx is the Vuex analogue: actions, reducers, effects and selectors, with a strict unidirectional flow. Signal stores and simple services backed by signals are the Pinia analogue — a class or factory that owns signals and methods, composed by injecting other services.",
+    "vue": "Vuex is the older central store with mutations, actions, getters and namespaced modules. Pinia is the modern official store: defineStore, no mutations, setup stores that are just composables returning refs and functions, stores composing with each other, inferred types, and one Pinia instance per app for SSR safety.",
+    "svelte": "Svelte's built-in stores (writable, readable, derived) are the plain reactive primitive, and Svelte 5 runes make a module of $state variables a store without a library. Bigger apps reach for a store library with an explicit API, which is closer to Pinia's role than Vuex's mutation layer."
+  },
+  "codeComparison": {
+    "title": "A Vuex module with mutations, actions and namespacing vs a Pinia setup store",
+    "summary": "The Vuex version needs a stringly-typed mutation for every change, a module namespace for every name, and a store typing that comes from module declarations, so adding a field means editing three places. The Pinia setup store is one function returning refs, computed and plain actions with inferred types, and consuming it is storeToRefs plus calling methods.",
+    "legacyOrBad": {
+      "label": "Vuex module: mutations, actions and namespaced names",
+      "snippet": "mutations: { SET_ITEMS(state, items) { state.items = items } },\nactions: { async load({ commit }) { commit('SET_ITEMS', await api()) } }\n// ❌ every change is an event name; modules add namespacing and type gaps",
+      "fullFile": {
+        "filename": "cart-vuex.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the Vuex module pattern — every state change is a named mutation,\n// the action list duplicates them in string form, and the module must be\n// namespaced so its names do not collide with the rest of the store.\nimport { createStore, type Module } from 'vuex';\n\ninterface CartState {\n  items: Item[];\n  loading: boolean;\n}\n\nconst cartModule: Module<CartState, unknown> = {\n  namespaced: true, // ❌ a global name allocation concern for one feature\n  state: (): CartState => ({ items: [], loading: false }),\n  getters: {\n    total: (state) => state.items.reduce((sum, item) => sum + item.price * item.qty, 0)\n  },\n  // ❌ Each change needs a mutation; the mutation name is a string nothing\n  //    checks, and the action list duplicates every one of them.\n  mutations: {\n    SET_ITEMS(state, items: Item[]) {\n      state.items = items;\n    },\n    SET_LOADING(state, value: boolean) {\n      state.loading = value;\n    }\n  },\n  actions: {\n    async load({ commit }) {\n      commit('SET_LOADING', true);\n      const items = await fetchCart();\n      commit('SET_ITEMS', items); // ❌ stringly typed\n      commit('SET_LOADING', false);\n    }\n  }\n};\n\nexport const store = createStore({\n  modules: { cart: cartModule }\n});\n\n// In a component the path is a string too: `store.getters['cart/total']` and\n// `store.commit('cart/SET_ITEMS', items)` — namespaced names crossing a string\n// boundary where a rename is a runtime error rather than a compile error.\n\ninterface Item { id: string; price: number; qty: number }\ndeclare function fetchCart(): Promise<Item[]>;"
+      }
+    },
+    "modernOrGood": {
+      "label": "A Pinia setup store with refs, computed and plain actions",
+      "snippet": "export const useCartStore = defineStore('cart', () => {\n  const items = ref<Item[]>([]);\n  const total = computed(() => items.value.reduce(...));\n  async function load() { items.value = await fetchCart(); } // ✅ no mutation layer\n  return { items, total, load };\n});",
+      "fullFile": {
+        "filename": "cart-pinia.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: a Pinia setup store is a composable with a name. State is refs,\n// derived values are computed, actions are functions that mutate directly,\n// and the types are inferred from the definition — no declarations needed.\nimport { defineStore } from 'pinia';\nimport { ref, computed } from 'vue';\n\nexport const useCartStore = defineStore('cart', () => {\n  // ✅ State: plain refs. No mutation names, no SET_ constants.\n  const items = ref<Item[]>([]);\n  const loading = ref(false);\n\n  // ✅ Getters: computed values, cached by reactivity, typed automatically.\n  const total = computed(() =>\n    items.value.reduce((sum, item) => sum + item.price * item.qty, 0)\n  );\n\n  // ✅ Actions: plain functions, synchronous or async, mutating state directly.\n  async function load() {\n    loading.value = true;\n    try {\n      items.value = await fetchCart();\n    } finally {\n      loading.value = false; // ✅ no mutation layer to route this through\n    }\n  }\n\n  function remove(id: string) {\n    items.value = items.value.filter((item) => item.id !== id);\n  }\n\n  // ✅ Stores compose by calling each other inside actions, not by nested\n  //    namespaced modules: this store can use the customer store directly.\n  const customer = useCustomerStore();\n  function checkout() {\n    return api.checkout(customer.id, items.value);\n  }\n\n  return { items, loading, total, load, remove, checkout };\n});\n\n// ✅ In a component: destructuring the store loses reactivity, so state and\n// getters come through storeToRefs, while actions can be destructured freely.\n//   const cart = useCartStore();\n//   const { items, total } = storeToRefs(cart);\n//   const { load, remove } = cart;\n//   onMounted(load);\n// ✅ On the server, create one Pinia instance per request; the store is looked\n//    up on that instance, so state never leaks between requests.\n//   const pinia = createPinia(); app.use(pinia); serialize(pinia.state.value);\n\ninterface Item { id: string; price: number; qty: number }\ndeclare function fetchCart(): Promise<Item[]>;\ndeclare const api: { checkout(customerId: string, items: Item[]): Promise<void> };\ndeclare function useCustomerStore(): { id: string };"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Why did Pinia become the official recommendation over Vuex?",
+      "contextIntro": "The evolution question, where the strong answer names the specific costs Vuex carried into a Vue 3 composition world.",
+      "detailedAnswer": "Vuex's design grew around a single store with a strict unidirectional cycle: state can only change through mutations, actions commit mutations and may be async, and large apps split state into namespaced modules. Under the Composition API and TypeScript three of those features became costs rather than benefits: the mutation layer duplicated the list of possible changes as string names, the namespaced module tree complicated typing the store and forced name allocation, and modules made one big shared object rather than small composable units. Pinia drops mutations — an action mutates state directly and can be async — drops module nesting in favour of stores that call each other, makes a store a setup function whose types are inferred from the refs and computed values it returns, and creates stores per Pinia instance, which is what makes server rendering per request straightforward. Vuex 4 is still supported for Vue 3 as a legacy option; nothing forces a migration for an existing app, but new code should use Pinia.",
+      "trapWarning": "The junior answer is that Vuex was deprecated or broken, when it is in maintenance mode and still works. The second trap is claiming Pinia is required in Vue 3, when provide/inject or a composable store is enough for small apps. The third is thinking Pinia is only about less code, when typing, per-instance lifetime and SSR safety are the bigger reasons."
+    },
+    {
+      "question": "Pinia has no mutations. Is that safe, and what did Vuex's mutations actually give you?",
+      "contextIntro": "A question about the trade-off behind the missing layer, which separates people who know why Vuex had mutations from those who just prefer the simpler API.",
+      "detailedAnswer": "Vuex's mutations gave one funnel through which every state change passed: they were recorded by devtools, they could be replayed, and in strict mode a deep watcher on the state threw if the state was mutated outside commit, catching code that changed the store directly. Pinia removes the funnel: actions are plain functions that assign to refs or reactive state, so nothing stops a component from mutating store state directly if it imports the store. In exchange there is no stringly typed second list to maintain and no strict-mode watcher cost, and devtools still record every change made through an action because Pinia wraps actions to notify subscribers. Safety comes from convention and review: components call actions, state is only mutated inside the store's own actions, getters are computed, and TypeScript plus tests guard the contracts. So it is safe in the same sense as any well-run module: less enforcement, far less ceremony, and the sidebar if a team needs strictness is to keep custom access patterns in actions and check in review.",
+      "trapWarning": "The junior answer is that Pinia still has mutations under a different name, when its actions are just functions and there is no strict mode. The second trap is claiming state mutated directly in a component breaks reactivity, when it will update fine and only violate convention. The third is believing Vuex's mutations enabled time travel in the browser devtools, when the devtools extension recorded commits without full replay of arbitrary state."
+    },
+    {
+      "question": "Why does destructuring a Pinia store lose reactivity, and how do you take values out of a store correctly?",
+      "contextIntro": "A practical question about the reactive store object and the storeToRefs helper that every Pinia codebase uses.",
+      "detailedAnswer": "A Pinia store is a reactive object: its state and getters are properties that are read through Vue's proxy, and destructuring any reactive object copies the current values out, so a primitive count becomes a plain number and updates will not reach the variable. The fix is storeToRefs(store), which returns an object whose properties are refs backed by the store, so destructuring those keeps reactivity — the same helper as toRefs for a reactive object. Actions are plain functions and are safe to destructure directly. The same reactivity rule explains why reassigning a whole getter or state field inside a component is not how the store is meant to be changed: state changes belong in the store's actions, and getters are read-only computed values. If a component wants to pass a single field to a child as a prop, it reads it through the store or the ref from storeToRefs in the template.",
+      "trapWarning": "The junior answer is that Pinia stores are plain objects so destructuring is fine, which works for the initial value and silently stops updating. The second trap is wrapping the destructured value in another computed in the component, which reads a snapshot rather than the store. The third is trying to assign to a store getter, which is a read-only computed and will not accept a write."
+    },
+    {
+      "question": "How do Pinia stores share state and stay safe on the server?",
+      "contextIntro": "A design and SSR question about composition and store lifetime.",
+      "detailedAnswer": "Stores compose by calling each other: a setup store's action or getter calls useOtherStore(), and because stores are resolved through the active Pinia instance that call returns the shared store for the current app. There is no module tree to nest and no namespacing problem, and because each store is a separate module it can be code-split and loaded only where it is used. For server-side rendering, the important detail is where the store instance lives: defineStore defines a store type, but the actual store object is held in the Pinia instance installed on the app, so creating one Pinia per request and serialising its state into the page gives every request its own state, and the browser rehydrates that state into its own Pinia. A store is never a module-level singleton, which is the difference between SSR-safe Pinia and a global reactive object that would leak one user's cart into another's page.",
+      "trapWarning": "The junior answer is to export the store instance from a module so every component imports the same one, which is the singleton that breaks SSR. The second trap is storing per-user data in a store created outside any Pinia instance. The third is approximating modules by nested objects inside one big store, which loses per-store code splitting and composition and recreates the module tree Pinia dropped."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which change from Vuex to Pinia is real?",
+      "options": [
+        "Pinia removed the mutation layer, so actions can mutate state directly and be async",
+        "Pinia requires mutations to be async",
+        "Pinia introduced namespaced modules and replaced Vuex getters with selectors",
+        "Pinia only supports options stores with a state object"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pinia has no mutations; an action is a plain function that can mutate refs or reactive state and can be async. It also drops module namespacing in favour of stores that call each other, and it supports both setup stores and options stores with state, getters and actions."
+    },
+    {
+      "question": "A component does const { items, total } = useCartStore(); and the template never updates. What is the fix?",
+      "options": [
+        "Mark items and total as let instead of const",
+        "Use const { items, total } = storeToRefs(store) so they stay connected refs, and read them as refs",
+        "Move the destructuring into a watcher",
+        "The store must be defined with the options syntax to be reactive"
+      ],
+      "correctIndex": 1,
+      "explanation": "A store is a reactive object, so destructuring it copies current values into plain variables that no longer track anything. storeToRefs returns refs backed by the store's properties, which stay reactive, and actions can be destructured separately."
+    },
+    {
+      "question": "Why does Pinia create a Pinia instance per application/request instead of a store singleton per module?",
+      "options": [
+        "To make store definitions smaller",
+        "Because each Pinia instance owns its stores, so a server request gets its own state and nothing leaks between requests",
+        "Because otherwise Vuex would not be needed",
+        "To allow multiple versions of the same store to coexist in one app"
+      ],
+      "correctIndex": 1,
+      "explanation": "defineStore defines the store, but the live store is looked up on the active Pinia instance, so creating one per request keeps state isolated and lets the server serialize it for hydration. A module-level store object would be shared across all requests on the server."
+    }
+  ]
+}

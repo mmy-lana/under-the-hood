@@ -118,5 +118,31 @@
     "term": "Watcher Cleanup",
     "eli5": "The function registered through the callback's third argument or onWatcherCleanup that runs before the watcher fires again and when it stops. It is where an in-flight request is aborted or a timer cleared so an older effect cannot land late.",
     "relatedTopic": "/frontend/vue/computed-properties-vs-watchers-in-vue"
+  },
+  "pinia": {
+    "term": "Pinia",
+    "eli5": "Vue's official modern store library: a store is defined with defineStore and is either a setup store returning refs, computed and plain functions or an options store with state, getters and actions. There are no mutations, types are inferred, and stores call each other instead of nesting modules.",
+    "equivalents": {
+      "react": "Zustand or Redux Toolkit",
+      "angular": "NgRx signal store or a signal service",
+      "svelte": "a module of runes or a store library",
+      "vanilla": "a module exporting a reactive object and functions"
+    },
+    "relatedTopic": "/frontend/vue/pinia-vs-vuex"
+  },
+  "vuex": {
+    "term": "Vuex",
+    "eli5": "Vue's original central store: one state object, getters for derived values, mutations as the only synchronous way to change state, actions for async work that commit mutations, and namespaced modules for large apps. It still works with Vue 3 but is in maintenance mode.",
+    "relatedTopic": "/frontend/vue/pinia-vs-vuex"
+  },
+  "store-to-refs": {
+    "term": "storeToRefs",
+    "eli5": "The Pinia helper that turns a store's state and getters into refs backed by the store, so destructuring them keeps reactivity. Actions are plain functions and can be destructured without it.",
+    "relatedTopic": "/frontend/vue/pinia-vs-vuex"
+  },
+  "setup-store": {
+    "term": "Setup Store",
+    "eli5": "A Pinia store written like a composable: defineStore('id', () => { const count = ref(0); const double = computed(...); function inc() {} return { count, double, inc } }). Its types are inferred from the returned refs and functions.",
+    "relatedTopic": "/frontend/vue/pinia-vs-vuex"
   }
 }
