@@ -1296,5 +1296,20 @@
     "term": "gcTime",
     "eli5": "How long an unobserved query cache entry is kept before being garbage-collected (default five minutes). It is the cache lifetime, while staleTime only decides when a refetch is triggered.",
     "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
+  },
+  "local-state": {
+    "term": "Local State",
+    "eli5": "State owned by one component instance: a toggle, a draft input, an open dropdown. It dies with the component, most state should be local, and it is lifted only when a parent or sibling needs it.",
+    "relatedTopic": "/frontend/state-management/local-state-vs-global-state-vs-server-state"
+  },
+  "global-state": {
+    "term": "Global State",
+    "eli5": "App-wide client state read or written by distant parts of the UI — theme, toast queue, a wizard draft, modals — kept in a store and read through selectors. It should stay small and must not become a copy of server data.",
+    "relatedTopic": "/frontend/state-management/local-state-vs-global-state-vs-server-state"
+  },
+  "url-state": {
+    "term": "URL State",
+    "eli5": "View state kept in the address bar — route params, query params for filters, page, tabs and sort — so it survives refresh, can be bookmarked or shared, drives the back button and is available to the server render.",
+    "relatedTopic": "/frontend/state-management/local-state-vs-global-state-vs-server-state"
   }
 }
