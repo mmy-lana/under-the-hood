@@ -425,5 +425,31 @@
     "term": "Reset Keys",
     "eli5": "Values a boundary compares to decide it should reset rather than stay stuck on the fallback — typically the route id or record id. When one changes, the failed subtree remounts fresh, which react-error-boundary exposes as a prop.",
     "relatedTopic": "/frontend/react/error-boundaries"
+  },
+  "portal": {
+    "term": "Portal (React)",
+    "eli5": "A way to render a component's DOM somewhere else in the page — a modal at the end of body, a tooltip on a layer — while keeping its place in the React component tree. Layout moves, but context and event bubbling still follow the component tree.",
+    "equivalents": {
+      "angular": "CDK overlay / a component rendered outside the host element",
+      "vue": "Teleport to another DOM element",
+      "svelte": "a portal action or rendering into a separate container",
+      "vanilla": "appending a node to document.body manually"
+    },
+    "relatedTopic": "/frontend/react/portals-and-event-bubbling"
+  },
+  "create-portal": {
+    "term": "createPortal",
+    "eli5": "The React call that puts a component's DOM into a chosen container: createPortal(children, container). The returned element renders into the container, but its React parent is still the component that called it.",
+    "relatedTopic": "/frontend/react/portals-and-event-bubbling"
+  },
+  "synthetic-event": {
+    "term": "Synthetic Event",
+    "eli5": "React's own event object that wraps the browser's native event, created from a listener attached at the root container rather than on each element. Its bubbling and default behaviour are React's to define, which is why context and portals affect it.",
+    "relatedTopic": "/frontend/react/portals-and-event-bubbling"
+  },
+  "event-bubbling": {
+    "term": "Event Bubbling",
+    "eli5": "An event starting at the element it happened on and rising through its ancestors, each of which may handle it. In React this rising follows the component tree, so a portal inside another component bubbles through that component, not through its DOM position.",
+    "relatedTopic": "/frontend/react/portals-and-event-bubbling"
   }
 }
