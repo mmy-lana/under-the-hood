@@ -2103,5 +2103,30 @@
     "term": "Reflow (Layout)",
     "eli5": "Computing the geometry of the render tree — position and size of every box. A reflow recalculates layout for changed elements and what depends on them; forced synchronous layouts (reading geometry after writing styles) make it costly.",
     "relatedTopic": "/frontend/browser/layout-reflow-vs-repaint"
+  },
+  "http-2": {
+    "term": "HTTP/2",
+    "eli5": "The binary, multiplexed version of HTTP: many streams interleaved over one TCP connection, HPACK header compression, per-stream flow control and priorities, same semantics as HTTP/1.1. Server push was removed; TCP head-of-line blocking remains.",
+    "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
+  },
+  "http-3": {
+    "term": "HTTP/3",
+    "eli5": "HTTP over QUIC/UDP: per-stream delivery so packet loss does not stall other streams, a fused TLS 1.3 handshake with 0-RTT, connection migration via connection IDs, and QPACK header compression. Negotiated via Alt-Svc or HTTPS DNS records, with HTTP/2 fallback.",
+    "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
+  },
+  "quic": {
+    "term": "QUIC",
+    "eli5": "A transport protocol over UDP that implements reliability, ordering and flow control per stream, congestion control per connection, and integrates TLS 1.3. Identifies connections by connection ID so they survive network switches.",
+    "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
+  },
+  "hpack": {
+    "term": "HPACK / QPACK",
+    "eli5": "HTTP/2's header compression with a shared dynamic table and Huffman coding (HPACK); HTTP/3 replaces it with QPACK, which avoids ordering dependencies between header blocks by using separate encoder/decoder streams.",
+    "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
+  },
+  "head-of-line-blocking": {
+    "term": "Head-of-Line Blocking",
+    "eli5": "A slow or lost item delaying everything behind it in an ordered queue. HTTP/1.1 has it per connection (one request in flight), TCP causes it for all HTTP/2 streams when a packet is lost, and QUIC removes it across streams in HTTP/3.",
+    "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
   }
 }
