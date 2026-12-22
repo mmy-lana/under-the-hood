@@ -523,5 +523,34 @@
     "term": "useImperativeHandle",
     "eli5": "The hook that installs an imperative handle on a ref: it runs during commit like a layout effect, builds the handle object, replaces it when dependencies change and clears it on unmount. Its dependencies follow the same rules as an effect's.",
     "relatedTopic": "/frontend/react/forward-refs-and-imperative-handles"
+  },
+  "app-router": {
+    "term": "App Router",
+    "eli5": "Next.js's file-system router introduced in 13: folders map to routes, files like page.tsx and layout.tsx define pages and shared shells, and components are Server Components by default unless marked 'use client'. It adds nested layouts, parallel and intercepting routes and streaming.",
+    "equivalents": {
+      "react": "a client-side route library wrapping components",
+      "vue": "Nuxt's file-based routes",
+      "angular": "a routed component tree with router-outlet and lazy routes",
+      "svelte": "SvelteKit's +page/+layout routes",
+      "vanilla": "a history API router written by hand"
+    },
+    "relatedTopic": "/frontend/nextjs/streaming-ssr-suspense"
+  },
+  "app-router-layout": {
+    "term": "Layout (App Router)",
+    "eli5": "A layout.tsx shared shell for a folder and its children: it wraps pages and nested layouts, preserves its DOM and state across navigation inside its segment, and exposes children and other slots as props. Layouts nest instead of re-rendering from scratch on every route change.",
+    "relatedTopic": "/frontend/nextjs/parallel-routes-slots"
+  },
+  "streaming-ssr": {
+    "term": "Streaming SSR",
+    "eli5": "Sending HTML to the browser in chunks while the server keeps rendering: the shell arrives immediately and slow Suspense regions stream in when their data resolves, instead of making the user wait for the slowest fetch.",
+    "equivalents": {
+      "react": "Suspense boundaries rendered and flushed progressively",
+      "vue": "Suspense with streamed server rendering",
+      "angular": "Angular SSR streaming with @defer/hydration blocks",
+      "svelte": "SvelteKit streaming with promises in load data",
+      "vanilla": "chunked transfer encoding and server-sent HTML"
+    },
+    "relatedTopic": "/frontend/nextjs/streaming-ssr-suspense"
   }
 }

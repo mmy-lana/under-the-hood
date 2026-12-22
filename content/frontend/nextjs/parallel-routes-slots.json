@@ -5,21 +5,14 @@
   "subcategory": "nextjs",
   "versionContext": "Next.js 14+ (App Router)",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "nextjs",
-    "parallel-routes",
-    "slots",
-    "app-router",
-    "layouts",
-    "conditional-routing"
-  ],
+  "tags": ["nextjs", "parallel-routes", "slots", "app-router", "layouts", "conditional-routing"],
   "prerequisites": [
     "Next.js App Router basics (layouts, pages)",
     "Understanding of the file-system routing model"
   ],
   "progressiveExplaining": {
     "eli5": "A dashboard page is like a room with several fixed windows: the weather window, the news window, and the calendar window. Normally, changing the room's address changes everything in the room. Parallel routes are separate window frames that keep their own content: you can change what's shown in the weather window without rebuilding the whole room, and each window can even show a completely different view depending on the address — like a window that shows a special notice only at a certain address.",
-    "junior": "Parallel routes let you render multiple pages in the same layout simultaneously using named slots. Create folder(s) with @ prefix: app/@feed/page.tsx and app/@analytics/page.tsx, then in app/layout.tsx render them: {children} and {feed} and {analytics} (the slot names are passed as props to the layout). Each slot renders independently, and navigating updates each slot separately. The default.tsx file provides a fallback for a slot when the current URL has no matching page. This is ideal for dashboards with independent sections.",
+    "junior": "Parallel routes let you render multiple pages in the same layout simultaneously using named slots. Create folder(s) with @ prefix: app/@feed/page.tsx and app/@analytics/page.tsx, then in app/[[app-router-layout|layout.tsx]] render them: {children} and {feed} and {analytics} (the slot names are passed as props to the layout). Each slot renders independently, and navigating updates each slot separately. The default.tsx file provides a fallback for a slot when the current URL has no matching page. This is ideal for dashboards with independent sections.",
     "senior": "Architecturally, parallel routes are the App Router's mechanism for conditional/independent rendering within one layout: each @slot is an independent page tree rendered into its named outlet. The layout receives the slots as props ({ children, feed, analytics }), and each slot has its own navigation state. This enables: dashboards where sections update independently without full-page reloads, and conditional UI (e.g. an auth slot that renders login only when needed). Slots share the parent layout but keep separate route trees — navigation to a URL that matches only some slots uses default.tsx for the unmatched ones.",
     "underTheHood": "The App Router builds a route tree where each parallel route is a separate child segment of the layout node. At request time, the router resolves each slot's segment against the URL and renders the matched page (or its default.tsx) into the corresponding layout prop. On client navigation, the router compares the previous and next trees per slot and patches only the changed slot subtrees in the React tree (via a custom reconciler over the flight data). This is why one slot can navigate independently without re-rendering the others — the parallel branches are separate React subtrees managed by the same router."
   },
