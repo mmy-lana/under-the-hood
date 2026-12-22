@@ -170,5 +170,20 @@
     "term": "v-bind() in CSS",
     "eli5": "A way to feed a reactive value from a component's script into its CSS: the compiler turns it into a CSS custom property that a runtime hook keeps up to date on the component's root, and the rule reads it with var().",
     "relatedTopic": "/frontend/vue/vue-single-file-components-and-scoped-styles"
+  },
+  "v-model": {
+    "term": "v-model",
+    "eli5": "Vue's compiler sugar for two-way binding: on an input v-model=\"text\" compiles to :value plus an @input that writes back; on a component it compiles to a modelValue prop plus an update:modelValue listener.",
+    "relatedTopic": "/frontend/vue/define-model-two-way-binding"
+  },
+  "define-model": {
+    "term": "defineModel",
+    "eli5": "A script setup compiler macro that declares a two-way-bound prop in one call: const model = defineModel() gives a ref the child can read and write, and the parent's v-model stays in sync. It replaces a modelValue prop and an update:modelValue emit.",
+    "relatedTopic": "/frontend/vue/define-model-two-way-binding"
+  },
+  "update-model-value": {
+    "term": "update:modelValue",
+    "eli5": "The event a child component emits to update its parent's v-model binding. v-model=\"x\" compiles to :modelValue=\"x\" plus @update:modelValue=\"v => x = v\", and defineModel emits it for you.",
+    "relatedTopic": "/frontend/vue/define-model-two-way-binding"
   }
 }

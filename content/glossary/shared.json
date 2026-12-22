@@ -1163,5 +1163,10 @@
     "term": "Chunk Preload (prefetch)",
     "eli5": "Starting the download of a split chunk before it is needed — on hover, on focus, when it scrolls near the viewport — so the lazy component has no visible wait when it finally renders.",
     "relatedTopic": "/frontend/react/code-splitting-with-react-lazy-suspense"
+  },
+  "two-way-binding": {
+    "term": "Two-Way Binding",
+    "eli5": "A binding where editing the view updates the data and changing the data updates the view. Vue's v-model and Angular's ngModel write it as one syntax; in React the same thing is a value prop plus an onChange handler, written explicitly.",
+    "relatedTopic": "/frontend/vue/define-model-two-way-binding"
   }
 }
