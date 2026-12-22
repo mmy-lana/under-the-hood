@@ -2128,5 +2128,30 @@
     "term": "Head-of-Line Blocking",
     "eli5": "A slow or lost item delaying everything behind it in an ordered queue. HTTP/1.1 has it per connection (one request in flight), TCP causes it for all HTTP/2 streams when a packet is lost, and QUIC removes it across streams in HTTP/3.",
     "relatedTopic": "/frontend/browser/http-1-1-vs-http-2-vs-http-3-what-actually-changed"
+  },
+  "rest": {
+    "term": "REST",
+    "eli5": "Resource-oriented HTTP APIs: URLs for resources, methods (GET/POST/PATCH/DELETE), status codes and JSON. Universal reach and strong HTTP/CDN caching of GETs; composition and payload shape are fixed by the server, so types usually come from an OpenAPI contract.",
+    "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
+  },
+  "graphql": {
+    "term": "GraphQL",
+    "eli5": "A query language and typed schema over one endpoint: the client selects exactly the fields and relations it needs in one request, and resolvers assemble the data on the server. Powerful for nested multi-client views; costs include resolvers, N+1 batching, query-cost limits and weaker HTTP caching.",
+    "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
+  },
+  "trpc": {
+    "term": "tRPC",
+    "eli5": "End-to-end typesafe RPC for TypeScript monorepos: procedures with Zod input/output validation, and a client whose types are inferred straight from the server router — no schema, no codegen, no runtime contract. TypeScript-only and deployment-coupled, so not for public APIs.",
+    "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
+  },
+  "over-fetching": {
+    "term": "Over-fetching / Under-fetching",
+    "eli5": "REST pain points: a fixed response carries fields the screen never uses (over-fetching), and a screen needing related data must make several requests (under-fetching). GraphQL's field selection and server-side composition remove both.",
+    "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
+  },
+  "n-plus-one": {
+    "term": "N+1 Query",
+    "eli5": "One query for a list plus one query per item — a classic GraphQL resolver (or ORM) problem. Server-side batching such as DataLoader collapses the per-item lookups; to the frontend it shows up as latency that grows with list size or timeouts on wide queries.",
+    "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
   }
 }
