@@ -2328,5 +2328,30 @@
     "term": "Fetch Metadata (Sec-Fetch-Site)",
     "eli5": "Browser-generated request headers (Sec-Fetch-Site/Mode/Dest) that page JavaScript cannot set or forge. Sec-Fetch-Site tells the server same-origin/same-site/cross-site/none, so rejecting cross-site mutating requests catches most CSRF cheaply — layered with tokens/Origin checks since older or non-browser clients may omit them.",
     "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
+  },
+  "composition": {
+    "term": "Component Composition",
+    "eli5": "Building components by combining them rather than subclassing: children/slots pass structure in, element-valued props and templates customize it, hooks/composables/services share behaviour, and context/DI supplies capabilities. Variants become compositions at the call site, not subclasses.",
+    "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
+  },
+  "hoc": {
+    "term": "Higher-Order Component (HOC)",
+    "eli5": "A function that takes a component and returns a wrapper component with extra props/behaviour: withAuth(Page). Composition via wrapping, not inheritance — but it adds wrapper layers that obscure types, refs and props, so hooks or composables have mostly replaced it for reuse.",
+    "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
+  },
+  "slot": {
+    "term": "Slot (Vue/Svelte)",
+    "eli5": "A placeholder in a child's template that the parent fills with its own markup: default/named slots for structure, scoped slots that pass the child's data back to the parent's template. The Vue/Svelte counterpart of React children or Angular content projection.",
+    "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
+  },
+  "compound-components": {
+    "term": "Compound Components",
+    "eli5": "A set of components designed to be used together and share implicit state through context/provide-inject — Tabs + Tabs.List + Tabs.Panel, Select + Option. Flexible markup without inheritance or dozens of props.",
+    "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
+  },
+  "headless-components": {
+    "term": "Headless Components",
+    "eli5": "Logic-only components/hooks/composables that implement behaviour and accessibility (focus trap, combobox, menu) while rendering nothing or accepting a render callback, so presentation is composed separately — the backbone of themable design systems.",
+    "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
   }
 }
