@@ -1713,5 +1713,25 @@
     "term": "content-visibility: auto",
     "eli5": "A CSS property that skips rendering work for offscreen sections until they approach the viewport, so long pages render less in the first paint. Combined with contain-intrinsic-size to reserve layout space, it helps rendering cost without changing HTML.",
     "relatedTopic": "/frontend/performance/lazy-loading-images-route-based-code-splitting"
+  },
+  "virtualization": {
+    "term": "List Virtualization",
+    "eli5": "Rendering only the rows visible in the viewport out of a long list, positioning them with a transform or spacer inside a sizer element that has the full estimated height so the scrollbar stays correct. Cuts DOM count, layout and paint work to the visible window.",
+    "relatedTopic": "/frontend/performance/virtualization-windowing-for-long-lists"
+  },
+  "windowing": {
+    "term": "Windowing",
+    "eli5": "The same idea as virtualization named for the viewport 'window': the rendered slice moves as the user scrolls, with overscan rows kept just outside the view for fast scrolling. React-window and TanStack Virtual expose it as a hook or component.",
+    "relatedTopic": "/frontend/performance/virtualization-windowing-for-long-lists"
+  },
+  "overscan": {
+    "term": "Overscan",
+    "eli5": "The extra rows rendered just above and below the visible window so fast scrolling does not show blank frames before the next slice arrives. Too much wastes the DOM work virtualization saves; a handful is usually right.",
+    "relatedTopic": "/frontend/performance/virtualization-windowing-for-long-lists"
+  },
+  "infinite-scroll": {
+    "term": "Infinite Scroll",
+    "eli5": "Loading the next page of data when the user nears the end of a list instead of a pagination button. It pairs naturally with virtualization, but needs a controllable loading state and an alternative way to reach later pages (keyboard focus, empty search).",
+    "relatedTopic": "/frontend/performance/virtualization-windowing-for-long-lists"
   }
 }
