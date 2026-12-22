@@ -167,5 +167,10 @@
     "term": "Microtask Checkpoint",
     "eli5": "The rule that after one macrotask, and after the synchronous script, every queued microtask runs — including the new ones they add — until nothing is left. Nothing else is allowed to start until that drain finishes.",
     "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  },
+  "throwaway-promise": {
+    "term": "Throwaway Promise",
+    "eli5": "A hidden extra promise that await creates around the value it is waiting for, purely to hook the resume code onto it. You never see it, but it is one more object and one more microtask step per await.",
+    "relatedTopic": "/frontend/javascript/async-await-state-machine"
   }
 }

@@ -453,5 +453,45 @@
       "vanilla": "Promise.all / allSettled / race / any"
     },
     "relatedTopic": "/frontend/javascript/promises-creation-chaining-error-handling"
+  },
+  "async-function": {
+    "term": "async Function",
+    "eli5": "A function declared with the async keyword, which always hands back a promise and is allowed to use await inside. It runs like ordinary code until the first await, then pauses and lets everything else carry on.",
+    "equivalents": {
+      "vanilla": "async function / async arrow",
+      "react": "async effect callbacks and event handlers",
+      "angular": "async methods on services",
+      "vue": "async setup and composables",
+      "svelte": "async load functions"
+    },
+    "relatedTopic": "/frontend/javascript/async-await-state-machine"
+  },
+  "await": {
+    "term": "await",
+    "eli5": "The keyword that pauses an async function until the thing it is waiting for finishes, then hands back the result. It does not block the page: the function is put aside and resumed later, like a bookmark left in a recipe while the oven works.",
+    "equivalents": {
+      "vanilla": "await (promise.then written to look synchronous)",
+      "angular": "firstValueFrom(observable) or toSignal",
+      "vue": "await in async setup",
+      "svelte": "await in load or an await block"
+    },
+    "relatedTopic": "/frontend/javascript/async-await-state-machine"
+  },
+  "suspension-point": {
+    "term": "Suspension Point",
+    "eli5": "A place where a running function stops and puts itself aside: every await is one. At that spot the engine saves where the code had got to and what its variables held, so it can pick up exactly there when the wait ends.",
+    "relatedTopic": "/frontend/javascript/async-await-state-machine"
+  },
+  "generator": {
+    "term": "Generator",
+    "eli5": "A function written with function* that can pause itself with yield and be resumed from outside, one step at a time. It keeps its own bookmark between stops, which is why async functions were originally built by running their bodies as generators.",
+    "equivalents": {
+      "vanilla": "function* plus yield, driven by next()",
+      "react": "rarely used directly; async components and libraries use them",
+      "angular": "observables do the streaming job instead",
+      "vue": "rarely used directly",
+      "svelte": "async iteration in templates covers most uses"
+    },
+    "relatedTopic": "/frontend/javascript/async-await-state-machine"
   }
 }
