@@ -2618,5 +2618,30 @@
     "term": "WSGI",
     "eli5": "The classic synchronous Python web server interface: an application is a callable receiving a request environment and returning a response; served by Gunicorn/uWSGI with one request at a time per worker (scaled with processes/threads/gevent). Django and Flask are WSGI-first; the sync model is simple but says nothing about async I/O.",
     "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
+  },
+  "uvicorn": {
+    "term": "Uvicorn",
+    "eli5": "The ASGI server most Python async apps run on: one event loop per worker process (uvloop, httptools) serving HTTP/1.1 and WebSockets; started with `uvicorn app:app --workers N` or under Gunicorn via UvicornWorker. Each worker has its own loop and resources.",
+    "relatedTopic": "/backend/python/wsgi-vs-asgi"
+  },
+  "gunicorn": {
+    "term": "Gunicorn",
+    "eli5": "The classic WSGI process manager (pre-fork workers x threads): sync workers handle one request at a time each, gthread adds threads, gevent workers add greenlets; with `-k uvicorn.workers.UvicornWorker` it also manages ASGI processes. Worker count/size decides concurrency and memory.",
+    "relatedTopic": "/backend/python/wsgi-vs-asgi"
+  },
+  "gevent": {
+    "term": "gevent (greenlets)",
+    "eli5": "A WSGI concurrency model that monkey-patches socket/ssl/time blocks to yield cooperatively inside one process using greenlets — scaling I/O-bound WSGI apps without threads. It is not asyncio, cannot be mixed with it in the same process, and still supports only the one-way WSGI request/response model.",
+    "relatedTopic": "/backend/python/wsgi-vs-asgi"
+  },
+  "lifespan": {
+    "term": "ASGI Lifespan",
+    "eli5": "The ASGI connection type that runs once per process before requests start and after they finish (lifespan.startup / lifespan.shutdown): where FastAPI/Starlette apps open the HTTP client, DB engine/pool and load ML models, and close them gracefully — replacing import-time side effects and atexit hacks.",
+    "relatedTopic": "/backend/python/wsgi-vs-asgi"
+  },
+  "hypercorn": {
+    "term": "Hypercorn",
+    "eli5": "An ASGI server supporting HTTP/1.1, HTTP/2 and HTTP/3 with asyncio/trio event loops and WebSockets — the alternative to Uvicorn when you want HTTP/2 (or multiple loops) on the same port; run as `hypercorn app:app --workers N`.",
+    "relatedTopic": "/backend/python/wsgi-vs-asgi"
   }
 }
