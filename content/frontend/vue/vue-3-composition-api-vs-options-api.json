@@ -1,0 +1,117 @@
+{
+  "id": "vue-3-composition-api-vs-options-api",
+  "title": "Vue 3 Composition API vs Options API",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+ (script setup, defineModel; Options API still supported)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "composition-api",
+    "options-api",
+    "script-setup",
+    "composables",
+    "reactivity",
+    "this"
+  ],
+  "prerequisites": [
+    "Vue components: templates, props and emits",
+    "Reactivity basics: state changes re-render the template",
+    "JavaScript objects and functions; `this` in methods"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture two ways to write a recipe. In the first, a cabinet with labelled drawers: every ingredient goes into the Ingredients drawer, every step into the Steps drawer, every note about timing into the Timing drawer. To cook one dish you open all the drawers and find its pieces scattered by category. In the second, you write each dish on its own sheet: the ingredients, steps and timing for the sauce are next to each other, and the sheet for the sauce can be photocopied onto another counter when another dish needs sauce too. The first is tidy when you only have two drawers and one cook; the second is what you reach for when the kitchen gets busy, and the photocopied sheet is a composable.",
+    "junior": "The [[options-api|Options API]] describes a component as an object with named options: data() returns the reactive state, computed holds derived values, methods holds functions, watch reacts to changes, and lifecycle hooks such as mounted sit next to them, with this pointing at the component instance. It reads top-down and is easy to start with, but one feature's logic is spread across several options, and sharing logic between components meant [[mixin|mixins]] whose properties merge into the component invisibly. The [[composition-api|Composition API]] instead writes a setup function, or a [[script-setup|<script setup>]] block, where state is created with [[vue-ref|ref()]] and reactive(), derived values with computed(), reactions with watch and watchEffect, and lifecycle hooks with onMounted and friends. Everything for one feature can sit together, and returning values from setup exposes them to the template, which <script setup> does automatically for every top-level binding. Sharing logic becomes a [[composable|composable]]: a plain function that creates state and returns refs or functions, like useCounter() returning count, double and increment, which any component can call and whose dependencies are explicit. Both APIs create the same component and use the same templates; <script setup> is the recommended style in Vue 3, and the Options API still works, including mixing it with a setup() option in a component. Two practical differences: typed props and emits are much cleaner with generic type declarations in script setup, and there is no this, so a ref has to be read as count.value in script while templates unwrap it for you.",
+    "senior": "The choice is about where the seams of a component are. The Options API groups code by the kind of thing it is, which keeps tiny components readable but scatters a non-trivial feature across five sections, and reuse through mixins hides dependencies: two mixins both using a method name collide silently and the component cannot see which one won. A composable is an ordinary function with an explicit interface — inputs in, refs out — so dependencies are visible at the call site, collisions are impossible, and the logic can be tested without mounting a component. That is why the Composition API scales: a complex component becomes several composables (usePagination, useSelection, useRemoteData) each owning its state, and those can move between components or into a store setup function. TypeScript follows from the same design: refs and computed carry their types through, defineProps with a type literal gives typed props, and there is no this whose type depends on an options merge. The costs are real too. The new style has more explicit plumbing to write and learn — importing ref, computed, watch, and remembering .value — and the reactivity primitives are an extra concept compared with writing data. It is also possible to make a mess in the new style just as easily: calls that depend on order, watchers that duplicate what a computed should do, or a composable with forty options. Templates are unchanged between the two, which is what makes migration a per-component decision: new code in script setup and composables, an old component kept as it is until it changes, and a mixin replaced by a composable one consumer at a time. A team should pick one convention per directory and avoid mixing both APIs in the same component; a setup() option inside an Options API component is legitimate but rare.",
+    "underTheHood": "An Options API component is compiled into a plain component object whose data, computed, methods and watchers are normalised into render-context metadata: Vue creates a public instance proxy for this that maps property reads to data, props, computed and methods, and registers lifecycle hooks by scanning the option keys in the component definition. The render function reads state through that proxy, so each property access goes through a proxy getter that also performs dependency tracking. With script setup, the compiler analyses the top-level bindings and emits a setup function rather than an options object: in the inline mode the render function is generated inside setup with the bindings in scope, so the template reads a ref directly without a proxy lookup and the compiler can emit named binding metadata so template refs are unwrapped at compile time; that removes the instance proxy from the hot path and gives Vue the binding metadata it uses for optimised compilation of the template (patch flags, cached event handlers). Reactivity itself is the same in both styles: refs and data are proxies, and effects record which reads they performed. The lifecycle-hook functions only work while a component instance is being set up, because they register on the current instance that is set during setup; calling onMounted after an await is an error because the instance context has been cleared, which is also why composables must be called synchronously inside setup. Mixins are merged at component resolution by walking the mixins array and merging option maps with first-wins rules for overlapping keys, which is the mechanics behind the silent collisions that composables avoid by making the dependency explicit.",
+    "rosettaStone": {
+      "react": "The Composition API is Vue's answer to hooks: a setup function with plain functions for state, derivation and effects, and composables as the reusable custom hooks. The Options API is closer to class components, where a this-bound instance groups data and methods by section.",
+      "angular": "A component class with decorated inputs and computed signals is much like the Options API in shape — this-bound members and lifecycle hooks — while standalone helper functions that call inject() are the composable idea, and Angular's signals are closer to ref/computed than the Options object is.",
+      "vue": "The Options API groups by option type with this as the instance; the Composition API groups by feature inside setup or script setup with explicit refs and no this. Templates are identical, mixins are replaced by composables, and Vue 3 supports both styles side by side.",
+      "svelte": "A Svelte component is a script with runes where top-level state is right there, closer to script setup than to options. Reusable rune-carrying functions and classes that return $state getters are the composable counterpart."
+    }
+  },
+  "codeComparison": {
+    "title": "Options API with a mixin vs script setup with a composable",
+    "summary": "The Options API version spreads the counter across data, computed, methods and mounted and borrows its persistence from a mixin whose internals the component never sees. The script setup version keeps the feature together, types its props with a generic declaration and extracts the whole concern into a composable with an explicit interface.",
+    "legacyOrBad": {
+      "label": "Options API with a mixin owning hidden logic",
+      "snippet": "export default {\n  mixins: [persistMixin],          // ❌ where does `saved` come from?\n  data() { return { count: 0 } },   // ❌ feature split across options\n  computed: { double() { return this.count * 2 } }\n}",
+      "fullFile": {
+        "filename": "counter-bad.vue",
+        "language": "vue",
+        "code": "<script>\n// ❌ OLD: the feature is split across options, this is untyped to the reader,\n// and the shared persistence arrives through a mixin nobody can see into.\nexport default {\n  name: 'CounterBad',\n  mixins: [persistMixin], // ❌ merges `saved` and `watchCount` silently\n  props: { start: Number },\n  data() {\n    return { count: this.start ?? 0, label: 'clicks' };\n  },\n  computed: {\n    double() {\n      return this.count * 2; // `this` reads through the instance proxy\n    }\n  },\n  methods: {\n    increment() {\n      this.count += 1; // a mixin with `increment` would collide here\n    }\n  },\n  watch: {\n    count(value) {\n      this.watchCount(value); // ❌ where is this.method defined? in the mixin\n    }\n  },\n  mounted() {\n    this.count = Number(localStorage.getItem('count')) || this.count;\n  }\n};\n</script>\n\n<template>\n  <p>{{ label }}: {{ count }} (double {{ double }})</p>\n  <button @click=\"increment\">+1</button>\n</template>\n\n<script lang=\"ts\">\n// A mixin: implicit dependencies, implicit collisions, no types at the call site.\nconst persistMixin = {\n  methods: {\n    watchCount(value: number) {\n      localStorage.setItem('count', String(value));\n    }\n  }\n};\n</script>"
+      }
+    },
+    "modernOrGood": {
+      "label": "script setup with a typed composable",
+      "snippet": "<script setup lang=\"ts\">\nconst { count, double, increment } = useCounter(props.start) // ✅ explicit interface\n</script>\n<template>{{ count }} (double {{ double }})</template>",
+      "fullFile": {
+        "filename": "counter-good.vue",
+        "language": "vue",
+        "code": "<script setup lang=\"ts\">\n// ✅ NEW: one feature, one place. No `this`; state is explicit refs, types flow\n// from the composable's signature, and the template still uses the same syntax.\nimport { ref, computed, watch } from 'vue';\n\n// ✅ A composable: plain function in, explicit refs and functions out. Its\n// dependencies are visible at the call site and it is unit-testable on its own.\nfunction useCounter(start = 0, storageKey = 'count') {\n  const count = ref(start);\n  const double = computed(() => count.value * 2); // ✅ derived, not stored\n\n  function increment() {\n    count.value += 1; // ✅ .value in script, unwrapped in the template\n  }\n\n  watch(count, (value) => {\n    localStorage.setItem(storageKey, String(value));\n  }, { immediate: true });\n\n  // ✅ Explicit interface: what the component gets is clear at a glance.\n  return { count, double, increment };\n}\n</script>\n\n<script lang=\"ts\">\n// ✅ Typed props and emits, declared once with the compiler's generic forms.\nconst props = defineProps<{ start?: number; label?: string }>();\nconst { count, double, increment } = useCounter(props.start, 'counter');\n// The Options API equivalent would put count, double and increment in\n// data/computed/methods with `this`, and a mixin would hide the watcher.\n// ✅ defineModel (3.4+) is the script setup way to declare a v-model prop.\n</script>\n\n<template>\n  <p>{{ props.label ?? 'clicks' }}: {{ count }} (double {{ double }})</p>\n  <button @click=\"increment\">+1</button>\n</template>\n\n<!-- ✅ Templates are identical in both APIs: the Options API is still a valid\n     component and can be mixed with a setup() option in one component (rare).\n     The difference is organisation, typing and how logic is reused. -->"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between the Options API and the Composition API, and do templates change?",
+      "contextIntro": "The base comparison question, where the strong answer is organisation plus reuse rather than new versus old.",
+      "detailedAnswer": "The Options API describes a component as an object whose keys are categories — data, computed, methods, watch, lifecycle hooks — with this pointing at the instance. The Composition API describes it as a setup function where state is created with ref and reactive, derived values with computed, reactions with watch and lifecycle with functions like onMounted, so code for one feature can sit together and there is no this. Reuse differs too: the Options API borrows shared logic through mixins that merge into the component invisibly, while the Composition API uses composables — plain functions returning refs and functions with explicit inputs and outputs. Templates are identical in both APIs because the component and the render function are the same underneath; the difference is how the component's code is organised, typed and reused. Vue 3 supports both, script setup is the recommended form for new code, and the two can be mixed with a setup() option in a component although doing so is usually a sign of an incomplete migration.",
+      "trapWarning": "The junior answer is that the Composition API replaced the Options API and the old one is removed, when it is still fully supported. The second trap is believing the templates differ between styles. The third is calling the Composition API a different rendering system, when the reactivity and renderer are shared."
+    },
+    {
+      "question": "Why does the Composition API suit TypeScript and logic reuse better than mixins?",
+      "contextIntro": "A question that tests whether the candidate can name the concrete problems of mixins rather than repeating that composables are modern.",
+      "detailedAnswer": "A composable is a function: its parameters and return values are typed at the call site, so dependencies are visible and the inferred types flow into the component. A mixin merges its options into the component object at runtime, so the property it adds appears without being declared as an input, two mixins that both define increment collide with one silently winning, and the merged shape is hard for the compiler and the reader to follow — this inside the component is a proxy of everything mixed in. TypeScript in the Options API has the same problem at a smaller scale: this is a proxy over data, computed and methods, so typing it is awkward, whereas ref and computed carry their types through generics. Composable functions can also be composed, called conditionally and unit-tested without a component, which is exactly what makes feature extraction practical once a component grows.",
+      "trapWarning": "The junior answer is that composables are the modern mixins, with no difference in how they work. The second trap is saying mixins are forbidden in Vue 3, when they remain supported and only discouraged. The third is expecting `this` inside a composable to be the component; there is no this in a composable, only refs and injected values."
+    },
+    {
+      "question": "In script setup, why does count need .value in the script but not in the template?",
+      "contextIntro": "A mechanics question about refs and the compiler that separates people who have used script setup from people who know what it compiles to.",
+      "detailedAnswer": "A ref is an ordinary object with a value property that Vue tracks, so in plain JavaScript code you read and write it through .value — count.value += 1. In a template, Vue's compiler sees that a top-level binding is a ref in script setup mode and unwraps it for you, compiling the access to the ref's value, and top-level refs are also exposed so the template does not see the wrapper. That unwrapping is a compile-time convenience: destructuring a ref without wrappers or passing it into a plain function keeps the object, so the function still needs .value. Inside reactive() objects and the component's options data, refs are unwrapped when accessed as properties, which is why the pattern works differently in different containers, and forgetting a .value in the script is the most common script setup mistake.",
+      "trapWarning": "The junior answer is that .value is only needed in script setup because the template does something magic at runtime, which misses that it is the compiler's binding metadata. The second trap is expecting a ref passed as a prop to unwrap inside the child's script. The third is assuming reactive() makes nested refs unwrap everywhere, when unwrapping happens on direct properties and not in nested structures."
+    },
+    {
+      "question": "Where does this go, and why must lifecycle hooks and composables be called synchronously inside setup?",
+      "contextIntro": "A question about the instance context and the most common runtime error with Composition API code.",
+      "detailedAnswer": "In script setup and setup there is no this: state is the refs you declared, and the template has an implicit instance for props, emits and slots accessed through the compiler macros. Lifecycle hooks such as onMounted and composables that use them register on the current component instance, which Vue sets while setup runs and clears when it returns; if you call one after an await, or from a callback that runs later, there is no current instance and Vue warns that the hook was called without an active component instance. The pattern is to call all hooks and composables synchronously at the top of setup, or to keep the async work inside a function that is called later and does not register hooks. The same rule applies to watch, computed and inject, which is why a composable can only use them when called in setup — and why a long composable should finish registering before any await.",
+      "trapWarning": "The junior answer is that onMounted works anywhere in the component file, when it must run during setup. The second trap is calling a composable after an await because its setup seems fine at first, then seeing the warning about no active instance. The third is expecting this to be the component inside a composable or a template callback, when this is undefined there."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which statement about Vue 3's Options and Composition APIs is true?",
+      "options": [
+        "The Options API was removed in Vue 3",
+        "Both are supported in Vue 3 and use the same templates and reactivity; they differ in how code is organised and reused",
+        "Templates must be rewritten to use script setup",
+        "Only the Composition API supports computed values"
+      ],
+      "correctIndex": 1,
+      "explanation": "The two APIs are ways of authoring the same component, sharing templates and the reactivity system. Vue 3 keeps the Options API fully supported while recommending script setup for new code, and computed exists in both, declared as an option or as a function."
+    },
+    {
+      "question": "What does script setup change about this and lifecycle hooks?",
+      "options": [
+        "There is no this; refs are state, and hooks like onMounted register on the current instance when called synchronously in setup",
+        "this becomes a typed proxy over refs",
+        "onMounted can be called from any callback as long as the component is mounted",
+        "Lifecycle hooks are no longer needed in script setup"
+      ],
+      "correctIndex": 0,
+      "explanation": "script setup is a setup function: state is explicit refs, there is no this, and hooks register against the instance Vue sets while setup runs. Calling onMounted after an await or in a later callback fails because no instance is active then, and hooks remain the way to run code on mount and unmount."
+    },
+    {
+      "question": "Why is a composable generally better than a mixin for sharing counter logic between components?",
+      "options": [
+        "Composables run faster because they avoid the reactivity system",
+        "Composables are explicitly imported functions with visible inputs and outputs, so there are no silent name collisions and the types flow through",
+        "Mixins are removed from Vue 3 and only work in Vue 2",
+        "Composables can be called from templates, while mixins cannot"
+      ],
+      "correctIndex": 1,
+      "explanation": "A composable is a function: its arguments and returned refs are visible at the call site, types are inferred, and a conflicting name is just a different local variable. Mixins merge option objects invisibly, collide silently, and hide their dependencies; they still work in Vue 3, they are just discouraged for new code."
+    }
+  ]
+}

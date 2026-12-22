@@ -30,5 +30,32 @@
     "term": "Composition API",
     "eli5": "The Vue style where state and logic are ordinary variables and functions inside setup, with no this at all. Because a piece of logic is just a function, it can be lifted out and reused anywhere, which is exactly what this style was designed to fix.",
     "relatedTopic": "/frontend/vue/provide-inject-reactivity"
+  },
+  "vue-ref": {
+    "term": "ref() (Vue)",
+    "eli5": "Vue's basic reactive value: an object with a value property whose reads and writes are tracked, so anything using it updates. In a template the ref is unwrapped for you; in script you write .value.",
+    "equivalents": {
+      "vanilla": "a variable plus manual DOM updates",
+      "react": "useState",
+      "angular": "signal",
+      "svelte": "$state"
+    },
+    "relatedTopic": "/frontend/vue/vue-3-composition-api-vs-options-api"
+  },
+  "script-setup": {
+    "term": "<script setup>",
+    "eli5": "The recommended Vue 3 component-script form: top-level declarations become the template's bindings automatically, the compiler generates the setup function and unwraps refs in the template, and macros like defineProps and defineModel declare inputs.",
+    "relatedTopic": "/frontend/vue/vue-3-composition-api-vs-options-api"
+  },
+  "composable": {
+    "term": "Composable",
+    "eli5": "A Vue function that creates and returns reactive state and functions, such as useCounter() returning count, double and increment. It is the Composition API's way to reuse logic: an ordinary function with visible inputs and outputs, testable without a component.",
+    "equivalents": {
+      "vanilla": "a factory function returning closures",
+      "react": "a custom hook",
+      "angular": "a function calling inject() and signals",
+      "svelte": "a function returning $state getters or a class"
+    },
+    "relatedTopic": "/frontend/vue/vue-3-composition-api-vs-options-api"
   }
 }
