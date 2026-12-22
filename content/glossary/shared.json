@@ -797,5 +797,52 @@
     "term": "WeakRef",
     "eli5": "A holder that lets you look at an object without keeping it alive, so the engine may collect it between reads. FinalizationRegistry is its partner: it runs a callback after an object has been collected.",
     "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
+  },
+  "commonjs": {
+    "term": "CommonJS",
+    "eli5": "The older module system used by Node: a file calls require(path) and gets back whatever that file assigned to module.exports. Loading happens at the moment require runs, so requires can be conditional and can sit inside loops.",
+    "equivalents": {
+      "vanilla": "require / module.exports in Node",
+      "angular": "bundlers may emit CommonJS for dependencies, not for your source",
+      "react": "same — your source is ESM, tooling may interop with CJS packages"
+    },
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "tree-shaking": {
+    "term": "Tree-shaking",
+    "eli5": "A build step that removes exports nobody imports, so unused code never reaches the bundle. It can only work when the bundler can tell which names are actually used, which is why static imports and pure modules matter.",
+    "equivalents": {
+      "vanilla": "unused exports removed by the bundler",
+      "react": "named imports from component libraries  are dropped when unused",
+      "angular": "standalone imports + build optimiser",
+      "vue": "named exports from composables",
+      "svelte": "compiled output drops unused components and branches"
+    },
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "live-binding": {
+    "term": "Live Binding",
+    "eli5": "An imported name is a link to the exporter's variable rather than a copy of its value. When the exporting module changes that variable, importers see the new value — which is how cyclic modules keep working.",
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "module-namespace": {
+    "term": "Module Namespace",
+    "eli5": "The object a dynamic import or a namespace import gives you — one frozen object with every export on it. It is what await import('./x.js') resolves to.",
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "static-import": {
+    "term": "Static Import",
+    "eli5": "An import statement written at the top of a file. It is read before any code runs, which is what lets the bundler see the whole graph and drop unused code.",
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "dynamic-import": {
+    "term": "Dynamic Import",
+    "eli5": "Calling import(path) as a function at runtime, which returns a promise for the module's namespace. It is used for code splitting: the chunk is fetched only when that line runs.",
+    "relatedTopic": "/frontend/javascript/module-graph-dynamic-import"
+  },
+  "require-cache": {
+    "term": "require.cache",
+    "eli5": "Node's table of modules already loaded by CommonJS, keyed by resolved file path. A second require of the same path returns the same exports object without running the file again.",
+    "relatedTopic": "/backend/nodejs/esm-vs-cjs-module-resolution"
   }
 }
