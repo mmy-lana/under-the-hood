@@ -493,5 +493,56 @@
       "svelte": "async iteration in templates covers most uses"
     },
     "relatedTopic": "/frontend/javascript/async-await-state-machine"
+  },
+  "debounce": {
+    "term": "Debounce",
+    "eli5": "Wait until the burst of calls stops, then run once. Every new call resets the timer, so it only fires after there has been quiet for the whole wait.",
+    "equivalents": {
+      "vanilla": "a closure holding a timer that clearTimeout resets",
+      "react": "a handler wrapped in a debounced function inside an effect or ref",
+      "angular": "RxJS debounceTime / auditTime on an observable",
+      "vue": "VueUse useDebounceFn on a watcher or handler",
+      "svelte": "a debounced helper called from an event handler"
+    },
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "throttle": {
+    "term": "Throttle",
+    "eli5": "Allow at most one run per interval, no matter how many calls arrive. Instead of waiting for calm, it keeps a steady pace and ignores the extra calls in between.",
+    "equivalents": {
+      "vanilla": "a closure holding a last-run timestamp or a pending timer",
+      "react": "throttled handlers, or useDeferredValue for rendering",
+      "angular": "RxJS throttleTime / sampleTime",
+      "vue": "VueUse useThrottleFn",
+      "svelte": "a throttled helper around the handler"
+    },
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "leading-edge": {
+    "term": "Leading Call (leading edge)",
+    "eli5": "Running the function immediately on the first call of a burst, and then waiting out the interval before allowing the next. It makes a control feel instant while still capping the work.",
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "trailing-edge": {
+    "term": "Trailing Call (trailing edge)",
+    "eli5": "Waiting for the burst to quiet down before running, so the last value that was actually passed is the one that gets handled. This is the usual default for search boxes and autosave.",
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "request-animation-frame": {
+    "term": "requestAnimationFrame",
+    "eli5": "Ask the browser to run a callback just before the next frame is painted. Unlike a timer, it is tied to the screen's refresh rate and pauses automatically in a hidden tab.",
+    "equivalents": {
+      "vanilla": "requestAnimationFrame(callback)",
+      "react": "rAF loops inside effects with cleanup",
+      "angular": "rAF inside animation callbacks",
+      "vue": "rAF inside a watcher or composable",
+      "svelte": "rAF in an effect, cancelled on cleanup"
+    },
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "timer-clamping": {
+    "term": "Timer Clamping",
+    "eli5": "Browsers do not run timers at exactly the delay you asked for. Nested timers are forced to at least 4ms after a few levels, and hidden tabs can stretch timers to about one per second, which is why timers are unreliable for animation.",
+    "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
   }
 }

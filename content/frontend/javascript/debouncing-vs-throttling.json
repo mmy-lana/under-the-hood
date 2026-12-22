@@ -1,0 +1,116 @@
+{
+  "id": "debouncing-vs-throttling",
+  "title": "Debouncing vs throttling",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ timers; RequestAnimationFrame; AbortController",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "debounce",
+    "throttle",
+    "timers",
+    "events",
+    "performance",
+    "rate-limiting",
+    "request-animation-frame"
+  ],
+  "prerequisites": [
+    "Timers on the event loop: setTimeout, setInterval and why their delays are minimums",
+    "Closures: a debounced handler must remember its pending timer between calls"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture the button on an office lift. Debounce is a patient attendant: while people keep pressing, the doors stay open and the lift waits, and only when nobody has pressed for a while does it finally leave. Throttle is a strict timetable: the lift leaves once every minute no matter how many people arrived in between, so the hundredth press inside the same minute changes nothing. One waits for calm, the other keeps to a schedule.",
+    "junior": "High-frequency events — typing in a search box, scrolling, resizing, moving the mouse — can fire dozens of times a second, and doing expensive work on every single one is the problem these two solve. A [[debounce|debounced]] function waits until the burst is over and then runs once: every call resets the timer, so an input handler wrapped with a 300 millisecond debounce runs once, 300ms after the last keystroke. A [[throttle|throttled]] function instead runs at most once per interval while calls keep coming: a scroll handler throttled to 100ms might fire ten times in a second regardless of how many scroll events arrived. So the choice is about what the work needs: debounce when only the final state matters (search-as-you-type, form validation, autosave after editing stops, resize finished), throttle when you need steady updates while the user keeps going (scroll progress bar, drag position, mouse tracking). Both are built from a closure holding a timer id or a last-run timestamp, and both usually need a cancel path so a pending run does not happen after the component unmounts or after the input is cleared. For anything that changes what is on screen, [[request-animation-frame|requestAnimationFrame]] is often better than a timer throttle because it is tied to the frame the browser is about to paint. Libraries such as lodash provide both with options, including [[leading-edge|leading]] and [[trailing-edge|trailing]] execution and a maximum wait, and are worth using instead of hand-rolling once those options matter.",
+    "senior": "The architectural question is whether the system needs the last value or a steady sample of the stream, and the two answers have different failure modes. Debounce minimises work and always delivers a fresh value, at the cost of latency: nothing happens until the user pauses, so it must never be applied to an action where the absence of a response looks like a freeze — a submit button or a destructive action is the opposite of a debounce target. Throttle caps work per unit of time, which makes resource use predictable, but it drops events, so an app that needs the final scroll position or the final drag coordinate has to also read the value on stop. Several practical consequences follow. Debounced network calls still race: the response for an earlier query can arrive after the response for a later one, so debouncing has to be paired with cancellation or sequencing, which is what aborting the previous request or switching to an observable pipeline gives you. A debounce without a maximum wait can starve forever while the user keeps typing, which is why production debounce usually carries a max-wait option. Cleanup is not optional — a timer that outlives its component holds the closure and everything it captured, so cancel on unmount, in an effect cleanup or a destroy hook. Timers are also not a precise clock: the browser clamps and batches them, and background tabs can stretch a 100ms timer to a second, so throttling with artificial precision only to do expensive work per frame is the wrong tool — requestAnimationFrame does that job and pauses while the tab is hidden. Finally, client-side debouncing is a channel optimisation, not a policy: it saves requests and renders, but rate limits on the server remain mandatory because nothing stops a client from sending faster.",
+    "underTheHood": "Both tricks reduce to a closure over mutable state and a timer. Debounce keeps a timer id, and each call clears the previous timer and schedules a new one, so a burst of N calls creates N timers and cancels N-1 of them — cheap individually, not free in a stream with thousands of events per second, and each callback captures its arguments until the timer fires. Throttle keeps a timestamp, usually from a monotonic clock such as performance.now rather than wall-clock time, and compares elapsed time against the interval, optionally scheduling a single trailing timer for the last call. The browser's timer implementation stores these as tasks with a minimum delay: nested timers are [[timer-clamping|clamped to 4ms after five levels]], background tabs batch timers and can slow them to about once per second, and the eventual firing depends on other tasks in the queue, so a timer is a request rather than a promise of punctuality. requestAnimationFrame is a different queue: callbacks run just before the browser paints, are throttled to the display's refresh rate and are suspended while the tab is hidden, which is why it batches visual updates better than a timer. clearTimeout removes the pending task from the timer list, which is the cleanup path that prevents a post-unmount callback from firing; AbortController is unrelated to timers but is the usual partner that cancels the in-flight request a debounce started, so a superseded search stops doing network work as well as being ignored."
+  },
+  "rosettaStone": {
+    "react": "The usual shape is a handler wrapped by a debounce created inside an effect or a ref, so the timer is stable across renders, and cleanup clears it. React also has its own throttling primitives for rendering rather than events: useDeferredValue and useTransition keep the input responsive while heavy re-rendering catches up, which solves an overlapping problem to throttle but at the render level.",
+    "angular": "RxJS makes the operators the idiomatic answer: debounceTime, throttleTime, auditTime, sampleTime and distinctUntilChanged in a pipeline, with switchMap cancelling the prior request. Reactive form valueChanges is the classic debounced search source, and signals or effect blocks are not debounced automatically.",
+    "vue": "VueUse exposes useDebounceFn and useThrottleFn for the plain-function case, and a watcher can debounce its own callback. v-model.lazy is a built-in hint about the same idea: it updates on change rather than on every keystroke.",
+    "svelte": "Bindings and handlers are plain DOM events, so a debounced helper and a timer cleaned up in an effect or onDestroy covers it. Bindings update on every input by default, and the compiler does not rate-limit anything for you, so the cost of reacting is entirely yours to manage."
+  },
+  "codeComparison": {
+    "title": "A request per keystroke vs a debounced search with cancellation",
+    "summary": "Firing work on every event turns typing into a request storm and leaves responses racing each other. Debouncing sends what the user finally means, and cancelling the superseded request removes both the wasted network work and the out-of-order results.",
+    "legacyOrBad": {
+      "label": "A request on every keystroke",
+      "snippet": "input.addEventListener('input', (e) => {\n  fetch('/api/search?q=' + e.target.value) // ❌ one request per character\n    .then((r) => r.json()).then(render);    // ❌ responses can arrive out of order\n});",
+      "fullFile": {
+        "filename": "search-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: every keystroke starts a request and renders whatever comes back.\nconst input = document.querySelector('#search');\nconst results = document.querySelector('#results');\n\ninput.addEventListener('input', (event) => {\n  const q = event.target.value;\n\n  // ❌ 1. Typing \"react\" fires six requests, five of which are wasted.\n  //    The server feels it, the phone battery feels it, the network tab is a mess.\n  fetch('/api/search?q=' + q)\n    .then((res) => res.json())\n    .then((data) => {\n      // ❌ 2. Races: the response for \"react\" can arrive before the one for\n      //    \"rea\", so the older, shorter query overwrites the newer results.\n      results.innerHTML = renderItems(data);\n    })\n    // ❌ 3. Failures vanish, and an error for a superseded query still logs.\n    .catch((err) => console.warn(err));\n});\n\nfunction renderItems(items) {\n  return items.map((i) => '<li>' + i.name + '</li>').join('');\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Debounced search with abort and a throttled progress bar",
+      "snippet": "input.addEventListener('input', debounce((e) => load(e.target.value), 300));\nfunction load(q) { controller?.abort(); controller = new AbortController(); /* … */ } // ✅ one request, cancelled",
+      "fullFile": {
+        "filename": "search-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: wait for the burst to end, and cancel the request a newer query\n// replaces — debouncing saves requests, aborting removes the race.\nfunction debounce(fn, wait) {\n  let timer;\n  function debounced(...args) {\n    clearTimeout(timer); // ✅ every call resets the wait: only the last one runs\n    timer = setTimeout(() => {\n      timer = undefined;\n      fn.apply(this, args);\n    }, wait);\n  }\n  debounced.cancel = () => clearTimeout(timer); // ✅ cleanup path for unmount\n  return debounced;\n}\n\nconst input = document.querySelector('#search');\nconst results = document.querySelector('#results');\nlet controller;\n\nconst search = debounce(async (q) => {\n  if (!q.trim()) return;\n  controller?.abort();               // ✅ kill the superseded request\n  controller = new AbortController();\n  const res = await fetch('/api/search?q=' + encodeURIComponent(q), {\n    signal: controller.signal\n  });\n  results.innerHTML = renderItems(await res.json());\n}, 300);\n\ninput.addEventListener('input', (e) => {\n  search(e.target.value);\n  // ✅ On unmount: search.cancel() (and controller?.abort()) so the timer and\n  //    the in-flight request do not outlive the component.\n});\n\n// ✅ Throttling is for a steady stream: at most one update per 100ms, which\n// is what a progress bar or an infinite-scroll check wants.\nfunction throttle(fn, interval) {\n  let last = 0;\n  let timer;\n  return function throttled(...args) {\n    const now = performance.now(); // ✅ monotonic clock, not wall time\n    const remaining = interval - (now - last);\n    if (remaining <= 0) {\n      last = now;\n      fn.apply(this, args);\n    } else if (!timer) {\n      timer = setTimeout(() => {\n        timer = undefined;\n        last = performance.now();\n        fn.apply(this, args);\n      }, remaining);\n    }\n  };\n}\n\nwindow.addEventListener('scroll', throttle(() => renderProgress(), 100));\n// ✅ For visual work tied to the paint cycle, requestAnimationFrame is better\n// than a timer throttle: it runs once per frame and pauses in a hidden tab.\n\nfunction renderItems(items) {\n  return items.map((i) => '<li>' + i.name + '</li>').join('');\n}\nfunction renderProgress() {}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between debounce and throttle in one sentence each, and when do you pick which?",
+      "contextIntro": "The base question, and the answer that gets candidates through it is the requirement statement rather than the definition.",
+      "detailedAnswer": "Debounce waits for quiet: every call resets a timer, so the function runs once after no calls have arrived for the given wait, and it is right when only the final value matters — search-as-you-type, validation, autosave. Throttle enforces a maximum rate: the function runs at most once per interval while calls keep arriving, and it is right when you need steady updates during an ongoing action — a scroll progress indicator, drag position, infinite-scroll checks. The pick follows from a question about the product: should the user see the result of the burst, or should the UI move smoothly through it.",
+      "trapWarning": "The junior answer is that they are both rate limiters and the choice is a preference. The second trap is using debounce on an action where the absence of a response reads as a freeze, such as a submit. The third is using throttle for search input, which sends requests for half-typed words."
+    },
+    {
+      "question": "Write debounce. What do the naive versions get wrong?",
+      "contextIntro": "Interviewers ask for the implementation because the edge cases — arguments, receiver, cancel, maximum wait — are exactly where hand-rolled versions fail in production.",
+      "detailedAnswer": "The core is a closure holding a timer: clear the previous one and schedule a new one that calls the wrapped function with the arguments from the last call. The naive version drops arguments and the receiver, so the callback loses both unless the wrapper forwards them. It usually has no cancel method, so a pending run fires after its owner is gone, which leaks the closure and touches a dead DOM node. It often has no max-wait option, so a user typing continuously never gets any result. A good version also exposes an option for a leading call, normally installs itself as a wrapper once rather than at each call, and remembers that clearTimeout is cheap but not free, so calling a debounce on thousands of events per second still does work.",
+      "trapWarning": "The junior answer writes setTimeout(callback, wait) without clearing the previous one, which is not debounce at all. The second trap is forwarding arguments but not this, which breaks any method used as the callback. The third is forgetting cancellation on unmount, which the reviewer is listening for."
+    },
+    {
+      "question": "Your debounced search shows the wrong results sometimes. What is the cause and how do you fix it?",
+      "contextIntro": "This checks whether the candidate connects debouncing to concurrency, which is the difference between an optimisation and a bug source.",
+      "detailedAnswer": "Debounce reduces how many requests start, but it does not order the ones that are in flight. Two requests can overlap, and the network does not promise that the first finishes first, so a slow earlier query can render after a fast later one and overwrite it. The fixes are to cancel the superseded request with an AbortController aborted at the start of the next call, to sequence responses and ignore any whose request id is not the latest, or to model the stream as a switch-map style pipeline, which cancels the inner call whenever a new outer value arrives. The response check must happen before rendering, not before sending, because the slow response still arrives and is discarded.",
+      "trapWarning": "The junior answer is to debounce harder or add a longer wait, which lowers the probability and hides the bug. The second trap is checking only newest-query at send time, which never looks at the response. The third is aborting on the wrong edge, for example aborting after the fetch has already resolved or before it is called."
+    },
+    {
+      "question": "You throttled the scroll handler to 100ms to make it smooth. Is that the right tool? What does requestAnimationFrame change?",
+      "contextIntro": "This separates knowledge of timers from knowledge of the rendering pipeline, and the answer predicts whether the candidate can reason about frame pacing and background tabs.",
+      "detailedAnswer": "A timer throttle is the wrong precision tool for animation: timers are clamped, nested timers are capped, and in a background tab they can be batched to roughly one call per second, so the work lands at arbitrary points relative to the browser's paint cycle and can jitter. requestAnimationFrame asks to run once just before the next frame is painted, is naturally capped at the display's refresh rate, and is suspended while the tab is hidden, which is both smoother and better for battery. Throttle is still the right idea for capping total work per unit of time, such as an analytics ping or a network request in a scroll stream, where a slower cadence than the frame rate is exactly what you want.",
+      "trapWarning": "The junior answer is that 100ms is roughly a frame so it must be smooth, reading the number as if timers were precise. The second trap is using requestAnimationFrame for heavy work on every frame, which then misses the frame budget. The third is forgetting that a hidden tab stops rAF but keeps timers, so cleanup logic cannot assume the visibility callbacks cover timers."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "input fires five times: at t=0, 100, 200, 300 and 400ms. A 300ms debounced handler runs when?",
+      "options": [
+        "Once, at t=700 — after the last call plus the wait",
+        "Once, at t=300 — 300ms after the first call",
+        "Five times, once per input event",
+        "Twice, at t=300 and t=700"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each call resets the timer, so every interval shorter than the wait postpones the pending run. The last call at t=400 starts a fresh 300ms countdown, so the function runs once at t=700 with the last argument. A throttle at 300ms would instead run at t=0 and t=300."
+    },
+    {
+      "question": "A scroll handler is throttled to 100ms and the user keeps scrolling for one full second. Roughly how many times does it run?",
+      "options": [
+        "About ten — at most one call per interval no matter how many events arrive",
+        "Once, at the end of the scroll, with the final position",
+        "Once per scroll event, around sixty times",
+        "Zero, because throttling only fires after the scroll stops"
+      ],
+      "correctIndex": 0,
+      "explanation": "Throttle caps the rate rather than waiting for quiet, so a steady stream of events produces a steady number of calls: one per 100ms, about ten in a second. Reading the final position after the scroll stops is the part throttle alone does not give you, which is why the implementation usually adds a trailing call."
+    },
+    {
+      "question": "Which pairing matches each tool to the job it is actually for?",
+      "options": [
+        "Debounce for search-as-you-type; throttle for a scroll progress bar",
+        "Debounce for a scroll progress bar; throttle for search-as-you-type",
+        "Debounce for animated movement; throttle for a form submit",
+        "Both are interchangeable, only the interval differs"
+      ],
+      "correctIndex": 0,
+      "explanation": "Search-as-you-type wants the value the user stopped at, which is debounce. A progress bar wants steady updates while scrolling, which is throttle. Animation is better served by requestAnimationFrame than either, and a submit should never wait for the user to stop clicking."
+    }
+  ]
+}
