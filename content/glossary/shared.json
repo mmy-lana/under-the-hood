@@ -396,5 +396,19 @@
       "vanilla": "Object.hasOwn (formerly hasOwnProperty.call)"
     },
     "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "macrotask": {
+    "term": "Macrotask",
+    "eli5": "A job taken from the main waiting list, like a timer firing, a network reply arriving or a click event. One runs to completion before the list is checked again, which is why a slow one freezes the page while faster work waits behind it.",
+    "equivalents": {
+      "vanilla": "setTimeout, setInterval, I/O callback, message event",
+      "react": "a scheduled update or an event handler invocation"
+    },
+    "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
+  },
+  "starvation": {
+    "term": "Starvation",
+    "eli5": "A queue that never gets a turn because another kind of work keeps refilling a higher-priority queue ahead of it. A promise chain that keeps scheduling more promise work starves timers the same way a never-ending urgent tray starves the main counter.",
+    "relatedTopic": "/frontend/javascript/event-loop-microtasks-macrotasks"
   }
 }
