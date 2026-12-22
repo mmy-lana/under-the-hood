@@ -156,5 +156,20 @@
     "term": "createRef",
     "eli5": "A React function that builds a brand-new ref box each time it is called, which is why it belongs in class components as a field and not inside a function component's body. There, a fresh box every render defeats its purpose.",
     "relatedTopic": "/frontend/react/useref-vs-usestate"
+  },
+  "use-callback": {
+    "term": "useCallback",
+    "eli5": "The React hook that keeps the same function reference between renders until its dependencies change. It is the same memo hook as useMemo, returning the function itself, and it only helps where something compares the function by identity — a memoised child, a dependency array, a context value.",
+    "relatedTopic": "/frontend/react/usememo-vs-usecallback"
+  },
+  "react-compiler": {
+    "term": "React Compiler",
+    "eli5": "A build-time optimiser that analyses components and inserts memoisation for values and functions it can prove depend only on stable inputs. It removes the need for most hand-written useMemo and useCallback, and depends on your components being pure — a side effect in render breaks once renders start being skipped.",
+    "equivalents": {
+      "angular": "signals and computed are the framework's automatic memoisation",
+      "vue": "computed tracks dependencies automatically",
+      "svelte": "$derived tracks its dependencies automatically"
+    },
+    "relatedTopic": "/frontend/react/usememo-vs-usecallback"
   }
 }

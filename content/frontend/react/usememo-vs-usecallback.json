@@ -1,0 +1,117 @@
+{
+  "id": "usememo-vs-usecallback",
+  "title": "useMemo vs useCallback (and when neither is needed)",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (React Compiler memoises many components automatically)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "usememo",
+    "usecallback",
+    "memoization",
+    "referential-equality",
+    "react-compiler",
+    "performance"
+  ],
+  "prerequisites": [
+    "Memoization: caching a pure function's result for a given set of arguments",
+    "Referential equality: React compares props and dependencies with Object.is, so a new object or function is a new value",
+    "React.memo and bailout: a component re-renders unless its props compare equal"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine two kinds of notes left on a bakery counter. One is a finished cake: useMemo bakes it once and keeps it on the shelf, and until the ingredients order changes it just hands the same cake over again. The other is a phone number: useCallback keeps the same number card every time, so the person who already memorised it does not have to be told a new one. Now picture the bakery where nothing changes most mornings and nobody asks for the cake twice — writing a fresh cake label and a new phone card every morning is busywork. Most of the time, making a cheap note when asked is fine; the shelf and the fixed card earn their keep only when the cake is expensive or when someone is comparing phone numbers by their number card.",
+    "junior": "[[use-memo|useMemo]](() => compute(a), [a]) runs compute during render and returns the cached result until one of the dependencies changes; [[use-callback|useCallback]](fn, [a]) returns the same function reference until a dependency changes, which is the same thing as useMemo(() => fn, [a]). Both compare their dependency array element by element with Object.is after each render, and both are called unconditionally, at the top of the component, because they are hooks. Use them when one of three situations holds: the computation is genuinely expensive, such as filtering or sorting a large list or parsing a big payload; the value or function is passed to a child wrapped in React.memo or another memoised thing that compares props by reference; or the value is in a dependency array of an effect, another callback or a context value, where a new identity on every render would re-run or re-subscribe things. Skip them when the computation is trivial, when the child is not memoised, when nothing depends on the identity, and whenever the only reason is a general feeling that re-renders are expensive. Putting dependencies in correctly matters more than memoising: an incomplete dependency list produces a stale value that looks correct until it is not, and an inline object passed as a prop defeats memoisation in the child anyway.",
+    "senior": "The two hooks exist to control identity and cost, and both are decisions about what a render returns, not about how fast a callback itself runs. A memoised callback is neither faster to call nor automatically safer; it buys a stable reference so a child whose props compare by identity can bail out, or a subscription can stay open. That trade only pays when there is a consumer of the identity: a memoised child, a dependency array, a context value. Passing a fresh function to a non-memoised child costs nearly nothing, which is why sprinkling useCallback around a codebase mostly adds dependency arrays to maintain and stale closures to debug. UseMemo is justified by measured cost: sorting ten thousand rows per keystroke, parsing a large payload, generating a heavy config object. Wrapping every derived value also makes components harder to read and, worse, can quietly create bugs when a dependency is left out — a memo recomputing only occasionally with old values, or a callback whose subscribers never see new state. React's documentation is explicit that both are performance hints rather than semantic guarantees, so using them for correctness is wrong: state that must survive must be a ref, and computation that must happen must not hide behind a memo. The [[react-compiler|React Compiler]] changes the default: it analyses components and inserts memoisation where it can prove it is safe, which makes hand-written useMemo far less necessary for new code and makes purity of components and updaters the real requirement, since the compiler will only skip work it can prove pure. When optimising, the order should be: check whether the work is really happening, whether a memoised child or identity actually benefits, whether the expensive part can move to a worker or be computed on the server, and only then reach for the hooks.",
+    "underTheHood": "Both are memo hooks: on mount the hook record stores a pair of a value and the dependency array, on update React compares each dependency with the previous one using Object.is — length differences count as changed — and returns the cached value when they all match. If any differs, the function runs again during that render and the stored pair is replaced. useCallback is exactly useMemo returning the function itself, so its stable identity is the function object created in the render where the dependencies last changed. That identity is what React.memo and dependency arrays compare, which is why memoising can only help something that compares by reference; a memoised value passed into a normal child simply replaces one render's value with another. In development Strict Mode calls the component twice to expose impure code, so a function passed to useMemo should be pure and free of side effects; and in concurrent rendering a render can be started and thrown away, so the memo's purpose is to reuse a value across renders, not to pin a side effect. The compiler takes a different route with the same effect: it analyses a component or hook, and when it can prove a value depends only on stable inputs, it inserts its own memo caches around computations and callbacks — which also means that code relying on a side effect inside render or a mutated dependency breaks when the compiler starts skipping that render."
+  },
+  "rosettaStone": {
+    "react": "useMemo caches a value, useCallback caches a function reference, and both compare their dependency arrays with Object.is. They pay off for genuinely expensive work, for props to React.memo children, and for identities used in dependency arrays or context values; the React Compiler now inserts this memoisation automatically in many components.",
+    "angular": "A computed signal is memoised automatically: it tracks the signals read inside it and recomputes only when one changes, with no dependency array to maintain. Pure pipes do the same at the template level, re-running only when their input reference changes, while an impure pipe re-runs on every change detection pass, which is the escape hatch to avoid.",
+    "vue": "A computed property is a memoised derivation: Vue tracks which reactive values it read and recomputes only when one of them changes, so there is no list of dependencies and no manual callback identity to manage. Functions passed to child components are typically plain functions, and v-memo is the explicit template-level escape hatch.",
+    "svelte": "A $derived expression is recomputed automatically when a value it reads changes and reused in between, with no dependency list. Callback identity is rarely a concern because the compiler tracks the values each piece of markup reads rather than comparing props by reference."
+  },
+  "codeComparison": {
+    "title": "Memoising everything vs memoising what has an identity consumer",
+    "summary": "The first version wraps a trivial string, a cheap sum and every handler in memo hooks, passes them to a non-memoised child, and leaves an inline object prop that defeats the whole idea. The second memoises only the expensive sort and the handler and context value that are actually compared by identity, and lets the compiler and cheap renders do the rest.",
+    "legacyOrBad": {
+      "label": "useMemo and useCallback sprinkled everywhere",
+      "snippet": "const label = useMemo(() => 'Hello ' + name, [name]);        // ❌ cheap\nconst onSave = useCallback(() => post(data), [data]);          // ❌ child is not memoised\n<Child config={{ mode }} onSave={onSave} />                    // ❌ inline object defeats memo",
+      "fullFile": {
+        "filename": "settings-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: every derived value and handler is memoised by reflex, while the\n// things that would actually benefit are not, and the deps are not right.\nfunction SettingsPanel({ user, mode }: { user: User; mode: string }) {\n  // ❌ Trivial string work in a useMemo: the comparison costs more than it saves.\n  const greeting = useMemo(() => 'Hello ' + user.name, [user.name]);\n\n  // ❌ The child is a plain component, so a new function would not have caused\n  //    any extra render at all — this useCallback only adds a dependency list.\n  const onSave = useCallback(() => post('/api/users', user), [user]);\n\n  // ❌ Wrong dependency: the list is missing `mode`, so the memo hands back\n  //    a callback closing over the first mode forever.\n  const onModeChange = useCallback((next: string) => setMode(next), []);\n\n  // ❌ The expensive part is never memoised: sorting on every keystroke.\n  const rows = [...user.orders].sort((a, b) => b.total - a.total);\n\n  // ❌ An inline object prop is new every render, so even a memoised child\n  //    would re-render anyway.\n  return (\n    <div>\n      <Headline label={greeting} />\n      <Child config={{ mode }} onSave={onSave} />\n      <Rows rows={rows} onModeChange={onModeChange} />\n    </div>\n  );\n}\n\ndeclare function post(url: string, user: User): void;\ndeclare function setMode(next: string): void;\ndeclare function Child(props: { config: { mode: string }; onSave: () => void }): null;\ndeclare function Headline(props: { label: string }): null;\ndeclare function Rows(props: { rows: Order[]; onModeChange: (next: string) => void }): null;"
+      }
+    },
+    "modernOrGood": {
+      "label": "Memoise the costly value and the identities that are compared",
+      "snippet": "const sorted = useMemo(() => [...orders].sort(byTotal), [orders]); // ✅ expensive\nconst onSave = useCallback(() => post(user), [user]);              // ✅ goes to a memoised child\n<MemoChild config={config} onSave={onSave} />",
+      "fullFile": {
+        "filename": "settings-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: only two things are memoised, each because something compares or\n// pays for it: a genuinely expensive sort and identities passed to a\n// memoised child and a context value.\nfunction SettingsPanel({ user, mode, orders }: Props) {\n  // ✅ Cheap derivation: plain code, recomputed during render for free.\n  const greeting = 'Hello ' + user.name;\n\n  // ✅ Expensive: sorting happens only when orders changes, not per keystroke.\n  const sortedOrders = useMemo(\n    () => [...orders].sort((a, b) => b.total - a.total),\n    [orders]\n  );\n\n  // ✅ Identity matters: this handler is a prop of a React.memo child, and\n  //    its dependency array is complete.\n  const onSave = useCallback(() => post('/api/users', user), [user]);\n\n  // ✅ The object passed to the memoised child is memoised too, otherwise\n  //    a new literal would defeat the comparison every render.\n  const config = useMemo(() => ({ mode }), [mode]);\n\n  // ✅ A context value is compared by identity by every consumer:\n  const themeValue = useMemo(() => ({ mode, compact: mode === 'compact' }), [mode]);\n\n  return (\n    <ThemeContext.Provider value={themeValue}>\n      <Headline label={greeting} />\n      <MemoChild config={config} onSave={onSave} />\n      <PlainChild onSave={onSave} />\n      <Rows rows={sortedOrders} />\n    </ThemeContext.Provider>\n  );\n}\n\nconst MemoChild = memo(Child);\n\n// ✅ Note: with the React Compiler, the sort, config object and handlers\n// would be memoised automatically where it can prove them pure — handwritten\n// hooks are for the cases the compiler cannot see or does not cover.\nimport { memo, useCallback, useMemo } from 'react';\nimport { ThemeContext } from './theme';\n\nfunction post(path: string, user: User): void {}\nfunction Child(props: { config: { mode: string }; onSave: () => void }) { return null; }\nfunction Headline(props: { label: string }) { return null; }\nfunction PlainChild(props: { onSave: () => void }) { return null; }\nfunction Rows(props: { rows: Order[] }) { return null; }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between useMemo and useCallback?",
+      "contextIntro": "The basic pair to describe, and the strong answer mentions they share one mechanism rather than being two unrelated tools.",
+      "detailedAnswer": "useMemo caches a computed value between renders and recomputes only when a dependency changes, while useCallback caches the function itself so its identity stays the same until a dependency changes. They are the same hook underneath: useCallback(fn, deps) is useMemo(() => fn, deps). The practical difference is what is being conserved: useMemo for the result of an expensive calculation or for a stable object, useCallback for the identity of a function that something compares by reference — a memoised child's props, an effect dependency or a context value. Neither makes the code inside faster to execute, and neither is guaranteed to keep its cache.",
+      "trapWarning": "The junior answer is that useCallback is for callbacks that are called more often or that run faster, ignoring identity entirely. The second trap is thinking useMemo memoises a function — that is useCallback. The third is believing the cache is permanent, when React documents both as performance hints that it may discard."
+    },
+    {
+      "question": "When are useMemo and useCallback not needed at all?",
+      "contextIntro": "A judgement question, and the strong answer names the consumer that would benefit from the identity rather than reciting that memoisation saves renders.",
+      "detailedAnswer": "They are unnecessary when the derived value is cheap to compute, when the value or callback is not compared by identity anywhere — a plain child re-renders regardless of a stable function prop — when there is no dependency array or memoised child that would care, and when the identity does not cross a boundary such as a context value or an effect dependency. Memoising cheap arithmetic or string concatenation adds a dependency list to maintain for a saving smaller than the comparison. The decision is therefore about the consumer: a React.memo child, a dependency array, a context value or an expensive calculation. With the React Compiler those cases are increasingly handled automatically, so hand-written useMemo is reserved for code the compiler does not optimise or measurements that show a real cost.",
+      "trapWarning": "The junior answer is that memoising everything is good practice, which adds hooks, dependency arrays and stale-closure risk for no benefit. The second trap is wrapping a callback that goes to a non-memoised child and assuming the child will now skip a render. The third is using useMemo to 'fix' a re-render problem that is actually caused by state living too high or by a context identity changing."
+    },
+    {
+      "question": "Can you rely on useMemo for correctness, or on its cache remaining?",
+      "contextIntro": "This separates people who treat the hooks as guarantees from those who know React's documented contract and the reason behind it.",
+      "detailedAnswer": "No. React documents both useMemo and useCallback as performance hints it may discard, for example to free memory, so a cached object that must exist for correctness — an identity, a connection, a ref-like value — belongs in state or a ref instead. Because the create function runs during render, it must also be pure: React may call it twice in development to surface side effects, and an abandoned concurrent render never commits its memo. A wrong dependency list compounds the problem, because the memo then returns a stale value indefinitely while looking correct; exhaustive-deps is the guard, and inline objects or functions in the dependency array make the memo recompute on every render instead of never. Correctness never depends on memoisation, only performance does.",
+      "trapWarning": "The junior answer is that useMemo guarantees the value is only computed once until the dependencies change, which is the intended behaviour but not the contract. The second trap is putting side effects inside a useMemo callback to run once, which is what useEffect or useRef is for. The third is using an object literal in the dependency list and concluding that memoisation never works."
+    },
+    {
+      "question": "Why does a useCallback end up closing over an old value, and how do you fix it?",
+      "contextIntro": "The stale-closure variant of the memo question, and the fix distinguishes a wrong dependency list from a wrong tool.",
+      "detailedAnswer": "A callback returned by useCallback is created on the render when its dependencies last changed, so it closes over the props and state from that render. If a value it reads is missing from the dependency list — or the list is empty — the cached function keeps reading that first value, and everything looks fine until the value changes. The fix is to list every reactive value the callback reads, including functions from props or other code, and to make those stable either by defining them outside the component, wrapping them in their own callback and putting them in the dependencies, or by reading the latest value through a ref when the identity must stay stable for an external subscription. If the callback does not need to be stable, delete the useCallback and define a plain function in the component.",
+      "trapWarning": "The junior answer is to lie to the linter by disabling exhaustive-deps to keep the identity. The second trap is listing the object but not the property it reads, so a mutated part is missed. The third is adding the value to deps but forgetting that a new inline function in the deps still creates a new identity every render."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which is true about useCallback and useMemo?",
+      "options": [
+        "useCallback(fn, deps) is equivalent to useMemo(() => fn, deps)",
+        "useCallback caches the result of calling fn",
+        "useMemo caches the function while useCallback caches its arguments",
+        "useCallback runs fn on every render and stores the first answer forever"
+      ],
+      "correctIndex": 0,
+      "explanation": "Both are the same memo hook: one stores a value, the other stores the function itself, and returning the function unchanged is exactly useMemo returning the function. Neither guarantees the cache is kept, so both are performance hints rather than correctness mechanisms."
+    },
+    {
+      "question": "A child renders a list of results but is a plain function component and receives a stable useCallback handler. What does the stable handler achieve?",
+      "options": [
+        "Nothing for the child's render count — it still re-renders whenever its parent does",
+        "It prevents the child from re-rendering unless state changed",
+        "It makes the handler execute faster",
+        "It forces React to skip the parent render"
+      ],
+      "correctIndex": 0,
+      "explanation": "A stable function identity only matters to things that compare props by reference, such as a React.memo child or a dependency array. A plain child re-renders when its parent renders regardless of prop stability, so the memo here only adds a dependency list to keep correct."
+    },
+    {
+      "question": "const value = useMemo(() => compute(a, b), [a]); — compute reads both a and b. What is the result when b changes but a does not?",
+      "options": [
+        "It recomputes because React compares the arguments",
+        "It returns the cached value for the old b, because b is not in the dependency list",
+        "It throws, because a dependency is missing",
+        "It recomputes only if a changes and then applies the new b"
+      ],
+      "correctIndex": 1,
+      "explanation": "React compares only the listed dependencies, and since a is unchanged the memo returns the previous result with the old b. Nothing warns at runtime — the value simply goes stale — which is why a missing dependency in a memo is one of the more dangerous bugs in React code."
+    }
+  ]
+}
