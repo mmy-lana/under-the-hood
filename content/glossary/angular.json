@@ -31,5 +31,25 @@
       "svelte": "A state change triggering a compiled effect"
     },
     "relatedTopic": "/frontend/angular/zoneless-change-detection"
+  },
+  "on-push": {
+    "term": "OnPush",
+    "eli5": "An Angular change-detection strategy where a component is skipped unless one of its input references changes, an event fires inside it, or a signal it reads is marked dirty. Passing a mutated object that keeps its reference is the classic reason it fails to update.",
+    "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
+  },
+  "dirty-checking": {
+    "term": "Dirty Checking (Change Detection)",
+    "eli5": "Angular's pass over the view tree comparing each template binding with the value it had last time and updating the DOM where they differ. It is cheap per binding but a full pass visits every checked view.",
+    "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
+  },
+  "mark-for-check": {
+    "term": "markForCheck",
+    "eli5": "The Angular call that marks a component and its ancestors dirty for the next change-detection pass, used when something changed in a way Angular was not told about. It is the manual nudge that signals usually replace.",
+    "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
+  },
+  "expression-changed-error": {
+    "term": "ExpressionChangedAfterItHasBeenCheckedError",
+    "eli5": "An Angular development-mode error raised when a binding changes as a side effect of being checked, so a value read earlier in the pass no longer matches at the end. It reflects the assumption that one pass reads a consistent picture.",
+    "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
   }
 }

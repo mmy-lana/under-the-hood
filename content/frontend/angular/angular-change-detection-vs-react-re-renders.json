@@ -1,0 +1,120 @@
+{
+  "id": "angular-change-detection-vs-react-re-renders",
+  "title": "Angular change detection (Zone.js) vs React re-renders",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 18+ (signals, zoneless option); React 19 (concurrent rendering, compiler)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "react",
+    "change-detection",
+    "re-render",
+    "zone-js",
+    "signals",
+    "comparison",
+    "scheduling",
+    "on-push"
+  ],
+  "prerequisites": [
+    "Angular change detection: templates are checked by walking the view tree, Zone.js triggers it after async work",
+    "React rendering: a state update re-invokes the component function, producing a new element tree to diff",
+    "Referential equality: both frameworks compare references to decide what changed"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two ways to keep a house tidy. The first keeps a housekeeper who walks through every room on a schedule, checks each thing against a list she keeps, and tidies only what differs from last time — and the trigger for a walk is any noise in the house, because the doorbell, the phone and the kitchen timer all ring through the same bell system. The second hands a builder a fresh set of drawings for the whole house every time something changes: he compares the new drawings with the old and rebuilds whatever changed, which means he only has to look at a room if someone told him the drawings changed. In the common case the first is cheap per room but visits every room; the second skips untouched rooms only if someone remembered to tell the builder — and both frameworks now have a third way where each room raises its hand when its own contents change.",
+    "junior": "React re-renders by calling component functions again. A state update or a prop change schedules work; React runs the component, gets a new tree of elements and reconciles it against the previous tree to patch the DOM. A parent re-rendering re-renders its children too unless they bail out with memo or the value is unchanged. Angular instead has compiled templates and a change-detection pass: Angular walks the view tree from the top, [[dirty-checking|evaluates each binding against the previous value stored in the view]], and updates the DOM where it differs. With Zone.js, any asynchronous event in the application — a click, a timer, an HTTP response — triggers that pass, because Zone.js patches the browser APIs and notifies Angular when a task finishes. With [[on-push|OnPush]], a component and its subtree are only checked when one of its inputs is a new reference or an event fires inside it; with signals, a component is marked dirty only when a signal it read actually changed. The practical difference: in Angular you usually think in terms of what triggered change detection and whether a component is checked; in React you think about whether a component function ran and whether its props changed identity. Zone.js is being replaced: Angular's zoneless mode removes the patch and relies on signals and explicit scheduling, which makes the two frameworks much closer in philosophy.",
+    "senior": "The two models differ in what is the unit of work and who decides it runs. In React the unit is a component's render function: state lives in hooks on the fiber, an update enqueues work on that fiber, and the scheduler runs the render at a priority, interrupting lower-priority work for input; the cost is running JavaScript function bodies and building an element tree, so memoisation is about skipping components whose inputs did not change in identity. In Angular the unit is a binding in a compiled template: the generated instructions compare each binding with its stored value inside a view during a tree walk, so the per-binding cost is smaller but a full walk visits every binding of every checked view, and the cost grows with template size; that is why OnPush and signals matter so much — they bound the walk. Zone.js is the other big difference: Angular's traditional trigger is the completion of any async task, so everything from a setTimeout to a mousedown schedules a pass, and running code that fires many tasks without an Angular update in scope needs runOutsideAngular to avoid wasted passes; React has no zone, and nothing re-renders unless a setter or an external store notification is called. That inverts a common bug: in Angular, forgetting to trigger change detection leaves the UI stale; in React, unnecessary setState calls cause too many renders. The convergence is real: Angular signals, zoneless mode and lazy computed values move Angular toward push-based, fine-grained notification, while React's compiler and concurrent rendering make React skip work and prioritise renders rather than run everything eagerly.",
+    "underTheHood": "In Angular the compiler emits template instructions such as elementStart and textInterpolate; each binding reads a value and compares it to a stored last value in the component's LView, and differing values produce DOM writes. Change detection is a top-down traversal over those views driven by the application's tick, which Zone.js schedules after any patched async task completes — the zone's stability microtask — unless OnPush skips the view, a signal marks it dirty or [[mark-for-check|markForCheck]] is called. Every component thus keeps its own previous binding values, and a mismatch during development can produce the ExpressionChangedAfterItHasBeenCheckedError. In React, a state update pushes a lane onto the fiber queue and schedules work through the scheduler, which chooses priorities and can interrupt a render; the render phase executes component functions and builds a work-in-progress fiber tree, reconciliation compares old and new, and the commit phase applies DOM mutations. Skipping is by bailout: memo compares props by identity, unchanged children with the same elements bail out, and a component whose state did not change does not rerun. The cost profiles differ accordingly: React pays per component function called and per element object allocated, Angular pays per binding checked and per view walked; both have escape hatches for fine-grained work — React through the compiler and manual memo, Angular through OnPush, signals and zoneless scheduling."
+  },
+  "rosettaStone": {
+    "react": "A state or prop change re-invokes the component and diffing patches the DOM; a parent render reaches every child unless memo or reference stability stops it, and scheduling goes through lanes instead of a zone. Nothing re-renders unless state, context or an external store schedules it.",
+    "angular": "Templates compile to instructions that check bindings against stored values on a traversal of views. Zone.js traditionally triggers that traversal after any async task; OnPush restricts checking to new input references or local events, and signals mark only affected views dirty, which is the basis of zoneless mode.",
+    "vue": "Vue tracks which reactive values each render effect reads and marks that component dirty when one changes, so a change only re-renders the components that actually read it. There is no tree walk triggered by a zone: updates go through the scheduler queue in a microtask, closer to React's push model than Angular's classic one.",
+    "svelte": "The compiler generates per-expression update code, so a changed value writes directly to the DOM nodes that read it with no component function re-invocation and no tree walk. Its update is scheduled in a microtask, which is the finest-grained version of the push model."
+  },
+  "codeComparison": {
+    "title": "A zone-triggered full check vs signals/OnPush in Angular, and an un-memoised re-render vs a bailed-out one in React",
+    "summary": "The Angular side shows the classic cost: an event anywhere triggers a check of every view, while the OnPush and signal version only touches what changed. The React side shows the same idea in its own terms: the child re-renders with every parent update until its props are stable, after which the comparison bails out.",
+    "legacyOrBad": {
+      "label": "Everything checked by the zone, and every child re-rendered",
+      "snippet": "// Angular: default strategy — every event checks every binding\n@Component({ selector: 'app-card', template: `{{ user.name }}` }) // ❌ no OnPush\n// React: inline prop object defeats memo\n<ProfileCard config={{ theme }} /> // ❌ new object on every parent render",
+      "fullFile": {
+        "filename": "both-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ ANGULAR SIDE: default change detection, so any event anywhere in the app\n// (a mousemove, a timer, a hover) triggers a pass over every binding here.\n@Component({\n  selector: 'app-profile-card',\n  // ❌ No changeDetection: ChangeDetectionStrategy.OnPush, so the card is\n  //    checked on every tick, not only when its user input is replaced.\n  template: `\n    <h2>{{ user.name }}</h2>\n    <p>{{ user.name.length }} characters</p>\n    <p>{{ statusLabel() }}</p>\n  `\n})\nexport class ProfileCardComponent {\n  @Input() user!: { name: string };\n  statusLabel(): string {\n    // ❌ A method call in the template runs on every check of this view.\n    return this.user.name.length > 20 ? 'long' : 'short';\n  }\n  tick = setInterval(() => console.log('ping'), 1000); // ❌ zone: 1 pass/sec\n}\n\n// ❌ REACT SIDE: an inline object prop and an inline arrow are new values on\n// every parent render, so the memoised child cannot skip anything.\nconst ProfileCard = memo(function ProfileCard({ config, onSave }: { config: { theme: string }; onSave: () => void }) {\n  return <button onClick={onSave}>{config.theme}</button>;\n});\n\nfunction ProfilePage({ theme }: { theme: string }) {\n  const [typing, setTyping] = useState('');\n  // ❌ A keystroke in this unrelated input re-renders ProfilePage, builds a new\n  //    config object and a new arrow each time, so ProfileCard re-renders too.\n  return (\n    <div>\n      <input value={typing} onChange={(e) => setTyping(e.target.value)} />\n      <ProfileCard config={{ theme }} onSave={() => console.log('save')} />\n    </div>\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "OnPush with signals in Angular, memoised props and split state in React",
+      "summary": "Both versions make the work proportional to what changed: Angular marks only the views whose signals changed, React only re-renders children whose props are stable.",
+      "snippet": "// Angular: OnPush + signals — only this view is checked, and only on change\n@Component({ changeDetection: ChangeDetectionStrategy.OnPush, template: `{{ total() }}` })\ntotal = computed(() => this.items().reduce(...)); // ✅ computed memoises\n\n// React: stable object + callback, and state moved into the small input\nconst config = useMemo(() => ({ theme }), [theme]); // ✅ memo bails out",
+      "fullFile": {
+        "filename": "both-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ ANGULAR SIDE: OnPush, signals and computed. The card's view is checked\n// only when a signal it reads changes, and the derived label is memoised.\n@Component({\n  selector: 'app-profile-card',\n  changeDetection: ChangeDetectionStrategy.OnPush, // ✅ skip unless marked dirty\n  template: `\n    <h2>{{ user().name }}</h2>\n    <p>{{ statusLabel() }}</p>\n  `\n})\nexport class ProfileCardComponent {\n  // ✅ An input signal: a new reference marks the view dirty, the same\n  // reference does not, and computed recalculates only when its sources change.\n  readonly user = input.required<{ name: string }>();\n  readonly statusLabel = computed(() => (this.user().name.length > 20 ? 'long' : 'short'));\n  // ✅ Timers that do not need Angular still run without triggering a pass.\n  private readonly tick = setInterval(() => console.log('ping'), 1000);\n}\n\n// ✅ REACT SIDE: the expensive child gets stable props, and the frequently\n// changing state lives in the small component that actually displays it.\nconst ProfileCard = memo(function ProfileCard({ config, onSave }: { config: { theme: string }; onSave: () => void }) {\n  return <button onClick={onSave}>{config.theme}</button>;\n});\n\nfunction ProfilePage({ theme }: { theme: string }) {\n  // ✅ Stable identity until the theme changes, so memo can bail out.\n  const config = useMemo(() => ({ theme }), [theme]);\n  const onSave = useCallback(() => console.log('save'), []);\n  return (\n    <div>\n      <ProfileInput /> {/* ✅ its own state, so typing re-renders only this */}\n      <ProfileCard config={config} onSave={onSave} />\n    </div>\n  );\n}\n\nfunction ProfileInput() {\n  const [typing, setTyping] = useState('');\n  return <input value={typing} onChange={(e) => setTyping(e.target.value)} />;\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Explain how Angular change detection differs from a React re-render.",
+      "contextIntro": "The core comparison question, and the strong answer is about the unit of work and the trigger rather than saying Angular is dirty checking and React is virtual DOM.",
+      "detailedAnswer": "A React re-render re-invokes the component function, builds a new element tree and reconciles it against the previous tree, patching the DOM. An Angular change-detection pass walks the view tree of compiled templates, checking each binding against its stored previous value and updating the DOM where the value differs. React's trigger is a state update, a context change or a parent render; Angular's traditional trigger is the completion of any asynchronous task, because Zone.js patches timers, events and HTTP and schedules a pass when the zone becomes stable. Angular can skip views with OnPush, where a component is checked only when an input reference changes or an event fires inside it, or when a signal it reads is marked dirty; React skips a component when memo sees identical props. The mental model differs: React thinks in terms of which components were told to run, Angular thinks in terms of which views are dirty in the next walk.",
+      "trapWarning": "The junior answer is that Angular checks every value on every tick while React just updates what changed, which misses that React re-renders whole components and diffs their output. The second trap is ignoring the trigger difference: Zone.js reacts to async tasks where React reacts to scheduled state updates. The third is claiming Angular is always slower, when per-binding work can be cheaper than calling a component and building an element tree."
+    },
+    {
+      "question": "What does Zone.js have to do with change detection, and what changes in zoneless Angular?",
+      "contextIntro": "This checks whether the candidate knows why Angular used to re-render after a timer, and what the modern mode relies on instead.",
+      "detailedAnswer": "Zone.js monkey-patches browser APIs such as setTimeout, setInterval, event listeners, promises and XHR so that async work runs inside a zone, and Angular subscribes to the zone's stability: when a task finishes and the zone settles, Angular runs change detection. That is convenient, because a component using a plain timer or a plain event still updates, but it also means any async activity anywhere triggers a pass even if no displayed value changed. Zoneless mode removes the patch and the zone; Angular then relies on signals and explicit notifications — a signal write marks the components that read it dirty, and the scheduler flushes them — plus a small set of supported async APIs (for example afterNextRender or signal-based resources). Migrating means finding code that depended on the implicit trigger: third-party callbacks, manual subscriptions that assume a check, anything relying on a plain promise resolving. It also improves startup size and debugging, since there is no zone stack to trace through.",
+      "trapWarning": "The junior answer is that Zone.js is Angular's change detection, when it is only the trigger for it. The second trap is assuming zoneless needs no updates at all, when the app has to mark itself dirty through signals or markForCheck. The third is forgetting that a plain subscription in a component that relied on the zone may stop updating after the switch."
+    },
+    {
+      "question": "How do you stop unnecessary work in each framework, and what are the escape hatches for each?",
+      "contextIntro": "A practical performance question that compares the controls each framework gives you.",
+      "detailedAnswer": "In React you stop work by not scheduling it and by bailing out: keep state local to the component that shows it, pass stable values where a memoised child should skip, memoise expensive derivations, split a context so a consumer's value changes only when its part changed, and let the compiler memoise automatically in many cases; the escape hatches are React.memo, useMemo, useCallback, keys to reset state and, in transitions, using startTransition to mark work as non-urgent. In Angular you stop the traversal from growing: set OnPush on components and pass immutable inputs, use signals and computed so views are marked dirty only by the values they read, avoid method and pipe calls in templates or make sure they are memoised, and run timers or third-party callbacks that need no update outside Angular with NgZone.runOutsideAngular. Zoneless mode removes the blanket trigger. Both frameworks converge on the same principle — make the dependency between a value and the view it touches explicit — and both let you measure: React's Profiler and the React DevTools flame chart, Angular's DevTools profiler and its change-detection counters.",
+      "trapWarning": "The junior answer is to wrap everything in memo or set OnPush everywhere without stabilising inputs, which produces no skipped work. The second trap is reaching for manual detectChanges in Angular to fix missing updates, when the missing notification is the real bug. The third is calling a template method that computes something heavy on every Angular check, which is invisible in the code and expensive in the walk."
+    },
+    {
+      "question": "What is ExpressionChangedAfterItHasBeenCheckedError, and how does its existence reflect Angular's model?",
+      "contextIntro": "A signature Angular question that only makes sense if the candidate understands the view tree and the two-pass check.",
+      "detailedAnswer": "Angular's development mode runs change detection, then rechecks to confirm that values read during checking are still the same; if a later binding changed a value that an earlier binding already used in the same pass, Angular throws [[expression-changed-error|ExpressionChangedAfterItHasBeenCheckedError]]. It reflects the model: a pass reads bindings against stored values in order, so a value that changes as a side effect of checking (a getter that computes something new each read, or a parent value mutated by a child's lifecycle) breaks the assumption that one pass produces a consistent picture. The fixes are to calculate the value when the state changes — for example into a signal, a computed or a plain field updated in the lifecycle — rather than in a getter or template method, and, where a deliberate extra pass is genuinely needed, to schedule it. React does not have this error because a re-render is a pure function of its inputs and mutations during render are bugs surfaced by different means, such as Strict Mode double rendering.",
+      "trapWarning": "The junior answer is that Angular has a bug or that the error is unrelated to their code. The second trap is silencing it by turning off the dev-mode pass in the check, which hides an inconsistency. The third is fixing it with a getter that caches on first read, which then goes stale in the next pass."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What triggers React to re-render a component, in the ordinary model?",
+      "options": [
+        "Any timer or event finishing anywhere in the app",
+        "A state update, context change, parent re-render or external store notification scheduled on it",
+        "The browser's requestAnimationFrame loop",
+        "Zone.js patching setTimeout"
+      ],
+      "correctIndex": 1,
+      "explanation": "React has no zone watching async tasks; a component renders only when something schedules work on it or on a parent whose render reaches it. Zone.js and its automatic triggers belong to Angular's traditional model, which is exactly the difference the comparison is about."
+    },
+    {
+      "question": "In Angular, what does setting ChangeDetectionStrategy.OnPush on a component change?",
+      "options": [
+        "It skips the component unless an input reference changes, an event fires in it, or a signal it reads is marked dirty",
+        "It checks the component twice as often",
+        "It removes all bindings from the component's template",
+        "It makes the component render only once on mount and never again"
+      ],
+      "correctIndex": 0,
+      "explanation": "OnPush bounds the walk: the view is skipped unless something tells Angular it may have changed, which is a new input reference, an event inside the view, markForCheck, or a signal write. Passing mutated objects that keep their reference is the classic reason it fails to update."
+    },
+    {
+      "question": "A component in an Angular app computes a value in a template method, and in a React app the equivalent is computed inline in the component body. Which is true?",
+      "options": [
+        "The Angular method runs on every check of the view; the React inline computation runs every time the component renders",
+        "Both run exactly once, when the component is created",
+        "The Angular method is memoised automatically and the React one is too",
+        "The React one runs on every check of the virtual DOM without re-rendering the component"
+      ],
+      "correctIndex": 0,
+      "explanation": "A template method is called during every change-detection check of that view, and an inline computation is repeated whenever React re-invokes the component. Both frameworks therefore reward moving the work to when the input changes — computed signals in Angular, memo or derived values in React — and neither memoises plain method or inline calls for you."
+    }
+  ]
+}
