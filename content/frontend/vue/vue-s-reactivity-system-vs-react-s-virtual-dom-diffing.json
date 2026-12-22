@@ -1,0 +1,118 @@
+{
+  "id": "vue-s-reactivity-system-vs-react-s-virtual-dom-diffing",
+  "title": "Vue's reactivity system (Proxy-based) vs React's virtual DOM diffing",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+ (Proxy reactivity, compiler patch flags); React 19 (reconciliation, compiler)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "react",
+    "reactivity",
+    "proxy",
+    "virtual-dom",
+    "diffing",
+    "comparison",
+    "fine-grained"
+  ],
+  "prerequisites": [
+    "Vue reactivity: ref, reactive, computed and render effects updating the template",
+    "React rendering: a state update re-runs the component and reconciles a new element tree",
+    "Referential equality: Object.is comparisons in both frameworks"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two artists keep a shared mural up to date. The first redraws the whole mural as a fresh sketch whenever a paint pot changes hands, then compares the new sketch with yesterday's and paints over only the squares that differ. The second system hangs little wires from every paint pot to the patches that were painted with it: when a pot is mixed, only the patches wired to it light up to be repainted, and the mural's blueprint even has notes saying which patches can change at all, so most are skipped without a glance. The first is React's virtual DOM diffing — work out the new picture, then compare. The second is Vue's proxy-based reactivity plus its compiler hints — track who read what, then repaint only those. Both still draw the new picture of the affected area before deciding what to change inside it; neither is purely surgical.",
+    "junior": "React re-renders by re-running a component's function after a state update (or a parent render), building a new tree of element objects, and reconciling that tree against the previous one to find the minimal DOM changes. Vue also patches a tree at the component level, but what triggers the patch is different: a Vue component's render effect [[dependency-tracking|records which reactive values it actually read]], and changing one of those values marks only the effects and components that depend on it as needing to run again; the compiler also attaches [[patch-flags|patch flags]] to template bindings, so when a component does re-render Vue already knows which kinds of change to look for and can skip large static parts. In practice that means a React component often re-renders because a parent rendered, until it is memoised with memo, useMemo and useCallback, while a Vue component re-renders only when data it read changed, with computed values cached automatically. The trade is explicitness: React's render is an ordinary function you can read top to bottom, and its whole state is plain values you replace; Vue's reactivity is a graph built from reads, which removes most manual memoisation but must be understood when destructuring reactive objects, reading values conditionally, or passing big objects through deep proxies.",
+    "senior": "The two models make different bets about where to spend effort. React spends it at render time: every update walks a component and its children in function calls and element allocations, unless memo, stable references or the compiler prove they can be skipped, and in exchange React gets a pure render function that can be interrupted, abandoned or run twice, which is what concurrent rendering, transitions and server components are built on. Vue spends it earlier: [[proxy-reactivity|proxies intercept reads and writes]], the dependency graph records exactly who depended on what, and the compiler shrinks the diff with patch flags and hoisted static nodes; in exchange updates are automatic but less explicit — an effect's dependencies are whatever it read on its last run, so a conditional read changes the graph, deep reactivity means every property access on a proxied object goes through a Proxy, and large structures are better wrapped in shallowRef or marked raw. Both frameworks still maintain a virtual DOM per component, so the difference is at the door rather than in the room: React decides whether to run the render function, Vue decides which render effect to trigger and then patches with compiler hints. Performance folklore aside, both are fast enough that architecture dominates: React is usually the better fit for large ecosystems, server components and interruptible concurrent rendering, Vue for teams that want updates to follow mutations automatically with little memoisation ceremony, which is why React has been moving toward signals and its compiler while Vue's experiments move toward compiling away the virtual DOM entirely.",
+    "underTheHood": "React's pipeline starts when a setter enqueues an update on a fiber with a priority lane, and the scheduler runs a work loop that calls component functions to produce elements. Reconciliation walks old and new fibers together and, when a type and key match, builds a work-in-progress fiber that reuses the previous one; if props and state are unchanged and no context changed, a memo bailout skips the subtree. The commit phase applies the resulting mutations. Vue's pipeline starts at a Proxy trap: reading a reactive property calls track to record the active effect in that property's dependency set, writing calls trigger to mark dependents and queue them on the scheduler, which flushes component render jobs in a microtask. Re-running a component's render effect produces a new VNode tree; the patch compares old and new nodes, using compiler-generated hints — patch flags for text, class and props changes, a dynamic children list with stable children hoisted or skipped, and block tracking for v-if and v-for. Computed values are lazy effects: reading one re-evaluates only if a dependency changed since the last read. React allocates fresh element objects every render and relies on identity, memo and compiler-generated caches to skip work; Vue reuses reactive proxies and dependency sets and relies on tracking plus the compiler to avoid work. Both end with a keyed diff over a tree, which is why keyed lists look familiar in both, and both have an escape hatch: React can bail out at arbitrary component boundaries, while Vue can stop proxying with shallow references or skip reactivity entirely for a value."
+  },
+  "rosettaStone": {
+    "react": "A state change schedules a render of the component, which returns a new element tree to reconcile against the old one; skipping work needs memo, stable props or the compiler. Its purity and explicit render function are what concurrent features build on.",
+    "angular": "Change detection walks compiled template bindings against their previous values, and signals give a dependency graph close to Vue's reactivity: a signal read is tracked, a write marks its readers dirty, and computed values are lazy and memoised. Zone.js or the signal scheduler decides when a pass runs.",
+    "vue": "Proxy-based reactivity tracks which render effects read each property and triggers only those on writes; the template compiler adds patch flags and static hoisting so the VNode patch skips what cannot change. computed caches lazily and shallowRef or markRaw opt out of deep proxying.",
+    "svelte": "There is no virtual DOM: the compiler turns each expression into an update that writes straight to its DOM node, so changing a value touches exactly the nodes that read it without a tree comparison. Reactivity is tracked at compile time by rune reads, which is the logical endpoint the other frameworks are moving toward."
+  },
+  "codeComparison": {
+    "title": "React needing explicit memoisation around manual re-renders vs Vue updating from tracked reads",
+    "summary": "The React version re-runs on every parent render and needs memo, useMemo and useCallback around props that change identity, and mutating nested state silently stops updates because the comparison is by reference. The Vue version mutates a reactive object directly, derives values with computed and gets updates for exactly the state each effect read — with no memo wrappers in sight.",
+    "legacyOrBad": {
+      "label": "React re-rendering whole components and fighting reference identity",
+      "snippet": "setState({ ...state, name })         // ✅ works, but re-renders the component\nstate.name = next; setState(state)   // ❌ same reference: no update\nconst total = useMemo(() => ..., [items]) // ❌ manual dependency bookkeeping",
+      "fullFile": {
+        "filename": "cart-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: React's model is explicit, so every derived value and identity has\n// to be managed by hand and every mutation must build a new reference.\nfunction Cart({ customer }: { customer: Customer }) {\n  const [cart, setCart] = useState<CartState>({ items: [], coupon: '' });\n\n  // ❌ Mutating nested state and passing the same object back: Object.is\n  //    says equal, so React bails out and the screen keeps the old list.\n  function addBad(item: Item) {\n    cart.items.push(item);\n    setCart(cart);\n  }\n\n  // ✅ The working but manual version: copy at every changed level.\n  function add(item: Item) {\n    setCart((current) => ({ ...current, items: [...current.items, item] }));\n  }\n\n  // ❌ Derived values need manual memoisation, and the dependency arrays must\n  //    be kept correct by hand; the sum also re-runs whenever Cart re-renders.\n  const subtotal = useMemo(\n    () => cart.items.reduce((sum, item) => sum + item.price * item.qty, 0),\n    [cart.items]\n  );\n  const tax = useMemo(() => subtotal * 0.2, [subtotal]);\n\n  // ❌ Child props need stable identities or memoised children re-render too.\n  const onRemove = useCallback((id: string) => {\n    setCart((current) => ({ ...current, items: current.items.filter((i) => i.id !== id) }));\n  }, []);\n\n  // ❌ Any parent re-render re-runs Cart, recomputes the arrays above and\n  //    rebuilds the element tree, even when nothing about the cart changed.\n  return (\n    <div>\n      <p>{customer.name}</p>\n      <p>subtotal {subtotal.toFixed(2)} / tax {tax.toFixed(2)}</p>\n      <ItemList items={cart.items} onRemove={onRemove} />\n      <button onClick={() => add({ id: 'x', price: 1, qty: 1 })}>add</button>\n    </div>\n  );\n}\n\ninterface Item { id: string; price: number; qty: number }\ninterface CartState { items: Item[]; coupon: string }\ninterface Customer { name: string }\ndeclare function ItemList(props: { items: Item[]; onRemove: (id: string) => void }): JSX.Element;"
+      }
+    },
+    "modernOrGood": {
+      "label": "Vue with reactive state, computed and compiler patch flags doing the work",
+      "snippet": "const cart = reactive({ items: [] as Item[], coupon: '' })\nconst subtotal = computed(() => cart.items.reduce((s, i) => s + i.price * i.qty, 0)) // ✅ auto-tracked\ncart.items.push(item) // ✅ proxy intercepts the write, readers update",
+      "fullFile": {
+        "filename": "cart-good.vue",
+        "language": "vue",
+        "code": "<script setup lang=\"ts\">\n// ✅ NEW: Vue's proxy reactivity tracks what each effect and computed reads,\n// so derived values cache themselves and mutations are the write API.\nimport { reactive, computed } from 'vue';\n\nconst props = defineProps<{ customer: Customer }>();\n\n// ✅ Direct mutation is idiomatic: the proxy intercepts push and the render\n// effect of this component, and only this component, is scheduled again.\nconst cart = reactive({ items: [] as Item[], coupon: '' });\n\n// ✅ computed records the reads (cart.items, price, qty) and recalculates\n// lazily only when one of them changes — the useMemo dependency array is gone.\nconst subtotal = computed(() =>\n  cart.items.reduce((sum, item) => sum + item.price * item.qty, 0)\n);\nconst tax = computed(() => subtotal.value * 0.2);\n\nfunction add(item: Item) {\n  cart.items.push(item); // ✅ mutation triggers the dependent effects only\n}\n\nfunction remove(id: string) {\n  const index = cart.items.findIndex((item) => item.id === id);\n  if (index !== -1) cart.items.splice(index, 1); // ✅ tracked like any write\n}\n</script>\n\n<template>\n  <!-- ✅ The template compiler annotates each binding with patch flags: text\n       nodes are updated directly, static markup is hoisted and skipped, and\n       {{ customer.name }} does not cause the item list to be re-diffed. -->\n  <div>\n    <p>{{ props.customer.name }}</p>\n    <p>subtotal {{ subtotal.toFixed(2) }} / tax {{ tax.toFixed(2) }}</p>\n    <ItemList :items=\"cart.items\" @remove=\"remove\" />\n    <button @click=\"add({ id: 'x', price: 1, qty: 1 })\">add</button>\n  </div>\n</template>\n\n<script lang=\"ts\">\ninterface Item { id: string; price: number; qty: number }\ninterface Customer { name: string }\n</script>\n\n<!-- ✅ The comparison in one line: React decides whether to run a render\n     function (memo, stable props, compiler); Vue decides which render effect\n     to run (proxy dependency tracking) and patches with compiler hints.\n     Both still diff a VNode/element tree at component level. For large data\n     Vue offers shallowRef or markRaw to opt out of deep proxying, the same\n     escape-hatch role React.memo plays on the other side. -->"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does Vue know which components need to re-render, compared with React?",
+      "contextIntro": "The mechanism question at the heart of the comparison, where the strong answer names dependency tracking versus explicit scheduling and notes that both still patch a tree.",
+      "detailedAnswer": "Vue 3 wraps state in proxies. When a component's render effect runs, every reactive property read is recorded against that effect, and a later write marks only those dependants and queues their render jobs on the microtask scheduler; the compiler additionally attaches patch flags to bindings so the re-render patches only the parts that can change. React has no tracking: a state update schedules the component that owns the state and any parent render reaches its children until memo, stable props or the compiler prove they can be skipped. Both then diff a tree — React reconciles element fibers, Vue patches VNodes with compiler hints — so the difference is the gate: Vue opens it by its dependency graph, React by a scheduled render or a bailout comparison. That is why a Vue component usually updates when the data it read changes, while a React component updates when a setter was called or a parent rendered, which is what memo and useMemo exist to narrow.",
+      "trapWarning": "The junior answer is that Vue has no virtual DOM and React does. Vue still patches a VNode tree at component level, and its compiler makes that patch cheaper rather than eliminating it. The second trap is saying React re-renders everything on every change, when a setter only schedules its own component and bailouts skip subtrees. The third is assuming Vue skips re-renders for state a component did not read because a parent re-rendered, when a parent re-rendering does render its children's effects as well."
+    },
+    {
+      "question": "Does Vue need memoisation like React.memo, useMemo and useCallback?",
+      "contextIntro": "A practical comparison question about where the manual workload sits in each framework.",
+      "detailedAnswer": "Mostly not for the same reasons: a computed caches its result and only recalculates when its tracked dependencies change, and a component's render effect only re-runs when the reactive values it read change, so the dependency-array bookkeeping React requires is automatic. A child component receives props as reactive values and re-renders when those props change, so avoiding unnecessary renders is about not reading unrelated state and about the shape of the component tree. Where Vue still needs manual care is deep reactivity on big data: a reactive object makes every nested property a proxy, so large immutable lists or third-party instances are better held in shallowRef or marked raw, and markRaw puts an object out of reach of the proxy entirely. React's equivalents do a different job: memo decides whether a render function runs, and useMemo and useCallback keep references stable so that decision can succeed; Vue replaces the dependency bookkeeping but not the judgement about how much structure should be deeply reactive.",
+      "trapWarning": "The junior answer is that Vue never needs performance work because reactivity is automatic, which ignores the cost of deep proxies and the effect of rendering a large list. The second trap is assuming computed and useMemo are identical, when a computed tracks reads automatically on each run while a useMemo relies on a dependency array the author must keep right. The third is carrying React habits into Vue, such as wrapping everything in computed or comparing new object references by hand."
+    },
+    {
+      "question": "Why is mutating state idiomatic in Vue but a bug in React?",
+      "contextIntro": "A question about the two mental models, easy to answer shallowly and revealing when the candidate explains the mechanism behind each.",
+      "detailedAnswer": "In Vue the state object is a proxy: every write goes through a trap that finds the effects which read that property and schedules them, so mutating a nested array with push or registering a field change is the intended path to an update. React compares state by reference: setState with the same object is a bailout, child props are compared by identity, effect dependencies are compared with Object.is and memo compares props the same way, so the only way to signal a change is to produce a new value at every level that changed. That reference discipline is not a style preference, it is how React avoids tracking every access and keeps rendering a plain function; Vue's proxy intercepts the access instead. The consequence in React is immutability and the spread pattern, plus the classic failure of mutating a nested object and passing the same reference back; the consequence in Vue is that destructuring a reactive object loses its link and that reassigning the whole reactive variable breaks effects, which is the mirror-image hazard.",
+      "trapWarning": "The junior answer is that React also uses proxies internally and just prefers immutability, when React has no proxy tracking and relies on identity and explicit scheduling. The second trap is mutating an object held by a Vue ref and assuming React-like copying is needed, when it works directly. The third is assuming Vue reacts to every mutation of any object, when only proxied reactive objects are tracked and plain data or shallow references are not."
+    },
+    {
+      "question": "What does the compiler do in each framework, and what is the cost of each reactivity model?",
+      "contextIntro": "A question about where the performance story actually lives, including the costs that are easy to forget.",
+      "detailedAnswer": "Vue's template compiler emits an optimised render function with patch flags on dynamic bindings, hoisted static VNodes and block trees for lists and conditionals, so at patch time it compares only the parts annotated as changeable; the runtime adds proxy traps and dependency bookkeeping on reads and writes. React compiles JSX to element-creation calls and, with the React Compiler, inserts memoisation caches around components and values it can prove pure; the runtime re-runs component functions and reconciles element trees, and its scheduler spends effort on priority and interruptibility, which is what concurrent rendering needs. So the costs differ: React pays per component render and per element allocation unless memoised, Vue pays per proxied read and write and per tracked dependency, with both patching a tree per affected component. Deep proxies are a real cost on large object graphs, which is why shallowRef, shallowReactive and markRaw exist, and React's re-render cost is why memo, stable props and the compiler exist. Neither is uniformly faster; the common ground is that both are fast for ordinary UI, and the measurable work is usually in list size, component boundaries and how much of the tree a state change touches.",
+      "trapWarning": "The junior answer is that Vue's reactivity is faster because it is fine-grained, when Vue still does component-level VNode patching and pays proxy costs on every access. The second trap is that React always re-renders the whole page on a state change, when only that component and its descendants do. The third is ignoring the shape of the component tree, which dominates both models far more than the difference between them."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which statement best describes why a Vue component re-rendered?",
+      "options": [
+        "Its parent rendered, so React-style rendering always re-runs it",
+        "A reactive value that its render effect read was written to, or its props changed",
+        "A timer asked for a re-render every frame",
+        "Vue re-renders every component after any state change and diffs them"
+      ],
+      "correctIndex": 1,
+      "explanation": "Vue's proxies record which reactive properties each render effect read; a write to one of those marks that effect dirty and schedules it, and props changing counts as such a dependency. A parent rendering does reach child effects, but a component whose own dependencies did not change is not marked by a write elsewhere."
+    },
+    {
+      "question": "In React, why does mutating state in place and calling the setter often do nothing?",
+      "options": [
+        "React forbids mutation in the language and throws",
+        "React compares state by reference with Object.is, so the same object is treated as unchanged",
+        "React only re-renders on the next timer tick",
+        "The state proxy does not record the write"
+      ],
+      "correctIndex": 1,
+      "explanation": "React's updates and bailouts rely on reference comparison, not on intercepting writes, so passing the same object back looks unchanged and the update can be skipped. Vue does not have this problem because its proxies intercept the write and notify dependants, at the price of destructuring and reassignment rules on the same proxies."
+    },
+    {
+      "question": "Which pair of ideas describes the compiler benefit in each framework?",
+      "options": [
+        "Vue compiles templates with patch flags and hoisted static nodes; React's compiler inserts memoisation caches",
+        "Vue invented virtual DOM diffing and React invented proxies",
+        "React compiles templates at build time while Vue renders JavaScript at runtime",
+        "Neither framework uses a compiler; both interpret templates at runtime"
+      ],
+      "correctIndex": 0,
+      "explanation": "Vue's compiler annotates dynamic bindings with patch flags, hoists static VNodes and builds block trees so the runtime patch skips what cannot change. React's compiler analyses components and inserts memoisation around values and callbacks it can prove stable. Both still patch or reconcile a tree, and neither model replaces the other wholesale."
+    }
+  ]
+}

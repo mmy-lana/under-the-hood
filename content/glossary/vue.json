@@ -77,5 +77,26 @@
     "term": "Ref Unwrapping",
     "eli5": "The rule for when .value disappears: templates unwrap top-level refs, and reactive objects unwrap refs stored as properties. Refs inside arrays, Maps and Sets are not unwrapped, so they must be read with .value.",
     "relatedTopic": "/frontend/vue/ref-vs-reactive-in-vue-3"
+  },
+  "proxy-reactivity": {
+    "term": "Proxy Reactivity",
+    "eli5": "Vue 3's way of tracking state: a reactive object is wrapped in a Proxy whose get trap records which effect read a property and whose set trap notifies those effects. Accessing any nested property goes through the proxy.",
+    "relatedTopic": "/frontend/vue/vue-s-reactivity-system-vs-react-s-virtual-dom-diffing"
+  },
+  "dependency-tracking": {
+    "term": "Dependency Tracking",
+    "eli5": "Recording which reactive properties each render effect or computed read on its last run, so a write can mark exactly those dependants as dirty. The list changes whenever the effect runs a different branch.",
+    "equivalents": {
+      "angular": "signals record the same consumer graph",
+      "svelte": "compiler tracks reads by rune",
+      "react": "no automatic tracking — memo and dependency arrays are manual",
+      "vanilla": "no automatic tracking — a manual subscription or polling"
+    },
+    "relatedTopic": "/frontend/vue/vue-s-reactivity-system-vs-react-s-virtual-dom-diffing"
+  },
+  "patch-flags": {
+    "term": "Patch Flags",
+    "eli5": "Compiler hints attached to Vue's compiled render function that say what kind of thing can change in a node — text, class, props — so the runtime patch checks only those and skips the rest explicitly.",
+    "relatedTopic": "/frontend/vue/vue-s-reactivity-system-vs-react-s-virtual-dom-diffing"
   }
 }
