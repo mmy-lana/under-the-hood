@@ -320,5 +320,48 @@
     "term": "Rules of Hooks",
     "eli5": "Call hooks only at the top level of a component or another hook — never in conditions, loops, callbacks or after a return — and only from components or hooks. React stores hooks in call order, so a skipped call shifts every later hook onto the wrong state.",
     "relatedTopic": "/frontend/react/custom-hooks-rules-and-real-world-extraction-patterns"
+  },
+  "server-component": {
+    "term": "Server Component",
+    "eli5": "A React component that runs only on the server and never ships its code to the browser. It can read data, files and secrets directly, and its output crosses to the client as a serialized description instead of JavaScript.",
+    "equivalents": {
+      "angular": "Angular SSR renders components on the server but still ships their code",
+      "vue": "Nuxt server components render on the server and stream their output",
+      "svelte": "SvelteKit server-side rendering of components",
+      "vanilla": "server-rendered HTML templates"
+    },
+    "relatedTopic": "/frontend/react/server-components-boundary"
+  },
+  "client-component": {
+    "term": "Client Component",
+    "eli5": "A component whose JavaScript ships to the browser, so it can hold state, run effects and respond to events. It is marked by the use client directive at the top of its file and receives its data as props from the server.",
+    "equivalents": {
+      "angular": "a normal component hydrated in the browser",
+      "vue": "a component hydrated in the browser",
+      "svelte": "a component hydrated in the browser"
+    },
+    "relatedTopic": "/frontend/react/server-components-boundary"
+  },
+  "use-client": {
+    "term": "use client",
+    "eli5": "A directive at the top of a file that marks that module and everything it imports for the client. It defines the boundary: the server can render the component, but its JavaScript is what the browser receives and hydrates.",
+    "relatedTopic": "/frontend/react/server-components-boundary"
+  },
+  "react-flight": {
+    "term": "React Flight",
+    "eli5": "The wire format React uses to send a server-rendered tree to the browser: a stream of JSON-like chunks describing elements, props and references to client modules. The browser reconstructs the tree from it, so it is a description, not HTML.",
+    "relatedTopic": "/frontend/react/server-components-boundary"
+  },
+  "hydration": {
+    "term": "Hydration",
+    "eli5": "Attaching JavaScript behaviour to server-produced markup in the browser so it becomes interactive, reusing the existing HTML instead of re-creating it. In RSC only the client-component subtrees are hydrated; the server-rendered ones stay static.",
+    "equivalents": {
+      "vanilla": "addEventListener after the HTML has loaded",
+      "react": "ReactDOM.hydrateRoot over server-rendered markup",
+      "angular": "Angular hydration after SSR",
+      "vue": "Nuxt hydration after SSR",
+      "svelte": "Svelte hydration after SSR"
+    },
+    "relatedTopic": "/frontend/react/server-components-boundary"
   }
 }
