@@ -1168,5 +1168,16 @@
     "term": "Two-Way Binding",
     "eli5": "A binding where editing the view updates the data and changing the data updates the view. Vue's v-model and Angular's ngModel write it as one syntax; in React the same thing is a value prop plus an onChange handler, written explicitly.",
     "relatedTopic": "/frontend/vue/define-model-two-way-binding"
+  },
+  "redux": {
+    "term": "Redux",
+    "eli5": "A state-management architecture built on one global store: components dispatch serialisable action objects, pure reducers compute the next state, selectors read slices and middleware handles async work. Its strength is a traceable timeline — actions, replay, time travel — at the cost of ceremony.",
+    "equivalents": {
+      "react": "Redux Toolkit, or a lighter store like Zustand",
+      "vue": "Pinia is the lightweight counterpart; Vuex is closer to Redux's structure",
+      "angular": "NgRx follows the same actions/reducers/effects model",
+      "svelte": "no official equivalent — a rune module or writable store is the small version"
+    },
+    "relatedTopic": "/frontend/svelte/svelte-stores-vs-pinia-redux-context"
   }
 }

@@ -1,0 +1,119 @@
+{
+  "id": "svelte-stores-vs-pinia-redux-context",
+  "title": "Svelte stores vs Pinia/Redux/Context",
+  "category": "frontend",
+  "subcategory": "svelte",
+  "versionContext": "Svelte 5 (runes + legacy stores); Vue 3.4/Pinia 2; React 19/Redux Toolkit; SvelteKit 2",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "svelte",
+    "stores",
+    "pinia",
+    "redux",
+    "context",
+    "state-management",
+    "comparison",
+    "runes"
+  ],
+  "prerequisites": [
+    "Svelte store contract: subscribe, writable, readable and derived",
+    "Vue's Pinia: defineStore stores with refs, computed and actions",
+    "Redux basics: a single store, actions dispatched to pure reducers",
+    "React Context: a provider passes a value to consumers below it"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Four ways to share a noticeboard. A Svelte store is a noticeboard with one rule: anything with a subscribe bell is a noticeboard, so anyone can make one, and reading it in a template is automatic. Pinia is a row of labelled ledgers in a shop, each written by whoever runs that section, with their own drawers and an inspector who records every edit. Redux is a parliament's single master ledger: nothing is written directly; you submit a written motion (an action), a clerk applies the rules to the ledger (a reducer), and everyone watching gets a copy of every motion — slow, but you can replay history and see exactly how you got here. Context is not a noticeboard at all: it is a speaking tube through the wall so a room can pass a value to all rooms below without handing it room by room; whenever the speaker at the top says something new, every room listening hears the whole broadcast again.",
+    "junior": "A Svelte store is anything with a subscribe(callback) method that returns an unsubscribe function; [[svelte-writable|writable()]] gives one with set and update, [[derived-store|derived()]] builds one from others, and a component reads it as $store, which subscribes and unsubscribes automatically. Stores are plain objects you import and share, and Svelte 5 runes in a .svelte.ts module are the modern way to write them for many cases. Pinia, the Vue store, is defined with defineStore: state as refs, getters as computed, actions as functions, no mutations, types inferred, storeToRefs to destructure, and one Pinia instance per app so each server request has its own stores. [[redux|Redux]] has one global store holding a plain state object; components dispatch action objects, pure reducers compute the next state, and selectors read from it. Its purpose is strict, traceable changes: every action is recorded, timeline debugging and time travel work, and it suits large apps where many teams share one state and want guarantees. React Context is not a store at all: it passes a value from a provider to descendants without props, and every consumer re-renders when the provided value changes. Use context for things like theme, the current user or a service instance, and use a store where the state changes and many components read it. The same distinction holds everywhere: context and provide/inject are delivery channels, while stores own state and notify subscribers.",
+    "senior": "The right question is what the app needs from shared state, because these tools solve different problems. Context or provide/inject plus a composable is a delivery channel: it makes a value reachable, but whoever provides it owns the state, and all consumers below hear a new value, so using it for a whole store re-renders every consumer that reads any field. A Svelte store is a tiny, explicit subscription contract — useful because anyone can implement it and it can be composed with derived and interop with observables — but it has no app-level registry, no devtools timeline and no guard against mutation: it is a primitive. Rune modules with $state are the same primitive with the compiler's help: a module of runes is a store-like singleton, and on the server that module is shared between requests, so per-user state has to be created per request, through SvelteKit locals or the request event rather than at module scope. Pinia is a store library for Vue: one store per domain, per app instance, typed and devtools-aware, which gets SSR safety from owning stores on the app's Pinia instance and has the same module-singleton trap if you export a store outside that. Redux is an architecture: a single store, serialisable actions, pure reducers, selectors and middleware, bought with indirection and ceremony, so it is matched to large teams, complex async flows, audit requirements and time-travel debugging; Redux Toolkit trims the boilerplate and nothing else about the model. The advice across all four is the same: keep server state in a data layer, keep local UI state in the component, put genuinely shared state in one store per domain, use context for dependency delivery, and don't adopt Redux's ceremony for a two-field cart.",
+    "underTheHood": "A Svelte writable is a small closure: a value, a Set of subscribers, subscribe that adds the callback and calls it immediately with the current value and returns a remover, and set that replaces the value and calls each subscriber — with start/stop hooks to lazily start upstream work while at least one subscriber exists. Auto-subscriptions from $ compile to a subscribe call on the component instance and an unsubscribe in its lifecycle, and derived store subscriptions propagate when the upstream emits. Redux holds state in a store object and dispatch calls the reducer with (state, action), then notifies subscribers; useSelector subscribes and returns the selected slice, skipping renders when the selected value is equal under the comparison, and Redux Toolkit runs reducers over an Immer draft so mutation-style code produces new immutable state. Pinia stores are reactive objects inside a per-app Pinia instance: state and getters are read through Vue's proxy tracking, storeToRefs builds refs, actions wrap calls for devtools and $onAction subscribers, and $patch batches one object or function update. React Context stores its value on the provider fiber: a provider render with a new value marks every consumer fiber dirty, and useContext returns the whole value, so granular subscriptions come from a store read with useSyncExternalStore or from splitting the context — the reason context is a delivery mechanism and not a store."
+  },
+  "rosettaStone": {
+    "react": "Redux Toolkit is the full architecture: a single store, actions, pure reducers over Immer drafts, selectors and middleware. Context and useContext pass a value down and re-render consumers when it changes; a store read through useSyncExternalStore, or state-libraries like Zustand and Jotai, give the subscription and selector behaviour that context does not.",
+    "angular": "A root-provided service is the small store: it owns state in signals or observables and is shared through DI, with component-provided instances for scoped state. NgRx is the Redux architecture: actions, reducers, effects, selectors on a single store with a devtools timeline and time travel; narrower signal stores sit between the two.",
+    "vue": "Pinia is the official store library: defineStore per domain, refs and computed for state and getters, plain actions, no mutations, full type inference, one Pinia instance per app for SSR safety. provide/inject is the delivery channel, and Vuex is the older store with mutations and modules.",
+    "svelte": "A store is any object with subscribe, with writable, readable and derived helpers and the $ auto-subscription syntax; stores are shared by importing or through context. Svelte 5 runes in .svelte.ts modules give the same shared state with the compiler's signal tracking. SvelteKit routes and loads are the data layer, and setContext/getContext is the delivery channel."
+  },
+  "codeComparison": {
+    "title": "A module-level store singleton for per-user data vs request-scoped stores through context",
+    "summary": "The first version exports a writable store at module scope so every component imports the same object — convenient in the browser, but on the server that module is shared by all requests, so one user's cart appears in another's page. The second creates the store per request and delivers it through context, which is also how a store is meant to be shared without giving up isolation.",
+    "legacyOrBad": {
+      "label": "Module-level store shared across requests and broad context",
+      "snippet": "export const cart = writable<Item[]>([]);  // ❌ module singleton: shared on the server across users\nconst AppContext = createContext({ everything: {} }); // ❌ context as a whole-app store",
+      "fullFile": {
+        "filename": "cart-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: a single writable store exported from a module for per-user data.\n// In the browser it feels fine; on the server (SvelteKit SSR) the module is\n// loaded once for the whole process, so every request reads ONE cart.\nimport { writable, get } from 'svelte/store';\n\nexport const cart = writable<Item[]>([]); // ❌ shared across requests\n\nexport function addToCart(item: Item) {\n  cart.update((items) => [...items, item]);\n}\n\nexport function clearCart() {\n  cart.set([]); // ❌ one user's checkout empties everyone's cart\n}\n\nexport function itemCount(): number {\n  // ❌ get() reads synchronously: fine locally, but this is still the shared one\n  return get(cart).length;\n}\n\n// ❌ And the context version of the same mistake: one provider object holding\n// the whole app's state and functions. Every consumer re-renders when any\n// field changes, because useContext returns the entire value.\n// const AppContext = createContext({ cart: [], user: null, setCart: () => {} });\n// function useApp() { return useContext(AppContext); } // ❌ no selectors, rerenders all\n\ninterface Item { id: string; price: number }"
+      }
+    },
+    "modernOrGood": {
+      "label": "A store factory scoped per request and delivered through context",
+      "snippet": "export function createCart() {         // ✅ a fresh store per call, per request\n  const items = $state<Item[]>([]);   // ✅ signals, typed, no module singleton\n  return { get items() { return items; }, add(item) { items.push(item); } };\n}\nsetContext<Cart>(cartKey, createCart()); // ✅ provided once per app/request",
+      "fullFile": {
+        "filename": "cart-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: a store factory — the store is created per request (or per app)\n// and delivered through context, so no state outlives the request that made\n// it. Svelte 5 runes track reads and writes through signals, and the module\n// only holds the definition, never the state.\nimport { getContext, setContext } from 'svelte';\nimport { writable, derived, type Writable, type Readable } from 'svelte/store';\n\nconst CART_KEY = Symbol('cart'); // ✅ symbol key: no string collisions\n\nexport interface CartStore {\n  items: Writable<Item[]>;          // ✅ a Svelte store is any object with subscribe\n  total: Readable<number>;          // derived from items, updates on every change\n  add(item: Item): void;\n  clear(): void;\n}\n\n// ✅ Factory: every request calls it once. On the server that gives each\n// request its own store; in the browser the root layout or a test calls it.\nexport function createCart(): CartStore {\n  const items = writable<Item[]>([]);\n  // ✅ derived recalculates from the upstream store and only notifies its\n  // subscribers, just like Pinia getters and Redux selectors.\n  const total = derived(items, (list) =>\n    list.reduce((sum, item) => sum + item.price * item.qty, 0)\n  );\n  return {\n    items,\n    total,\n    add(item) { items.update((list) => [...list, item]); }, // ✅ immutable update\n    clear() { items.set([]); }\n  };\n}\n\n// ✅ Provide once at the root of the component tree for this request.\nexport function provideCart(): CartStore {\n  const cart = createCart();\n  setContext(CART_KEY, cart);\n  return cart;\n}\n\n// ✅ Consume with type safety anywhere below the provider; components read\n// $cart.readable or the returned objects, and subscriptions are cleaned up\n// when the component is destroyed.\nexport function useCart(): CartStore {\n  return getContext<CartStore>(CART_KEY);\n}\n\n// ✅ Svelte 5 alternative: a rune module factory with the same per-request rule.\n// export function createCartRunes() {\n//   const items = $state<Item[]>([]);\n//   const total = $derived(items.reduce((sum, i) => sum + i.price * i.qty, 0));\n//   return { items, total, add(item: Item) { items.push(item); } };\n// }\n// ✅ Vue's Pinia and Redux solve the same problem differently: Pinia owns its\n// stores on a per-app Pinia instance (created per request), while Redux keeps\n// one store created by the app and swaps it per request — the state itself\n// still has to be created per request, not at module scope.\n\ninterface Item { id: string; price: number; qty: number }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does a Svelte store compare with Pinia and Redux?",
+      "contextIntro": "The core comparison, where the strong answer separates a minimal contract from a store library and an architecture.",
+      "detailedAnswer": "A Svelte store is anyone with a subscribe method, plus the writable, readable and derived helpers and the $ auto-subscription syntax: a tiny, framework-local primitive with no registry, devtools timeline or action model, which is exactly why it composes and interoperates so easily. Pinia is a store library: defineStore per domain, refs and computed for state and getters, plain actions instead of mutations, inferred types, a devtools story and stores owned by a per-app Pinia instance, which makes SSR isolation a matter of creating one instance per request. Redux is an architecture: one store, serialisable action objects, pure reducers, selectors and middleware; it gives a timeline, replay and strict traceability at the price of indirection and boilerplate that Redux Toolkit reduces but does not remove. Context and provide/inject are none of these — they deliver a value to descendants. The practical pick is the smallest tool that meets the requirement, Svelte stores with runes for local shared state, and Redux only when the traceability architecture is actually needed.",
+      "trapWarning": "The junior answer is that Svelte stores are a state-management library like Pinia, when they are a protocol and a few helpers. The second trap is saying Redux is just a bigger store when its guarantees come from the action and reducer discipline. The third is treating context as interchangeable with all three when it only passes values down."
+    },
+    {
+      "question": "Is React Context a state manager, and why do all consumers re-render when the value changes?",
+      "contextIntro": "A question that separates delivery from ownership and gets at how context subscriptions work.",
+      "detailedAnswer": "A context provider does not hold state on its own: the provider's parent owns the value and passes it, and the context only delivers it to descendants. Its mechanism is one value on the provider's fiber; during a render the provider hands down a value with a new reference, every consumer fiber that reads that context is marked for update, and useContext returns the whole value, so there is no selector granularity. That is why a context carrying an object with several fields re-renders every consumer when any field changes, and why the usual fixes are splitting contexts so each has its own provider, memoising the value's dependencies, or putting the changing state in an external store read with useSyncExternalStore or a library that supports selectors. React's context is the counterpart of Vue's provide/inject and Svelte's setContext/getContext: a delivery channel that is ideal for theme, the current user or a service instance, and the wrong tool to hold frequently changing shared state by itself.",
+      "trapWarning": "The junior answer is that Context replaces Redux, which ignores selectors, actions and devtools. The second trap is putting everything in one context object and assuming memo on consumers helps, when the consumer is notified by a new provider value regardless. The third is expecting provide/inject in Vue or context in Svelte to be reactive on its own: the provided value is not a store unless it is one."
+    },
+    {
+      "question": "Why can a module-level Svelte store leak between users on the server, and how do you scope shared state?",
+      "contextIntro": "An SSR question about ownership that applies to every store model in this comparison.",
+      "detailedAnswer": "A store exported from a module is created when that module is first evaluated, and on the server the same module instance serves every request, so a writable at module scope is one object shared by all users; a login writing to it, a cart adding to it or a cached user appearing in it leaks that state into other people's HTML. Chasing the request's freshness with reset logic is fragile because requests run concurrently. The reliable shapes are to create the store inside the request that needs it — a function exported from the module, called in a SvelteKit hook or load and attached to locals, or in a provider at the root of the component tree — and to deliver it through context or the request event. The same rule runs through the other frameworks: a Pinia store must come from the per-request Pinia instance, a Redux store is created per request and provided, and a React store module outside context has the same problem; a module-level singleton is safe only for values that are identical for every user, such as a constant configuration.",
+      "trapWarning": "The junior answer is that Svelte stores are per-component, when a store you export from a module is per-process. The second trap is clearing the store in a request hook before rendering and assuming that fixes it, when concurrent requests overlap. The third is scoping the store per request but still setting it as a module variable for convenience, which reintroduces the shared object."
+    },
+    {
+      "question": "How would you choose between a Svelte store or runes module, Pinia, Redux, and context for a new app?",
+      "contextIntro": "A design question about choosing the smallest unit of shared state that meets the requirement.",
+      "detailedAnswer": "First classify the state: server data belongs in a data layer with caching and invalidation, local UI state belongs in the component, and only genuinely shared state needs a store. For shared state in Svelte, a module of $state runes or a writable store is enough for one feature; split stores per domain so each is small and independently testable, and use derived or computed for anything derivable. In Vue reach for Pinia because it is official, typed and gives devtools and per-app isolation; in React a store library with selectors covers the same ground, and context remains for passing a service, theme or store down. Redux earns its ceremony when several teams need strict, serialisable transitions with a timeline, middleware for async flows and replay, or when a large normalised entity graph needs one canonical copy; adopting it for everything turns simple updates into action names and files. Angular's equivalent choice is root services with signals for most state and NgRx for the Redux architecture. The same anti-pattern appears in all of them: one large global store with no ownership boundaries.",
+      "trapWarning": "The junior answer is that Redux is the professional standard and everything else is for toy apps, which ignores the cost of ceremony and the rise of smaller stores. The second trap is using a module-level store as a global variable for UI-only state that a parent could have passed down. The third is putting server data in a client store without a normalised data layer, which leaves caching and refetching half-built."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which statement is true about Svelte stores, Pinia, Redux and React Context?",
+      "options": [
+        "All four are state-management libraries with reducers",
+        "A Svelte store is a subscribe contract, Pinia is a per-app store library, Redux is a single-store architecture with actions and reducers, and Context is only a delivery channel",
+        "Context stores state and notifies subscribers, so it replaces Redux",
+        "Redux stores are per-request by default, which is why they are safe"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each sits at a different level: a store contract and helpers, a typed library that owns stores on a Pinia instance, an architecture enforcing action and reducer discipline, and a provider-to-consumer channel. Redux's store is created by the application code, so per-request safety is something the app must arrange."
+    },
+    {
+      "question": "A SvelteKit app exports const cart = writable([]) from a module and users report seeing each other's items. What is the fix?",
+      "options": [
+        "Call cart.set([]) at the start of every request",
+        "Create the cart store per request (a factory called in a hook or provider) and deliver it through context or event.locals",
+        "Move the writable into a component so it is per component",
+        "Call get(cart) instead of $cart"
+      ],
+      "correctIndex": 1,
+      "explanation": "A module singleton is one object for all requests on the server. A factory called per request, with the created store delivered through setContext/getContext or SvelteKit's locals, gives each request its own. Resetting at request start races between concurrent requests, and moving the store to one component means other routes cannot share it."
+    },
+    {
+      "question": "In React, a context provider passes { user, theme, cartItems } as a new object each render. What happens?",
+      "options": [
+        "Only the consumers whose selected field changed re-render",
+        "Every consumer of that context re-renders whenever the provider renders a new value, because useContext returns the whole value",
+        "Consumers never re-render because context is static",
+        "Only the provider re-renders, not its consumers"
+      ],
+      "correctIndex": 1,
+      "explanation": "Context is one value notification: a new value reference marks every reading consumer dirty and there are no selectors. Split the contexts, memoise the value carefully, or move changing state into a store read through useSyncExternalStore or a selector-based library."
+    }
+  ]
+}

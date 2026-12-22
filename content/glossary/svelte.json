@@ -51,5 +51,15 @@
     "term": "Invalidation (Svelte)",
     "eli5": "Marking a reactive variable as changed when it is assigned to, so the update code that reads it reruns. Svelte 4 compiles assignments into invalidation calls with a dirty mask; Svelte 5 does the same through signals, which also marks reads.",
     "relatedTopic": "/frontend/svelte/svelte-reactivity-vs-react-vue-reactivity"
+  },
+  "svelte-writable": {
+    "term": "writable()",
+    "eli5": "The Svelte helper that creates a store you can both read from and write to: set() replaces the value and update(fn) derives the next one, each notifying subscribers. It is the simplest way to make shared reactive state without a library.",
+    "relatedTopic": "/frontend/svelte/svelte-stores-vs-pinia-redux-context"
+  },
+  "derived-store": {
+    "term": "derived() Store",
+    "eli5": "A Svelte store whose value is computed from one or more other stores: it subscribes upstream, recalculates when they emit and notifies its own subscribers. It is the store counterpart of computed values in Vue and Pinia getters.",
+    "relatedTopic": "/frontend/svelte/svelte-stores-vs-pinia-redux-context"
   }
 }
