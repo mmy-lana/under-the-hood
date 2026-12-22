@@ -1,0 +1,118 @@
+{
+  "id": "reactive-forms-vs-template-driven-forms",
+  "title": "Reactive Forms vs Template-Driven Forms",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 17+ (typed reactive forms, signals interop)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "forms",
+    "reactive-forms",
+    "template-driven-forms",
+    "formbuilder",
+    "validation",
+    "formsmodule"
+  ],
+  "prerequisites": [
+    "Template syntax and two-way binding with ngModel",
+    "Components, directives and change detection basics",
+    "Dependency injection and inject() in a component",
+    "Pure functions for validators"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two ways to run a form. The first is a paper form on a clipboard: the template is the form, the fields are printed in HTML, the rules are written in pencil next to each box, and the truth of the form is whatever is on the clipboard right now. The second is a smart kiosk: the real form is a model in the office — a tree of fields, rules and current values — and the clipboard out front is only a window onto it. You can change the rules in the office without reprinting the clipboard, you can test the rules by asking the model, and the kiosk can grow a field that was not on the paper at all. The first is faster for a two-field contact form; the second is where everything involving real business rules ends up.",
+    "junior": "[[template-driven-forms|Template-driven forms]] are built in the template with FormsModule: each input gets [(ngModel)] and a name, the form is a template reference like #form=\"ngForm\", and validation rules are attributes such as required and minlength, with async validation through directives. Angular builds the FormControl and FormGroup model behind the scenes from the template, so the template is the source of truth and the model is discovered through template references or ViewChild. [[reactive-forms|Reactive forms]] build the model in the component instead: ReactiveFormsModule, with [[form-control|FormControl]] for a field, [[form-group|FormGroup]] for an object of fields and [[form-array|FormArray]] for a list, usually created with FormBuilder, and then the template binds to them with [formGroup], formControlName and (ngSubmit). Validators are plain functions in code — Validators.required, Validators.minLength(4), or your own function taking a control — and the form exposes value, valueChanges, invalid, dirty and touched, plus patchValue, setValue and reset. Because the model exists before the template is rendered, it can be created, typed, validated and tested in isolation. The practical rule: template-driven for a small, static form, reactive for anything with cross-field rules, dynamic fields, async validation, typed values or tests.",
+    "senior": "The choice is about where the form's truth lives. In a reactive form the source of truth is a control tree in the component, and the template is a rendering of it: that is why validation functions are testable without the DOM, why a FormArray can add and remove fields from a button handler, why cross-field validators that read a sibling control are ordinary code, and why typed forms give compile-time types for both the values and the errors. It also makes form state a plain value that can be observed: valueChanges is an observable, so debounced async checks, autosave, dependent fields and saving a draft are streams rather than callbacks, and the form can be converted into a signal and read in modern signal-based components. The costs are code: the model has to be built, and staying in sync with a template-driven colleague means one style per screen, with a migration that is a rewrite of that screen rather than a tweak. Template-driven forms are still fine for small static forms and they win on the first hour of effort, but they put the rules in markup where they cannot be reused or unit tested, they rely on ngModel's two-way binding over change-detection cycles, and they get harder to reason about as soon as a rule spans two fields or a list grows. Two engineering cautions apply to reactive forms in practice: valueChanges fires on every keystroke, so heavy work or requests must be debounced and unsubscribed with the component's lifetime; and validators run against every value change, so custom validators should be pure and cheap, reserving async validators for genuinely remote checks. In server-rendered apps the reactive model also behaves predictably on the server because the model exists as a value, while template-driven forms lean on the DOM-facing directives.",
+    "underTheHood": "Under template-driven forms the real work is done by directives. NgModel's directive finds the ancestor NgForm through the ControlContainer and calls a setUpControl step that creates a FormControl for its name, registers itself as the value accessor for the host input and attaches validators collected from the NG_VALIDATORS and NG_ASYNC_VALIDATORS multi-providers of the directives on the element. User input reaches the DefaultValueAccessor, which writes the value into the control, runs synchronous validators, and if any async validator is registered marks the control as Pending until its observable resolves; the directive's ngOnChanges and other lifecycles push the model's value back to the input. Under reactive forms the directives do less: FormGroupDirective and FormControlName look up an existing control in the component's form and bind it to the element as the accessor, so no model is created from the template. The control itself holds value, status, errors, validator arrays and an array of observers, with updateValueAndValidity running the composed synchronous validators and then the asynchronous validator chain, cancelling the previous async run when the value changes again. Typed reactive forms encode the model's shape in the control's generic parameters, and the value accessor protocol (writeValue in, registerOnChange out) is the same seam in both flavours. The practical consequence is that template-driven forms create and own controls at render time and drive the form through directives, while reactive forms create the model first and let directives merely connect it to DOM events."
+  },
+  "rosettaStone": {
+    "react": "React has no form framework: the common pattern is controlled inputs bound to useState and a validation function, which is a reactive-form model written by hand, or react-hook-form, which keeps inputs uncontrolled and collects values through refs and a subscription. Either way the model lives in code, not in the markup.",
+    "angular": "Reactive forms build a FormControl tree in the component with validators in code, bind it to the template with formGroup and formControlName, and expose value, valueChanges and status. Template-driven forms use [(ngModel)] with directives on the inputs and let Angular build the model from the template, which is simpler for small static forms.",
+    "vue": "v-model is the two-way binding, and form models are plain reactive objects; validation usually comes from a schema library or a composition function that reads the reactive state. There is no separate control tree or typed form API, so the closest thing to reactive forms is a composable that owns the reactive object and validators.",
+    "svelte": "bind:value binds plain state, so the model is a set of synchronous variables, and validation is plain functions over them. Library approaches add schema validation and form state, but there is no built-in FormControl/FormGroup distinction to choose between."
+  },
+  "codeComparison": {
+    "title": "A template-driven signup form with rules in markup vs a typed reactive form with validators in code",
+    "summary": "The template-driven version puts validation in HTML attributes, mirrors it in a submit handler, and cannot express a cross-field rule without a special directive or a DOM lookup. The typed reactive version keeps the rules and the shape in one testable model, so the template only binds and the component can observe and validate values directly.",
+    "legacyOrBad": {
+      "label": "Rules in the template plus duplicated checks",
+      "snippet": "<input [(ngModel)]=\"email\" name=\"email\" required email>\n<input [(ngModel)]=\"password\" name=\"password\" minlength=\"8\">\n<input [(ngModel)]=\"confirm\" name=\"confirm\"> // ❌ cross-field rule must live somewhere else\nonSubmit() { if (!this.email.includes('@')) ... } // ❌ validated a second time in code",
+      "fullFile": {
+        "filename": "signup-bad.component.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the template carries the rules, the model is inferred from it,\n// and the submit handler re-checks the same rules by hand.\n@Component({\n  selector: 'app-signup',\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit(form)\">\n      <input name=\"email\" [(ngModel)]=\"email\" required email />\n      <input name=\"password\" type=\"password\" [(ngModel)]=\"password\" minlength=\"8\" />\n      <input name=\"confirm\" type=\"password\" [(ngModel)]=\"confirm\" />\n      <!-- ❌ A cross-field rule (passwords must match) has no home in markup;\n           it ends up in the submit handler with no live feedback. -->\n      <button type=\"submit\">sign up</button>\n    </form>\n  `\n})\nexport class SignupComponent {\n  email = '';\n  password = '';\n  confirm = '';\n\n  submit(form: NgForm): void {\n    // ❌ The same checks again in code, and the last one only here, so the\n    //    button stays enabled until the click and the error appears after.\n    if (!this.email.includes('@')) return;\n    if (this.password.length < 8) return;\n    if (this.password !== this.confirm) return;\n    console.log('sign up', form.value);\n  }\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Typed reactive form with validators, a cross-field rule and valueChanges",
+      "snippet": "readonly form = this.fb.group({\n  email: this.fb.control('', [Validators.required, Validators.email]),\n  password: this.fb.control('', [Validators.required, Validators.minLength(8)]),\n}, { validators: this.passwordsMatch }); // ✅ cross-field rule in one place",
+      "fullFile": {
+        "filename": "signup-good.component.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the whole model — shape, typed values, sync and cross-field rules —\n// lives in the component; the template only binds to it.\n@Component({\n  selector: 'app-signup',\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\">\n      <input formControlName=\"email\" />\n      <input formControlName=\"password\" type=\"password\" />\n      <input formControlName=\"confirm\" type=\"password\" />\n      <p *ngIf=\"form.errors?.['passwordMismatch']\">Passwords do not match</p>\n      <button type=\"submit\" [disabled]=\"form.invalid\">sign up</button>\n    </form>\n  `\n})\nexport class SignupComponent {\n  private readonly fb = inject(NonNullableFormBuilder);\n\n  // ✅ Typed: form.value has { email: string; password: string; confirm: string }.\n  readonly form = this.fb.group(\n    {\n      email: this.fb.control('', [Validators.required, Validators.email]),\n      password: this.fb.control('', [Validators.required, Validators.minLength(8)]),\n      confirm: this.fb.control('', [Validators.required])\n    },\n    { validators: [passwordsMatch] } // ✅ a normal function, easy to unit test\n  );\n\n  constructor() {\n    // ✅ Watching the model is an observable: debounced, scoped to the\n    //    component's lifetime and usable for async checks or saving a draft.\n    this.form.controls.email.valueChanges\n      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())\n      .subscribe((email) => {\n        console.log('check availability for', email);\n      });\n  }\n\n  submit(): void {\n    if (this.form.invalid) {\n      this.form.markAllAsTouched(); // ✅ shows errors instead of failing silently\n      return;\n    }\n    const { email, password } = this.form.getRawValue();\n    console.log('sign up', { email, password });\n  }\n}\n\n// ✅ A pure function: unit-testable with a control, no DOM, no template.\nfunction passwordsMatch(group: AbstractControl) {\n  const password = group.get('password')?.value;\n  const confirm = group.get('confirm')?.value;\n  return password === confirm ? null : { passwordMismatch: true };\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the real difference between reactive and template-driven forms in Angular?",
+      "contextIntro": "The core comparison question, where the strong answer names the source of truth, how the model is created, and testability.",
+      "detailedAnswer": "In a reactive form the component creates the model — FormControl, FormGroup and FormArray — with validators as functions in code, and the template only binds to it with formGroup and formControlName. The model exists before render, is typed, and can be tested without a DOM. In a template-driven form the template is the form: ngModel directives and validation attributes declare the fields, and Angular creates the underlying controls at render time through directives, so the model is inferred from the template and reached through template references or ViewChild. Template-driven wins for a small static form; reactive wins as soon as rules are shared, fields are dynamic, validation is async, values need typing, or tests should not render the DOM. A team should not mix both styles on one screen because the model ownership becomes ambiguous.",
+      "trapWarning": "The junior answer is that reactive forms are newer and therefore better, with no statement about ownership or testing. The second trap is thinking template-driven forms cannot be validated, when required, minlength and custom directives work fine. The third is adding reactive form directives to a template without a model created in the component, then wondering why nothing binds."
+    },
+    {
+      "question": "How do validators run in a reactive form, and what changes when one is asynchronous?",
+      "contextIntro": "A mechanism question about status computation, catching the difference between synchronous validators and the PENDING state.",
+      "detailedAnswer": "A validator is a plain function taking an AbstractControl and returning null when valid or an object of errors. When a reactive form's value changes, updateValueAndValidity runs the composed synchronous validators immediately and stores their errors; the control's status becomes VALID or INVALID straight away. If an async validator is present it also runs, the control's status becomes PENDING, and when the observable for the current value resolves the status is set to VALID or INVALID — if the value changes again, the previous async validation is superseded by cancelling subscription rather than racing. Validators on a FormGroup run when any child changes, which is where cross-field rules live, and the same function runs when the model is created or its value changes programmatically, because it is the model being validated and not the template. That is also why validators must be pure and fast: they run on every change.",
+      "trapWarning": "The junior answer is that validators run when the form is submitted, when they actually run at construction and on every value change. The second trap is assuming async validators return a boolean or are awaited in a template, when they return an observable and set the status to PENDING. The third is writing a validator with side effects, which runs many times per second while the user types."
+    },
+    {
+      "question": "A reactive form's valueChanges subscription does heavy work on every keystroke and still fires after the component is gone. What is wrong and how do you fix it?",
+      "contextIntro": "A practical stream question about form observables and their lifetime, which reveals whether the candidate thinks of valueChanges as an ordinary observable.",
+      "detailedAnswer": "valueChanges emits on every value change, including each keystroke, so work placed directly in the subscription runs on every character: remote checks, filtering or saving should be debounced and deduplicated, usually with debounceTime and distinctUntilChanged, and any user feedback should be marked in the template's control rather than blocking. The subscription is also an ordinary observable, so it must end with the component: takeUntilDestroyed, an until-destroyed pattern or the async pipe in the template are the usual ways; subscribing and never unsubscribing leaves the form and its listeners in memory after navigation. Related traps are calling updateValueAndValidity inside valueChanges, which can feedback-loop because setting validity triggers emission again when configured, and using both two-way ngModel and a reactive control on the same input, which fights over the value.",
+      "trapWarning": "The junior answer is to subscribe in the constructor and let it run, dismissing the memory concern. The second trap is adding debounceTime but forgetting distinctUntilChanged, so pressing and releasing a key re-triggers the same value. The third is calling setValue or updateValueAndValidity from inside valueChanges, causing a loop of emissions."
+    },
+    {
+      "question": "How do you model a dynamic list of fields and keep the form typed?",
+      "contextIntro": "A design question about FormArray and typed forms, where the strong answer names the pieces and their typing.",
+      "detailedAnswer": "A list of repeated fields is a FormArray — a control that holds an array of child controls rather than an object of named controls — usually obtained from the group with get('items') as FormArray and displayed with formArrayName and formGroupName inside a loop, with add and remove buttons pushing or removing a control made by FormBuilder. In a typed reactive form the root is a FormGroup whose type is derived from the controls it holds, with FormControl<string[]> or a FormGroup<T> per item, so reading a value is checked at compile time; NonNullableFormBuilder avoids the null that a plain FormControl<string | null> would have. For a row of the array, keep the row's group created in one place so adding a row and validating it are the same function, and avoid rebuilding the FormArray on each change-detection pass, which would destroy focus and validation state in the template.",
+      "trapWarning": "The junior answer is a separate boolean array or a plain JS array bound with ngModel, which loses per-row control, validation and dirty state. The second trap is recreating FormControls inside the template or a getter, so the inputs lose their values on every change detection. The third is assuming a FormArray of FormGroup is typed automatically, when the array is typed as AbstractControl[] unless it is declared with the row's type."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which style of Angular form puts the form model in the component and the validators in code?",
+      "options": [
+        "Template-driven forms, which create the model from the template",
+        "Reactive forms, where FormControl, FormGroup and FormArray are built in the component",
+        "Both put the rules in markup; only the binding differs",
+        "Neither; forms are only validated with ngModel directives"
+      ],
+      "correctIndex": 1,
+      "explanation": "Reactive forms build the control tree in the component with validators as functions, so the model exists before and independent of the template. Template-driven forms declare fields with ngModel and validation attributes and let Angular create the model behind the scenes."
+    },
+    {
+      "question": "A custom validator on a FormControl returns an error on the first character typed, then never changes afterwards. What is the most likely bug?",
+      "options": [
+        "Validators are cached per control and only run once",
+        "The validator was attached only to the initial value; validators must be on the control or group and run on every value change so the model should be updated through it, not bypassed",
+        "Validators run only on submit, so the first error is from HTML attributes",
+        "Async validators take over and never resolve"
+      ],
+      "correctIndex": 1,
+      "explanation": "Synchronous validators run when the control is created and on every change to its value. An error that never updates usually means the value was changed behind the control's back — mutating an object without setValue or patchValue — so the control never sees a change and never reruns validation."
+    },
+    {
+      "question": "Where should the rule 'password and confirm password must match' live?",
+      "options": [
+        "In a template attribute on the confirm input",
+        "In the submit handler, so it only appears on submit",
+        "In a validator on the FormGroup that reads both controls, so the error appears on the group whenever either changes",
+        "In an effect that watches the two ngModel values and sets an error message"
+      ],
+      "correctIndex": 2,
+      "explanation": "A validator on the parent FormGroup receives the group and can read both child controls, so both the rule and the error belong to the group and are recomputed on every change. That keeps the rule in code where it can be tested and shows live feedback, rather than only in a submit handler or a template attribute that cannot see the sibling field."
+    }
+  ]
+}

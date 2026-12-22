@@ -195,5 +195,36 @@
     "term": "afterNextRender",
     "eli5": "A callback that runs after the next render, in the browser only, once the DOM is updated and layout is settled. It is the modern place to measure the DOM instead of ngAfterViewInit, and it is skipped during server rendering.",
     "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
+  },
+  "reactive-forms": {
+    "term": "Reactive Forms",
+    "eli5": "Angular forms whose model is built in the component as a tree of FormControl, FormGroup and FormArray, with validators as functions. The template only binds to that model, so rules and values are typed and testable without the DOM.",
+    "equivalents": {
+      "react": "controlled inputs plus a validation function or a form library",
+      "vue": "a reactive object with a validator or a schema library",
+      "svelte": "state with a validation library or supersforms",
+      "vanilla": "a script building a model and wiring inputs to it"
+    },
+    "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
+  },
+  "template-driven-forms": {
+    "term": "Template-driven Forms",
+    "eli5": "Angular forms declared in the template with ngModel and validation attributes; Angular creates the control model behind the scenes. Quick for small static forms, but the rules live in markup and the model is inferred from it.",
+    "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
+  },
+  "form-control": {
+    "term": "FormControl",
+    "eli5": "The smallest unit of a reactive form: one field's value, validation status and errors, with validators attached when it is created. It is the thing valueChanges streams from.",
+    "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
+  },
+  "form-group": {
+    "term": "FormGroup",
+    "eli5": "A reactive-form object of named FormControls, validated as a unit. It is what the template binds with formGroup and formControlName, and where cross-field validators read sibling controls.",
+    "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
+  },
+  "form-array": {
+    "term": "FormArray",
+    "eli5": "A reactive-form control that holds an array of child controls rather than named fields. It is how dynamic lists of fields — repeated rows, tags, line items — are added, validated and removed together.",
+    "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
   }
 }
