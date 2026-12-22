@@ -1738,5 +1738,25 @@
     "term": "Re-render",
     "eli5": "A component function running again because its state, subscribed context or store changed, or because its parent rendered. It is not automatically a problem: what matters is the CPU cost of the subtree it touches and whether the user perceives a delay.",
     "relatedTopic": "/frontend/performance/why-unnecessary-re-renders-happen-and-how-to-profile-them"
+  },
+  "http-cache": {
+    "term": "HTTP Cache (browser cache)",
+    "eli5": "The browser's on-disk cache of responses governed by HTTP headers. It is keyed per URL (and in modern browsers per top-level site, via partitioning), serves repeated requests without the network when fresh, and revalidates when stale.",
+    "relatedTopic": "/frontend/browser/http-cache-partitioning-stale-while-revalidate"
+  },
+  "cache-control": {
+    "term": "Cache-Control",
+    "eli5": "The response header that sets a resource's caching rules: max-age (freshness lifetime), no-store / no-cache (do not store / must revalidate), public vs private, immutable, stale-while-revalidate (serve stale while refreshing in the background), and revalidation helpers.",
+    "relatedTopic": "/frontend/browser/http-cache-partitioning-stale-while-revalidate"
+  },
+  "cdn": {
+    "term": "CDN",
+    "eli5": "A geographically distributed network of edge servers that cache responses close to users. Cache-Control directives like public and s-maxage govern shared caches, while the browser cache serves repeat visits; today's browsers partition shared caches by top-level site.",
+    "relatedTopic": "/frontend/browser/http-cache-partitioning-stale-while-revalidate"
+  },
+  "service-worker": {
+    "term": "Service Worker",
+    "eli5": "A programmable proxy layer running on its own thread between the page and the network: it intercepts fetch events, can serve from the Cache Storage API, enable offline support and background sync, and controls its update lifecycle (install, activate, waiting).",
+    "relatedTopic": "/frontend/browser/service-worker-lifecycle-fetch-interception"
   }
 }
