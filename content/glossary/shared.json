@@ -1888,5 +1888,30 @@
     "term": "Roving tabindex",
     "eli5": "A keyboard pattern for composite widgets: only the active item in a group has tabindex=\"0\" (one Tab stop for the whole widget) and the others have -1, while Arrow/Home/End keys move real DOM focus between items. It is how menus, tabs, toolbars and grids stay one stop in the page's Tab order.",
     "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
+  },
+  "color-contrast": {
+    "term": "Color Contrast",
+    "eli5": "The luminance ratio between foreground and background: (lighter + 0.05) / (darker + 0.05), from 1:1 to 21:1. WCAG AA requires 4.5:1 for normal text, 3:1 for large text and 3:1 for UI components/graphics; AAA raises text to 7:1 and 4.5:1.",
+    "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
+  },
+  "relative-luminance": {
+    "term": "Relative Luminance",
+    "eli5": "A colour's perceived brightness computed from linearised sRGB channels weighted 0.2126 R, 0.7152 G, 0.0722 B. It ignores hue and is the basis of the WCAG contrast formula — which is why saturated blue can be low-contrast while yellow is bright.",
+    "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
+  },
+  "non-text-contrast": {
+    "term": "Non-text Contrast (WCAG 1.4.11)",
+    "eli5": "At least 3:1 for the visual boundaries of UI components (input borders, focus rings, toggle states) and meaningful graphics such as chart elements needed to understand the data. It is separate from the text contrast thresholds.",
+    "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
+  },
+  "use-of-color": {
+    "term": "Use of Color (WCAG 1.4.1)",
+    "eli5": "Colour must never be the only way to convey meaning: errors need an icon and a text message, links need a non-colour cue like an underline, selected states need a check or border change, charts need labels or patterns.",
+    "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
+  },
+  "forced-colors": {
+    "term": "Forced Colors Mode",
+    "eli5": "The OS high-contrast setting (Windows High Contrast) that overrides author colours with system colours and removes box-shadows. Borders and outlines survive and focus rings drawn only as box-shadow disappear, so style focus with outline and components with borders.",
+    "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
   }
 }
