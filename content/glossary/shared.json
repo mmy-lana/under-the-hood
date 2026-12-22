@@ -3368,5 +3368,35 @@
     "term": "ACL (Access Control List)",
     "eli5": "Per-resource list of principals and rights (`doc:7 → [alice:write, bob:read, team:eng:read]`). Natural for file/sharing UIs; awkward to answer \"what can Alice access?\" globally, groups/inheritance/negation get messy at scale; often the storage layer underneath ReBAC (Zanzibar-style relationship graphs via SpiceDB/OpenFGA).",
     "relatedTopic": "/backend/system-design/authentication-vs-authorization"
+  },
+  "session": {
+    "term": "Session (server-side)",
+    "eli5": "Server-side login state: after learning no — after authentication the server stores a record in Redis/DB keyed by an opaque random session id and sets it as a `__Host-` HttpOnly Secure SameSite cookie. Each request looks the record up for the principal, roles and CSRF token. Instant revocation (delete record), fresh roles, small cookie; needs a shared store, CSRF protection, rotation on login, idle+absolute TTL, no session ids in URLs.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "session-cookie": {
+    "term": "Session Cookie",
+    "eli5": "The cookie carrying an opaque session id: `Set-Cookie: __Host-session=<id>; Path=/; Secure; HttpOnly; SameSite=Lax`. `__Host-` forbids Domain (anti subdomain injection); `HttpOnly` hides it from JS (XSS can't read but can still make requests); `Secure` HTTPS-only; `SameSite=Lax/Strict` limits cross-site sending (CSRF defense layer, not complete). Cookies are ambient → pair with CSRF tokens/Origin checks.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "opaque-token": {
+    "term": "Opaque Bearer Token",
+    "eli5": "A random (CSPRNG) bearer token with no embedded claims or signature — the server/resource looks it up or introspects it (RFC 7662) to learn the principal/scopes. Easier to revoke than JWT (delete the record), smaller, no claim staleness, but every validation needs a store/introspection (cache it). Sessions are opaque tokens in cookies; refresh tokens are opaque tokens generally. Never log or URL-embed them.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "stateless-auth": {
+    "term": "Stateless Authentication (JWT)",
+    "eli5": "Auth where the credential (signed JWT) carries everything needed to verify identity: any service validates signature + claims locally using a trusted JWKS (`kid`), no shared session store on the request path — scales horizontally, fits microservices/mobile/OIDC. Costs: no instant revocation (short TTL + refresh rotation/reuse detection + token_version/denylist/introspection), stale claims (roles/permissions), key management/rotation, larger requests, client storage risk.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "revocation": {
+    "term": "Token / Session Revocation",
+    "eli5": "Ending access before natural expiry. Sessions/opaque tokens: delete the server record (instant, plus per-user session index for logout-all). Refresh tokens: revoke the family; reuse detection revokes all when a used token reappears. Stateless JWTs can't be revoked directly: short TTL (5–15 min), `session_version`/`security_stamp` claim checked against cache (bump on password change/logout-all/role change/ban), `jti` denylist until exp, opaque access tokens+introspection, OIDC back-channel logout; for compromised signing keys: remove key from JWKS + rotate.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "bff": {
+    "term": "BFF (Backend-for-Frontend / Token Handler)",
+    "eli5": "A same-origin backend that sits between the browser and APIs: the browser holds only a `__Host-` HttpOnly session cookie (+ CSRF token); the BFF stores OAuth access/refresh tokens server-side (encrypted Redis/DB), refreshes them server-side, calls APIs and renders/relays responses. Tokens never reach JavaScript (XSS can't exfiltrate long-lived tokens); logout/revocation instant (delete session + revoke refresh family); avoids third-party cookie/CORS credential issues for SPAs; OWASP-recommended for SPAs using OIDC. Costs: a stateful session store/hop and OAuth client complexity in the BFF.",
+    "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
   }
 }
