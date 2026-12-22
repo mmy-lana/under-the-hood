@@ -1,0 +1,118 @@
+{
+  "id": "edge-runtime-vs-node-runtime-in-next-js",
+  "title": "Edge runtime vs Node runtime in Next.js",
+  "category": "frontend",
+  "subcategory": "nextjs",
+  "versionContext": "Next.js 15 (Node middleware via proxy.ts in 15.2+; runtime = 'nodejs' | 'edge' on routes and route handlers)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "nextjs",
+    "edge-runtime",
+    "node-runtime",
+    "v8-isolates",
+    "middleware",
+    "route-handlers",
+    "streaming",
+    "runtimes"
+  ],
+  "prerequisites": [
+    "HTTP: a request arrives, a handler returns a response, streaming can send it in chunks",
+    "Node.js APIs (fs, net, crypto, Buffer) versus web-standard APIs (fetch, Request, Response, Web Crypto)",
+    "Next.js middleware and route handlers as places code runs per request"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two kinds of branch office. The edge offices are tiny booths in every town: they can open the envelope, check whose name is on it, redirect it or stamp a label, and they are close enough to answer in a moment — but there is no basement, no workshop, no warehouse, just a counter and a few tools. The Node office is the big workshop in one city: it has every tool you can think of, a warehouse on a disk, native machines and connections to databases, and you can do heavy work there — but every job has to travel to that workshop. In Next.js each piece of code is handled by one of the two: middleware always runs at the booths, route handlers and pages default to the workshop unless you mark them for the edge. Choosing the edge is choosing speed of access over the toolset; choosing Node is choosing the toolset over proximity.",
+    "junior": "Next.js has two runtimes for request-handling code. The [[node-runtime|Node.js runtime]] is the default for route handlers and pages: it is a full Node process with fs, net, child_process, crypto, native modules, database drivers and long-lived memory. The [[edge-runtime|Edge runtime]] is a lightweight JavaScript environment built on V8 isolates: it provides the Web platform APIs — fetch, Request, Response, URL, TextEncoder, Web Crypto, ReadableStream — so it can do network requests and streaming, but not Node APIs such as fs or native modules, and each isolate has resource limits. Middleware runs on the edge runtime. For a route handler or a page, `export const runtime = 'edge'` opts it into edge, while the default or `'nodejs'` keeps it on Node. You choose by workload: edge for things close to the user and cheap — auth checks, redirects, rewrites, header and cookie changes, geo targeting, A/B tests, light fetch orchestration and streaming responses — and Node for anything that needs a database driver, the file system, heavy CPU, a native dependency or a library that expects Node. A database from the edge works only through an HTTP-based client; raw TCP drivers and the fs API do not exist there. Since Next.js 15.2 middleware can also run on Node through proxy.ts when you genuinely need full Node APIs in middleware.",
+    "senior": "The decision is about where the work runs relative to the data and the user, and what the runtime guarantees. Edge isolates start near-instantly and run close to the visitor, which is right for the fast decisions that happen before the request reaches the application: session cookie checks, redirects, locale and geo rewrites, bot and rate-limit gates, header normalization — code that is short, stateless and CPU-light. Their limits are real: no Node built-ins or native modules, no dynamic code evaluation in many environments, a capped CPU and memory budget per request, and no shared memory between isolates, so a module-level cache is not a cache. That makes the edge a bad home for database-backed route handlers or long-running jobs, and it is why the usual pattern is edge middleware for the lightweight gate and the Node runtime for the page that talks to the database, with caching and revalidation handled by the framework's data cache rather than by ad hoc memory. Edge does make sense for route handlers that stream from an upstream HTTP API: reading a fetch body and returning a Response stream with a low time-to-first-byte is exactly the workload isolates are built for. The other trade is compatibility: an edge bundle must be self-contained and web-standard, so libraries that use Node APIs or dynamic requires break, and observability and debugging are thinner than in Node. The default runtime stays Node because most libraries and database clients expect it; reach for edge when latency or streaming is the goal and the code fits inside web APIs. Next.js 15 lets the default be configured per project with a nodejs runtime option, and proxy.ts covers the case where middleware needs Node.",
+    "underTheHood": "Edge runtime code runs inside a [[v8-isolate|V8 isolate]] — the same engine as a browser tab, on a host that keeps many isolates in one process. Each isolate has its own JS heap, starts in milliseconds and may be reused for multiple requests, but nothing guarantees which isolate a request lands in, so globals and module state are not shared. The environment supplies the Web platform: fetch built on the host's sockets, Request/Response and streams from the Web Streams standard, crypto.subtle for Web Crypto and TextEncoder/URL, and no Node libuv layer, so fs, net and native addons are absent and the module system is bundled ahead of time. Node runtime code runs in a Node process (or a serverless Node function): the full standard library, dynamic import and native addons are available, at the cost of a slower cold start and a single region in the common serverless case. Next.js compiles edge-targeted routes to a self-contained bundle against the edge API surface and fails the build if a dependency pulls in Node built-ins a Node target would allow. For middleware the output is the edge bundle; a Node middleware in proxy.ts uses the Node process instead. In both runtimes Next.js wraps the raw request in NextRequest and the response in NextResponse, so cookies, redirects and streaming are the same API regardless of where the code actually runs."
+  },
+  "rosettaStone": {
+    "react": "React itself is runtime-agnostic: components are just JavaScript, so any runtime question is about the host. Next.js picks Node or the edge per route, and server components run wherever their route's runtime runs.",
+    "vue": "Nuxt/Nitro targets both: the node-server preset runs in a Node process and platform presets such as Cloudflare Workers compile the server to a V8 isolate environment with Web APIs and no fs. The same split applies to route handlers and server routes.",
+    "angular": "Angular SSR runs on a Node server; to deploy in an isolate environment you need an adapter that bundles the server for the web-standard runtime. The typical configuration is Node for the app server and the CDN for static assets.",
+    "svelte": "SvelteKit uses adapters for the same split: adapter-node runs a Node server, while adapter-cloudflare and similar build for V8 isolates with Web APIs and no Node built-ins; load functions and endpoints are compiled to whichever runtime the adapter targets."
+  },
+  "codeComparison": {
+    "title": "A route marked for the edge while using fs and a TCP database driver vs the right runtime for each job",
+    "summary": "The first version marks a report route for the edge runtime but reads the file system and uses a Postgres client that needs TCP sockets, so the bundle fails or the query never runs; the middleware in the same file blocks on a database query. The second uses web-standard code at the edge — a cookie check and redirect — and keeps the database-backed route on the Node runtime, streaming its response.",
+    "legacyOrBad": {
+      "label": "Edge runtime with Node APIs and a database in middleware",
+      "snippet": "export const runtime = 'edge';\nimport fs from 'node:fs';                     // ❌ no fs on edge\nimport pg from 'pg';                          // ❌ needs net/native sockets\nawait pg.query('select * from report');       // ❌ never runs in an isolate",
+      "fullFile": {
+        "filename": "report-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the route asks for the edge runtime, then uses Node-only APIs.\n// The edge target has no fs and no TCP sockets, so the import fails the\n// edge bundle and the query can never run.\nimport fs from 'node:fs';\nimport pg from 'pg';\n\n// ❌ Edge runtime has Web APIs only: no file system, no native modules.\nexport const runtime = 'edge';\n\nconst pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });\n\nexport async function GET() {\n  // ❌ fs is unavailable on edge (and reading a file per request would be\n  //    wrong even on Node; that is what imports and caches are for).\n  const template = fs.readFileSync('./reports/summary.html', 'utf8');\n\n  // ❌ pg needs net/TCP and native bindings; the edge runtime has neither.\n  const result = await pool.query('select id, total from invoices');\n\n  return new Response(template + JSON.stringify(result.rows), {\n    headers: { 'content-type': 'text/html' }\n  });\n}\n\n// ❌ And middleware is always edge: putting a database query in it turns\n// every request into a cold, slow, failing decision before any page runs.\n// export async function middleware(request: NextRequest) {\n//   const session = await pool.query('select * from sessions where ...');\n//   ...\n// }\n// ❌ The same mistake in a different shape: caching query results in a\n// module-level Map on the edge. Isolates are ephemeral and not shared, so\n// the next request likely lands on an isolate with an empty map."
+      }
+    },
+    "modernOrGood": {
+      "label": "Edge middleware for the cookie gate, Node runtime for the database route",
+      "snippet": "// middleware.ts — edge: cookie + auth check, redirect\nconst session = await verifyJwt(request.cookies.get('session')?.value); // Web Crypto ✅\n// report route — node: fs, pg, streaming response\nexport const runtime = 'nodejs'; export const dynamic = 'force-dynamic';",
+      "fullFile": {
+        "filename": "report-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: each runtime gets the job it can do. Middleware at the edge\n// makes a fast cookie/redirect decision with Web Crypto; the database-backed\n// route handler runs on Node and streams its response.\n\n// ── middleware.ts (always edge, Web-standard APIs only) ───────────────\nimport { NextResponse, type NextRequest } from 'next/server';\n\nexport async function middleware(request: NextRequest) {\n  const token = request.cookies.get('session')?.value;\n  // ✅ Web Crypto is available on the edge: verify a signed cookie without\n  //    any Node module, then redirect before the route even runs.\n  const valid = token ? await verifyJwt(token) : false;\n  if (!valid) {\n    return NextResponse.redirect(new URL('/login', request.url)); // ✅ cheap\n  }\n  // ✅ Forward the pathname as a header for the Node route, and tag geo data\n  //    the platform already provides instead of doing lookups at the edge.\n  const headers = new Headers(request.headers);\n  headers.set('x-pathname', request.nextUrl.pathname);\n  return NextResponse.next({ headers });\n}\n\nexport const config = { matcher: ['/reports/:path*'] }; // ✅ edge only where needed\n\n// ── app/api/report/route.ts (Node runtime: fs, pg, streaming) ──────────\n// export const runtime = 'nodejs'; // ✅ the default, shown explicitly\nexport const dynamic = 'force-dynamic';\nexport async function GET() {\n  // ✅ Node has fs, native modules and TCP database drivers. In practice the\n  //    query goes through an internal package, with the pg pool created at\n  //    module scope so it is reused by warm invocations.\n  const rows = await db.query('select id, total from invoices');\n\n  // ✅ Streaming via Web Streams still works on Node: send a chunk per row\n  //    instead of waiting for the whole report, with a low time-to-first-byte.\n  const encoder = new TextEncoder();\n  const stream = new ReadableStream({\n    start(controller) {\n      for (const row of rows) {\n        controller.enqueue(encoder.encode(`${row.id}: ${row.total}\\n`));\n      }\n      controller.close();\n    }\n  });\n  return new Response(stream, { headers: { 'content-type': 'text/plain' } });\n}\n\n// ✅ When would this route use the edge runtime? Only if it stopped touching\n// the database and instead proxied a fetch to an HTTP API close to the user,\n// streaming the body through — that is web-standard work an isolate can do.\n// ✅ And if middleware ever genuinely needs Node APIs, Next.js 15.2+ lets it\n// run on the Node runtime via proxy.ts instead of the edge.\n\nasync function verifyJwt(token: string) {\n  // ✅ Web Crypto + TextEncoder + URLSearchParams: all edge-safe.\n  const data = new TextEncoder().encode(token);\n  const digest = await crypto.subtle.digest('SHA-256', data);\n  return digest.byteLength === 32;\n}\ndeclare const db: { query(sql: string): Promise<Array<{ id: string; total: number }>> };"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between the Edge runtime and the Node.js runtime in Next.js?",
+      "contextIntro": "The core comparison, where the strong answer names the API surface, placement, limits and which runtime each feature uses by default.",
+      "detailedAnswer": "The Node.js runtime is the default for route handlers and pages: a Node environment with fs, net, crypto, native modules, database drivers and long-lived memory. The Edge runtime is a V8-isolate environment with Web platform APIs only — fetch, Request, Response, URL, Web Crypto, TextEncoder, streams — running close to the user with fast starts and resource caps but without Node built-ins or native modules. Middleware always runs on the edge; a page or route handler can opt into edge with export const runtime = 'edge', otherwise it stays on Node. Pick by workload: edge for short, stateless, latency-sensitive decisions such as auth checks, redirects, header and cookie rewrites, geo and A/B routing, and streaming from an upstream HTTP API; Node for database access, the file system, heavy CPU and any dependency that expects Node. Since Next.js 15.2 middleware can run on Node via proxy.ts.",
+      "trapWarning": "The junior answer is that the edge is just Node running in more regions, when it is a different JavaScript environment without the Node API surface. The second trap is saying route handlers are edge by default, when Node is the default and edge is opt-in. The third is thinking middleware can run anywhere, when it is edge (or Node middleware via proxy.ts) and runs before every matched request."
+    },
+    {
+      "question": "Why can't you use the file system, native modules or most database clients in edge code?",
+      "contextIntro": "A mechanism question about what an isolate can and cannot provide, and the practical consequence for data access.",
+      "detailedAnswer": "An edge isolate is a V8 JavaScript engine instance on a shared host, with no Node libuv layer, so there is no fs, no net, no child_process and no way to load a native addon; for the same reason dynamic code evaluation is restricted in many edge hosts and the bundle has to be statically self-contained. A database driver that opens a TCP socket cannot work in that environment; an HTTP-based client can, because fetch is a Web API, and that is why edge databases are accessed through HTTP or through a driver written for workers. Next.js enforces the shape at build time by targeting the edge API surface, so a dependency that pulls in Node built-ins fails the build rather than failing mysteriously at runtime. The practical rule is that database access lives in a Node route handler or server component, while the edge handles decisions that do not need a socket: cookie validation with Web Crypto, redirects, rewrites and proxying an HTTP fetch.",
+      "trapWarning": "The junior answer is that a database works from the edge as long as the database is geographically close, which ignores that there is no socket API at all. The second trap is fixing the build error by adding a polyfill for a Node module like fs, which cannot provide a real filesystem. The third is expecting eval or new Function to work at the edge because it works in Node, when many isolate platforms forbid dynamic code generation."
+    },
+    {
+      "question": "Can you keep shared state or a cache in memory in an edge function? How does that differ from Node?",
+      "contextIntro": "An architecture question about isolate lifetime and state that catches people who treat the edge like a long-lived server.",
+      "detailedAnswer": "Not reliably. Edge isolates are created per region and per demand, their module state and globals live only inside that isolate, and requests are distributed across isolates without a guarantee that the next one lands on the same instance or the same region; an isolate may be reused, which makes a memory cache look like it works in testing and then miss in production. A Node runtime can keep a pool or an in-memory cache while the process stays warm, but on serverless it too can be replaced at any time. The portable answer is external state: the framework's data cache for fetch and cached functions, a key-value store or an HTTP cache for shared values, and cookies or tokens for per-user state. That is also why a database query in edge middleware is doubly wrong: it is slow enough to matter on every request and it has no way to keep a connection warm.",
+      "trapWarning": "The junior answer is to cache query results in a module-level Map inside an edge function, which appears to work in development and fails across isolates. The second trap is a rate limiter that counts requests in memory at the edge, when it needs a shared store per region. The third is assuming Node's in-memory cache survives deploys or serverless scaling, when it is only a best-effort optimisation."
+    },
+    {
+      "question": "When would you still choose the edge runtime, and when should you keep a route on Node?",
+      "contextIntro": "A design question about the trade-off, where the strong answer names concrete workloads rather than saying edge is faster.",
+      "detailedAnswer": "Choose the edge when the work is small, stateless and latency-sensitive: a cookie or token check before the request hits the origin, redirects and rewrites, header normalization, locale and geo targeting, A/B assignment, bot and rate-limit gates using a shared store, and proxying or streaming an upstream HTTP API so the first byte reaches the user sooner. Keep a route on Node when it needs a database driver, the file system, a native dependency, significant CPU, or libraries that assume Node; rendering database-backed pages with the framework's caching and revalidation, or handling webhooks that verify signatures with Node crypto, are typical Node work. The edge is also a compatibility decision: every dependency in its bundle must be web-standard, and the debugging and profiling story is thinner than in Node. Most apps end up with edge middleware plus Node pages, which is the intended default; reaching for the edge across the application usually pays latency for limitations it does not need.",
+      "trapWarning": "The junior answer is that the edge is always faster so everything should move there, ignoring that metadata access and connection setup can make a database-backed edge route slower than a warm Node route. The second trap is putting a business-logic-heavy path in middleware because it runs early. The third is choosing edge for CPU-heavy work such as image processing or large JSON transforms, when isolates have tight CPU budgets."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which runtime does Next.js middleware use, and which API is available there?",
+      "options": [
+        "The Node.js runtime, with full fs and database drivers",
+        "The Edge runtime, with Web APIs such as fetch, Request, Response and Web Crypto but no Node built-ins",
+        "Whichever runtime the page uses",
+        "A browser Web Worker with DOM access"
+      ],
+      "correctIndex": 1,
+      "explanation": "Middleware runs on the edge runtime by default: V8 isolates with web-standard APIs and no fs or native modules (Next.js 15.2+ adds a Node middleware option via proxy.ts). A page's runtime setting does not apply to middleware, and an edge isolate is not a browser worker and has no DOM."
+    },
+    {
+      "question": "A route handler marked runtime = 'edge' imports a database driver that opens a TCP connection. What happens?",
+      "options": [
+        "It works, just with more latency",
+        "The build fails or the import cannot be bundled for the edge because the edge runtime has no net or native addons",
+        "The driver automatically switches to HTTP",
+        "Next.js silently runs it on Node instead"
+      ],
+      "correctIndex": 1,
+      "explanation": "The edge target only has Web platform APIs, so Node built-ins and native modules are unavailable and Next.js's edge build rejects them. A driver that needs TCP sockets cannot run there; use a Node route handler or an HTTP-based data client instead."
+    },
+    {
+      "question": "Which task fits the edge runtime best?",
+      "options": [
+        "Generating a PDF report from database rows and writing it to disk",
+        "Checking a signed session cookie and redirecting unauthenticated visitors to login",
+        "A cron job that imports a large CSV and normalizes it over ten minutes",
+        "Querying an inventory table and joining three relations"
+      ],
+      "correctIndex": 1,
+      "explanation": "A cookie check plus redirect is short, stateless and CPU-light — exactly what edge middleware is for, and Web Crypto can verify the signature without Node modules. The other three need database access, the file system or long CPU work, which are Node runtime jobs."
+    }
+  ]
+}

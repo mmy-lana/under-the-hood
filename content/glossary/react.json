@@ -624,5 +624,20 @@
     "term": "'use cache' Directive",
     "eli5": "Next.js 15's opt-in cache annotation for an async function or component, covering database queries and other async work and not just fetch. It is part of Dynamic IO, where caching is explicit rather than default.",
     "relatedTopic": "/frontend/nextjs/dynamic-io-cache-flag"
+  },
+  "edge-runtime": {
+    "term": "Edge Runtime",
+    "eli5": "Next.js's lightweight runtime for edge functions: V8 isolates with Web platform APIs (fetch, Request, Response, Web Crypto, streams) running close to users, but no Node built-ins, native modules or shared memory. Middleware always runs here.",
+    "relatedTopic": "/frontend/nextjs/edge-runtime-vs-node-runtime-in-next-js"
+  },
+  "node-runtime": {
+    "term": "Node.js Runtime",
+    "eli5": "Next.js's default server runtime: a full Node process with fs, net, native modules and database drivers, good for database access, file system work and heavy compute. Route handlers and pages use it unless marked runtime = 'edge'.",
+    "relatedTopic": "/frontend/nextjs/edge-runtime-vs-node-runtime-in-next-js"
+  },
+  "v8-isolate": {
+    "term": "V8 Isolate",
+    "eli5": "An isolated instance of V8's JavaScript engine with its own heap inside a shared process, used by edge and worker platforms. Isolates start in milliseconds and do not share state with each other, which is why module-level caches do not work at the edge.",
+    "relatedTopic": "/frontend/nextjs/edge-runtime-vs-node-runtime-in-next-js"
   }
 }
