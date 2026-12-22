@@ -3068,5 +3068,30 @@
     "term": "cgo",
     "eli5": "Calling C from Go. Enabling it (CGO_ENABLED=1, or cgo-only dependencies) pulls in libc, dynamic linking, a C toolchain for cross-compiles and slower builds; it also switches the DNS resolver to libc. Pure-Go builds use CGO_ENABLED=0 for static binaries.",
     "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
+  },
+  "error-wrapping": {
+    "term": "Error Wrapping (%w)",
+    "eli5": "`fmt.Errorf(\"load user %d: %w\", id, err)` adds context while preserving the cause via `Unwrap() error`; use `%v` to format only (loses the chain). Multiple `%w` in one Errorf (Go 1.20) and `errors.Join` produce `Unwrap() []error`. Never rebuild with `errors.New(err.Error())` — the chain and Is/As stop working.",
+    "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
+  },
+  "sentinel-error": {
+    "term": "Sentinel Error",
+    "eli5": "A package-level error value for a stable, comparable condition — e.g. `var ErrNotFound = errors.New(\"not found\")`, `io.EOF`, `sql.ErrNoRows`, `fs.ErrNotExist`, `context.Canceled` — checked through any wrapping with `errors.Is(err, ErrNotFound)`, never `err ==` on wrapped values or string comparison.",
+    "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
+  },
+  "errors-is-as": {
+    "term": "errors.Is / errors.As",
+    "eli5": "Stdlib error inspection: `errors.Is` walks the Unwrap chain (and custom Is methods) comparing target values; `errors.As(err, &target)` walks looking for an assignable type (e.g. `*ValidationError`). Since Go 1.20 chains can branch (`Unwrap() []error` via `errors.Join`/multi-%w) and both traverse all branches.",
+    "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
+  },
+  "panic-recover": {
+    "term": "panic / recover",
+    "eli5": "Go's escape hatch for programmer bugs/invariant violations (nil map write, out-of-range): `panic` unwinds unwinding the goroutine running defers; `recover()` inside a `defer` in the SAME goroutine stops unwinding and returns the value. A panic in another goroutine is not caught and crashes the process; HTTP middleware recovers at the boundary and returns a JSON 500, goroutines guard themselves. Not for expected failures.",
+    "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
+  },
+  "defer": {
+    "term": "defer",
+    "eli5": "Runs a call when the enclosing function returns (LIFO), including during panic unwinding — Go's try/finally; arguments evaluated at the defer statement. Open-coded since Go 1.14 (cheap); defers inside a loop run at function end (accumulate), and `os.Exit`/`log.Fatal` skip them. Use with named returns to join Close errors.",
+    "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
   }
 }
