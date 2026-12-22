@@ -363,5 +363,41 @@
       "svelte": "Svelte hydration after SSR"
     },
     "relatedTopic": "/frontend/react/server-components-boundary"
+  },
+  "suspense": {
+    "term": "Suspense",
+    "eli5": "React's boundary for pausing part of a render while data arrives: a component that is not ready yet 'throws' its promise, and the nearest boundary shows a fallback until it resolves. It is a rendering mechanism, not a data fetcher.",
+    "equivalents": {
+      "angular": "deferrable views / @defer blocks with a placeholder",
+      "vue": "Suspense with an async setup component",
+      "svelte": "{#await} blocks or a loading state",
+      "vanilla": "a manual loading flag in the component"
+    },
+    "relatedTopic": "/frontend/react/suspense-data-fetching-throw"
+  },
+  "suspense-boundary": {
+    "term": "Suspense Boundary",
+    "eli5": "The component that catches a thrown pending promise and renders its fallback, then re-renders the subtree when the promise resolves. It only handles pending promises — rejected ones need an error boundary.",
+    "relatedTopic": "/frontend/react/suspense-data-fetching-throw"
+  },
+  "transition": {
+    "term": "Transition (React)",
+    "eli5": "A state update marked as non-urgent so urgent interactions like typing can interrupt it. The UI shows the old content until the new render is ready, and isPending tells you one is in flight.",
+    "equivalents": {
+      "angular": "deferrable views and signals with a loading state",
+      "vue": "deferred updates via the scheduler queue",
+      "svelte": "async updates scheduled in a microtask"
+    },
+    "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
+  },
+  "start-transition": {
+    "term": "startTransition",
+    "eli5": "The function that wraps an update and marks it as a transition: one call for a value update, the hook form for isPending. In React 19 the callback may be async, so awaiting an action inside it keeps isPending true until it settles.",
+    "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
+  },
+  "lane": {
+    "term": "Lane (React)",
+    "eli5": "A bitmask marking which priority an update has: a synchronous input lane beats a transition lane, and the work loop renders the highest-priority lanes it can. Interrupted transition work is picked up again later.",
+    "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
   }
 }
