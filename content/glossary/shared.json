@@ -1638,5 +1638,30 @@
     "term": "Preview Deployment",
     "eli5": "A per-pull-request deployment to a unique URL with its own environment, so reviewers and E2E tests hit the real built app before merging. Hosts like Vercel, Netlify and Cloudflare Pages create and tear them down automatically.",
     "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
+  },
+  "semver": {
+    "term": "Semantic Versioning (SemVer)",
+    "eli5": "The MAJOR.MINOR.PATCH promise: PATCH for backwards-compatible fixes, MINOR for backwards-compatible additions, MAJOR for changes that break existing consumers. npm ranges, lockfiles and dependency bots all reason from this contract.",
+    "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
+  },
+  "breaking-change": {
+    "term": "Breaking Change",
+    "eli5": "Any change that makes existing consumer code stop working or behave differently: removed or renamed exports, narrowed types, new required options, changed defaults, a raised peer dependency or dropped runtime version. SemVer majors are for these.",
+    "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
+  },
+  "peer-dependency": {
+    "term": "Peer Dependency",
+    "eli5": "A dependency a package expects its host to provide (a plugin declaring the host library it works with). It is resolved by the consumer at the top level, so a change in the peer range is often a breaking change for consumers.",
+    "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
+  },
+  "prerelease": {
+    "term": "Prerelease",
+    "eli5": "A version marked as not yet stable (2.0.0-beta.1), sorting before the final release and published on a dist-tag like next rather than latest. It lets people try a major before it is the default.",
+    "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
+  },
+  "changesets": {
+    "term": "Changesets",
+    "eli5": "A release tool that records a human-chosen change type (major, minor, patch) per package as part of a pull request, then generates version bumps, changelogs and publish commands, including updates to dependents and peer ranges in a monorepo.",
+    "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
   }
 }
