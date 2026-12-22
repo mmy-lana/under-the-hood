@@ -399,5 +399,31 @@
     "term": "Lane (React)",
     "eli5": "A bitmask marking which priority an update has: a synchronous input lane beats a transition lane, and the work loop renders the highest-priority lanes it can. Interrupted transition work is picked up again later.",
     "relatedTopic": "/frontend/react/use-transition-concurrent-lanes"
+  },
+  "error-boundary": {
+    "term": "Error Boundary",
+    "eli5": "A React component that catches errors thrown while its descendants render, and shows a fallback interface instead of letting the whole page go blank. It still has to be a class component in React 19, with two lifecycle methods doing the work.",
+    "equivalents": {
+      "angular": "an ErrorHandler implementation plus component-level error state",
+      "vue": "errorCaptured on a component or app.config.errorHandler globally",
+      "svelte": "svelte:boundary with an onerror handler and failed snippet",
+      "vanilla": "try/catch around the risky call plus an error element"
+    },
+    "relatedTopic": "/frontend/react/error-boundaries"
+  },
+  "get-derived-state-from-error": {
+    "term": "getDerivedStateFromError",
+    "eli5": "The static class method React calls during a failed render to get the state that switches the boundary to its fallback. It must be pure and only return state — logging belongs in componentDidCatch.",
+    "relatedTopic": "/frontend/react/error-boundaries"
+  },
+  "component-did-catch": {
+    "term": "componentDidCatch",
+    "eli5": "The lifecycle method React calls after a descendant error has been caught. It receives the error and the component stack, which is where a boundary reports the failure to telemetry rather than rendering the fallback.",
+    "relatedTopic": "/frontend/react/error-boundaries"
+  },
+  "reset-keys": {
+    "term": "Reset Keys",
+    "eli5": "Values a boundary compares to decide it should reset rather than stay stuck on the fallback — typically the route id or record id. When one changes, the failed subtree remounts fresh, which react-error-boundary exposes as a prop.",
+    "relatedTopic": "/frontend/react/error-boundaries"
   }
 }

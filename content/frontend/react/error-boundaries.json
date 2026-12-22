@@ -1,0 +1,117 @@
+{
+  "id": "error-boundaries",
+  "title": "Error boundaries",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (class-only boundaries; react-error-boundary; createRoot error options)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "error-boundaries",
+    "error-handling",
+    "get-derived-state-from-error",
+    "component-did-catch",
+    "fallback-ui",
+    "recovery"
+  ],
+  "prerequisites": [
+    "Class components and lifecycle methods",
+    "try/catch and how exceptions propagate up a call stack",
+    "Suspense boundaries: they handle pending work, not errors"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a house wired room by room, each room on its own fuse in a box on the wall. When one appliance short-circuits in the kitchen, that room's fuse trips and the kitchen goes dark, but the bedroom and the porch lights stay on. Somebody walks to the box, sees which fuse is out, and can press the little reset button to try that room again. If there were no box of separate fuses and just one main switch, a short in the kitchen would black out the whole house. An error boundary is a fuse per part of your interface: the broken part goes dark and shows a calm message while the rest of the page keeps working, and a retry button is the reset.",
+    "junior": "An [[error-boundary|error boundary]] is a React component that catches errors thrown while rendering a part of the tree beneath it and renders a fallback instead of letting the whole page unmount. In React it is still a class component: static [[get-derived-state-from-error|getDerivedStateFromError]](error) returns the state that shows the fallback, and [[component-did-catch|componentDidCatch]](error, info) runs after the catch so you can log the error and info.componentStack. You wrap a subtree with it, for example ErrorBoundary around the comments panel, so a crash in comments leaves the rest of the page intact. Errors that reach it are the ones thrown during rendering, in lifecycle methods and in constructors of descendants, plus errors React catches through its effect handling — not errors thrown in event handlers, not errors in setTimeout or un-awaited promise callbacks, not server-rendering errors, and not errors thrown by the boundary itself. Those need ordinary try/catch and promise rejection handling, or to be turned into state that a render throws so the boundary can catch it. To let a user recover, the boundary needs a way to reset: clear its error state on a retry button, or remount the subtree by giving it a new key. Most codebases use a small wrapper from a library such as react-error-boundary, which gives a function-component API around the class and helpers for reset keys and fallback components.",
+    "senior": "Error boundaries are a reliability architecture more than a React feature: the question is where you put them and what the user gets when one fires. Route-level boundaries keep a broken page from blanking the shell, while component-level boundaries around independent widgets contain a failure to the thing that failed — a broken chart should not take down the navigation beside it. A boundary at the root is worth having, but only as a last line of defence, along with the root-level error reporting hooks React 19 exposes on createRoot: one callback for errors React caught, one for uncaught errors and one for recoverable ones such as hydration mismatches. Logging belongs in componentDidCatch: capture the error, the component stack and a non-PII identifier of the screen so telemetry groups real crashes, and be careful not to flood the logger when a render loop fails repeatedly. That same boundary is where a recovery strategy lives. [[reset-keys|Reset keys]] tied to the route or record id make a new record start clean; a retry that increments a key remounts the failed subtree; a boundary that cannot reset should at least offer a way out, and its fallback must never throw, because a failing fallback escalates to the next boundary. Do not use boundaries for expected failures: a validation error or a 404 is data, handled in logic, while a boundary is for bugs. And remember the gaps: event handler throws, rejections in timers, server rendering failures and errors in the boundary itself all bypass it, which is why async boundaries need their own handling — wrap the awaited call in try/catch and either show inline error state or rethrow during render from state so a boundary can still provide the fallback.",
+    "underTheHood": "During the render phase React executes components in a work loop, and a throw does not escape to the host as a normal exception; it is caught by the reconciler around each unit of work. React looks up the fiber's ancestors for the nearest one whose type is configured to catch errors, a class with getDerivedStateFromError or componentDidCatch, and records the error on it; on the way down it also records the component stack for logging. The boundary fiber is then updated in the same render at the current priority, scheduling a retry that renders its fallback branch instead of its normal children, and flags the boundary as having captured an error, after which the commit phase invokes componentDidCatch with the error and the component stack. In development, the error is also rethrown or logged after React's own handling so the dev overlay shows the true component stack, which is why dev and production can look different in behaviour. Both phases are shared with Suspense: a thrown promise suspends a subtree, a thrown error fails it, and the same unwind and retry machinery runs for each, which is why a boundary must not assume it is the only thing that could have turned into a fallback. The root options added in React 19 hook the same error path at the top: errors that reached a boundary call the caught hook, errors with no boundary call the uncaught hook, and hydration mismatches call the recoverable hook; all of them run after commit and are the place for a global reporter. None of this catches errors thrown outside the reconciler, such as an exception in an event listener or a rejected promise nobody awaited, because those never pass through React's work loop."
+  },
+  "rosettaStone": {
+    "react": "A class component with getDerivedStateFromError and componentDidCatch catches render-time errors from the subtree below it and shows a fallback; react-error-boundary wraps that pattern with a function component and reset keys. Errors in handlers and async callbacks do not reach it, and React 19 root options add global caught and uncaught reporting.",
+    "angular": "A global ErrorHandler class handles errors Angular reports from change detection and subscriptions, while a component-level failure is often expressed by catching in the observable or using a signal-based error state to show a local fallback. Angular 19 adds a default error handler and an ErrorHandler provider contract, but there is no built-in fallback UI switch per subtree.",
+    "vue": "A component can declare an errorCaptured hook that stops an error from a descendant and renders its own fallback, and app.config.errorHandler catches anything that escaped to the top. Errors from async setup inside Suspense also surface through the boundary's errorCaptured or the global handler.",
+    "svelte": "A svelte:boundary element wraps a subtree with an onerror handler and a failed snippet that renders when the block throws, which is the closest thing to an error boundary. Routing errors in SvelteKit land in the nearest +error.svelte page, and a handleError hook is where server errors are logged."
+  },
+  "codeComparison": {
+    "title": "One crash taking the whole page down vs a boundary that contains and recovers",
+    "summary": "Without a boundary a throw inside a small widget unmounts the entire app and leaves a blank screen, while failures in async code vanish into the console. With a boundary around each independent panel, the rest of the page stays alive, the user gets a retry and the error is reported once with a component stack.",
+    "legacyOrBad": {
+      "label": "No boundary, and a handler error swallowed",
+      "snippet": "function App() { return <Dashboard />; }   // ❌ one throw in Dashboard blanks the page\n<button onClick={() => { total.price(); }}> // ❌ throws in a handler — never caught\nuseEffect(() => { fetchData().then(setData); }, []); // ❌ rejection is unhandled",
+      "fullFile": {
+        "filename": "dashboard-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: no error boundary anywhere, and every other failure is ignored.\nfunction App() {\n  return <Dashboard />; // ❌ a throw in Dashboard or any child unmounts the app\n}\n\nfunction Dashboard() {\n  // ❌ A handler that throws: React see no error during render, and the browser\n  // logs uncaught TypeError — the screen just stops responding.\n  function onRefresh() {\n    const total = computeTotal(nothing);\n    total.price.toFixed(2);\n  }\n\n  // ❌ A rejected promise nobody handled: React never sees it either.\n  useEffect(() => {\n    fetch('/api/stats')\n      .then((res) => res.json())\n      .then((data) => setStats(data)); // ❌ no catch, no cancel, no setState guard\n  }, []);\n\n  // ❌ A rendering bug that throws on some data: the whole page goes white.\n  return (\n    <div>\n      <button onClick={onRefresh}>refresh</button>\n      <Stats data={stats} />\n    </div>\n  );\n}\n\ndeclare function computeTotal(value: any): { price: number };\nlet nothing: any = null;\nlet stats: any = null;\nfunction setStats(value: any) { stats = value; }\ndeclare function Stats(props: { data: any }): JSX.Element;"
+      }
+    },
+    "modernOrGood": {
+      "label": "A boundary around each widget, logging in one place, retry by reset",
+      "snippet": "<ErrorBoundary fallback={<PanelFallback onRetry={() => setKey(k => k + 1)} />} onError={report}>\n  <StatsPanel client={client} />\n</ErrorBoundary> // ✅ the rest of the page stays up",
+      "fullFile": {
+        "filename": "dashboard-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: the class boundary (still the only way to write one), small enough\n// to hold in your head and with a reset via a key change.\ninterface BoundaryProps {\n  children: React.ReactNode;\n  fallback: (reset: () => void, error: Error) => React.ReactNode;\n  onError: (error: Error, stack: string | undefined) => void;\n}\n\ninterface BoundaryState {\n  error: Error | null;\n  resetKey: number;\n}\n\nclass ErrorBoundary extends React.Component<BoundaryProps, BoundaryState> {\n  state: BoundaryState = { error: null, resetKey: 0 };\n\n  static getDerivedStateFromError(error: Error): Partial<BoundaryState> {\n    // ✅ Render the fallback on the same pass instead of a blank frame.\n    return { error };\n  }\n\n  componentDidCatch(error: Error, info: React.ErrorInfo): void {\n    // ✅ Logging lives here, with the component stack for debugging.\n    this.props.onError(error, info.componentStack ?? undefined);\n  }\n\n  reset = (): void => {\n    // ✅ Retrying remounts the subtree with a fresh key and clears the error.\n    this.setState((s) => ({ error: null, resetKey: s.resetKey + 1 }));\n  };\n\n  render(): React.ReactNode {\n    if (this.state.error) {\n      return this.props.fallback(this.reset, this.state.error);\n    }\n    return <React.Fragment key={this.state.resetKey}>{this.props.children}</React.Fragment>;\n  }\n}\n\n// ✅ In the app: one boundary per independent panel, so a broken panel does not\n// blank the page, and the error is reported once with its stack.\nfunction App() {\n  const report = (error: Error, stack?: string) => {\n    sendToReporter({ error, componentStack: stack, screen: 'dashboard' });\n  };\n\n  return (\n    <Page>\n      <ErrorBoundary onError={report} fallback={(reset, error) => (\n        <div role=\"alert\">\n          <p>The stats panel failed to load.</p>\n          <button onClick={reset}>try again</button>\n        </div>\n      )}>\n        <StatsPanel />\n      </ErrorBoundary>\n      {/* ✅ The rest of the page stays interactive when that panel throws. */}\n      <nav>…</nav>\n    </Page>\n  );\n}\n\n// ✅ Errors outside the render pass need their own handling: a try/catch in the\n// handler, and a real error state for the rejected request.\nfunction StatsPanel() {\n  const [error, setError] = useState<string | null>(null);\n\n  function onRefresh() {\n    try {\n      const total = computeTotal(snapshot);\n      console.log(total.price.toFixed(2));\n    } catch (caught) {\n      reportError(caught); // ✅ handled instead of thrown into the void\n    }\n  }\n\n  useEffect(() => {\n    const controller = new AbortController();\n    fetch('/api/stats', { signal: controller.signal })\n      .then((res) => res.json())\n      .then((data) => setStats(data))\n      .catch((caught) => {\n        if (caught instanceof Error && caught.name !== 'AbortError') setError(caught.message);\n      });\n    return () => controller.abort();\n  }, []);\n\n  return <div>{error ? <p role=\"alert\">{error}</p> : <button onClick={onRefresh}>refresh</button>}</div>;\n}\n\ndeclare function sendToReporter(entry: { error: Error; componentStack?: string; screen: string }): void;\nfunction reportError(caught: unknown) { console.error(caught); }\ndeclare function Page(props: { children: React.ReactNode }): React.ReactNode;\ndeclare function computeTotal(value: any): { price: number };\nlet snapshot: any = null;\ndeclare function fetch(input: string, init?: { signal: AbortSignal }): Promise<{ json(): Promise<any> }>;\ndeclare function Stats(props: { data: any }): JSX.Element;\ndeclare function setStats(data: any): void;"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does an error boundary catch, and what does it not catch?",
+      "contextIntro": "The definition question, and the answer has to include the gaps because the gaps are where production bugs hide.",
+      "detailedAnswer": "A boundary catches errors thrown while React is rendering the subtree below it: inside component render, in lifecycle methods such as componentDidMount, in constructors, and in effects on the commit path, because React routes those through the same error handling. It does not catch errors thrown in event handlers, errors in callbacks that are not React-managed such as setTimeout, un-awaited promise rejections, server-rendering failures, or errors thrown by the boundary itself. Those need normal try/catch and rejection handling; if a boundary is wanted for a failure in async code, the handler catches it and puts the error in state, then render throws it so the boundary can show the fallback. An error thrown in a boundary's own fallback bubbles to the next boundary above it, so a fallback must be simple and safe.",
+      "trapWarning": "The junior answer is that error boundaries catch every error in the subtree, including a failed fetch in a click handler. The second trap is claiming a rejected promise will be caught when the component awaits inside a `try` — only what React calls can be caught by React. The third is putting the error state in a functional component and expecting the boundary to see it, which never happens."
+    },
+    {
+      "question": "Why is an error boundary still a class component, and how would you write one today?",
+      "contextIntro": "This checks the class-component gap and whether the candidate can name the practical solution without reinventing it.",
+      "detailedAnswer": "React has not added an official hook or function-component form for error boundaries, because they rely on two class-specific lifecycle hooks: the static getDerivedStateFromError, which returns the state that renders the fallback during a render failure, and componentDidCatch, which receives the error and component stack after the commit. Most code uses a small class component wrapped by a library — react-error-boundary is the usual one, giving a functional API with a fallback render prop or component, reset keys, and an onError callback — or writes the same twenty-line class per app. The class is the implementation; the API around it can be as readable as the rest of the codebase. A function component that calls a hook inside try/catch cannot replace it because React invokes the component itself, so a throw from render leaves the function before any error state can be stored.",
+      "trapWarning": "The junior answer is that a function component can use try/catch around its own JSX to act as a boundary. The second trap is using componentDidCatch to call setState for the fallback, when getDerivedStateFromError is designed for the render-phase state change. The third is assuming an empty catch in a functional component is caught by Suspense, which handles pending work, not thrown errors."
+    },
+    {
+      "question": "How do you let a user recover after an error boundary shows its fallback?",
+      "contextIntro": "A practical UX question, and the strong answer distinguishes resetting the boundary from just forcing a remount and names the reset keys pattern.",
+      "detailedAnswer": "The boundary needs a reset path it can call. The simplest is a retry button that clears its error state and remounts the subtree, typically by bumping a key on the children or by having the library's resetKeys compare and reset automatically. Reset keys tied to the data identity are the cleanest UX: when the route id or selected record changes, the boundary resets so the next screen is not stuck showing the previous failure. Retrying without remounting may re-fail immediately if the underlying bug is in that data, so a retry should either re-fetch fresh data or at least indicate the attempt. For deeper recovery, the fallback should also provide a way out such as going back to a safe route, and a boundary at the route level usually pairs with a reset when navigation happens. Avoid making the fallback depend on the same failing state or data, since a failure there escalates to the next boundary up.",
+      "trapWarning": "The junior answer is to tell the user to reload the page, which loses all other state. The second trap is a retry that calls a function without changing any key or state, so React sees no update and does nothing. The third is resetting only the boundary while leaving the bad cached data in place, so the fallback reappears immediately."
+    },
+    {
+      "question": "How do error boundaries interact with async failures and Suspense, and where should errors be logged?",
+      "contextIntro": "This checks the boundary between rendering, Suspense and async work, plus the observability practice that goes with it.",
+      "detailedAnswer": "Suspense and error boundaries are two sides of the same unwinding mechanism: a thrown promise suspends the subtree and shows a fallback, while a thrown error or a rejected promise that React rethrows during render fails it and shows an error fallback. A rejected promise that a component simply awaits without handling becomes an error during render in React 19, so the boundary can catch it, but a rejection inside a handler or timer never reaches React at all. Logging belongs in the boundary's componentDidCatch callback and in the root error options React 19 gives createRoot, one for caught, one for uncaught and one for recoverable errors like hydration mismatches. The log should carry the error, the component stack and a non-sensitive screen identifier, and should be rate-limited or deduplicated so a loop that rethrows does not flood the reporter. Expected failures such as a validation error belong in the component's own state and UI, not in a boundary, so the logs stay meaningful.",
+      "trapWarning": "The junior answer is that an error boundary catches rejected promises like a global unhandled rejection handler, which it does not for handlers and timers. The second trap is logging in render or in getDerivedStateFromError, which can run more than once or during the render phase. The third is reporting every failed validation through the boundary, which turns user typos into crash telemetry and hides the real bugs."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which error is caught by the nearest error boundary?",
+      "options": [
+        "A throw inside an onClick handler",
+        "A rejected promise nobody awaited inside a setTimeout callback",
+        "A throw while rendering one of its descendant components",
+        "An exception thrown while rendering the boundary's own fallback"
+      ],
+      "correctIndex": 2,
+      "explanation": "Error boundaries catch errors thrown during React's rendering and commit work for their descendants. Event handlers run outside the reconciler, timer callbacks are not React-managed, and an error in the boundary's fallback escalates to the next boundary above it."
+    },
+    {
+      "question": "How does a boundary decide to show its fallback during the failing render?",
+      "options": [
+        "componentDidCatch sets state to show the fallback",
+        "static getDerivedStateFromError returns state that renders the fallback",
+        "useEffect sets an error flag after catching",
+        "The boundary unmounts and React renders the nearest fallback route"
+      ],
+      "correctIndex": 1,
+      "explanation": "getDerivedStateFromError runs during the render pass and its returned state is used to render the fallback immediately, avoiding a blank frame. componentDidCatch runs after the commit and is the place for logging and side effects, not the primary way to switch the UI."
+    },
+    {
+      "question": "A retry button in the fallback should do what so the subtree tries again?",
+      "options": [
+        "Call the failing component's render function again directly",
+        "Remove the error boundary from the tree",
+        "Clear the boundary's error state and remount the subtree, for example by changing a key or a reset key",
+        "Reload the whole page with location.reload()"
+      ],
+      "correctIndex": 2,
+      "explanation": "The boundary has to change its own state so React renders the children again, and a new key makes sure the subtree mounts fresh rather than reusing the failed instance. Calling a render function manually is not a React operation, and reloading the page loses all other state."
+    }
+  ]
+}
