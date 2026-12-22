@@ -5,21 +5,11 @@
   "subcategory": "svelte",
   "versionContext": "SvelteKit 2.x",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "sveltekit",
-    "shallow-routing",
-    "pushstate",
-    "modals",
-    "url",
-    "navigation"
-  ],
-  "prerequisites": [
-    "SvelteKit navigation basics",
-    "Understanding of the History API"
-  ],
+  "tags": ["sveltekit", "shallow-routing", "pushstate", "modals", "url", "navigation"],
+  "prerequisites": ["SvelteKit navigation basics", "Understanding of the History API"],
   "progressiveExplaining": {
     "eli5": "A hotel uses a guest registry (the URL) to record which room a visitor is in. Normally, changing the registry entry means actually moving the guest to a different room (loading new page data). Shallow routing is writing a note in the registry WITHOUT moving anyone: the entry says 'visitor is viewing the photo', but no new room was prepared — the same page just records the state. When the visitor closes the photo, the note is erased and the registry goes back to the original entry, without anyone being relocated.",
-    "junior": "Shallow routing updates the URL without running load functions or triggering a navigation. In SvelteKit: import { pushState } from '$app/navigation'; pushState(url, state);. This changes the address bar and adds a history entry, but does NOT call load, so no data is re-fetched and no component re-renders from the router. Use it for modal/drawer state that you want reflected in the URL (shareable, back-button-closable) without a real page change. To close: pushState back to the original URL, or use the browser's back button (the history entry exists). Read the state via $page.url or $page.state.",
+    "junior": "Shallow routing updates the URL without running [[load-function|load functions]] or triggering a navigation. In SvelteKit: import { pushState } from '$app/navigation'; pushState(url, state);. This changes the address bar and adds a history entry, but does NOT call load, so no data is re-fetched and no component re-renders from the router. Use it for modal/drawer state that you want reflected in the URL (shareable, back-button-closable) without a real page change. To close: pushState back to the original URL, or use the browser's back button (the history entry exists). Read the state via $page.url or $page.state.",
     "senior": "Architecturally, shallow routing separates URL state from data loading: pushState writes a new entry into the history stack and updates $page (url and state) without invoking the navigation pipeline (no load, no component re-creation). This is ideal for ephemeral UI state that must be URL-representable — modals, filters, selected tabs — where a full navigation would be wasteful and disruptive. The state argument (pushState(url, { modal: 'photo' })) stores arbitrary serializable data in the history entry, retrievable from $page.state. Combining shallow routes with modals gives back-button-close behavior: the previous history entry is the closed state.",
     "underTheHood": "pushState in SvelteKit wraps the browser's history.pushState: it constructs the new URL, calls history.pushState(state, '', url), and notifies the router to update the reactive $page store (url, params, state) WITHOUT running the load pipeline or reconciling the component tree. The router distinguishes this from a normal navigation by the absence of a load trigger. The History API itself stores the state object on the entry; SvelteKit reads it back into $page.state on popstate/back navigation. Because no load runs, the page's data stays intact — only the URL and state change. This makes the URL a first-class container for ephemeral UI state with zero data-fetching cost."
   },

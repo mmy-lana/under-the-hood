@@ -61,5 +61,25 @@
     "term": "derived() Store",
     "eli5": "A Svelte store whose value is computed from one or more other stores: it subscribes upstream, recalculates when they emit and notifies its own subscribers. It is the store counterpart of computed values in Vue and Pinia getters.",
     "relatedTopic": "/frontend/svelte/svelte-stores-vs-pinia-redux-context"
+  },
+  "load-function": {
+    "term": "Load Function",
+    "eli5": "A SvelteKit route function (+page.ts or +page.server.ts, and their layout equivalents) that fetches the data a page needs and returns it as the page's props before it renders. It runs on the server during SSR and on navigation.",
+    "relatedTopic": "/frontend/svelte/sveltekit-load-universal-vs-server"
+  },
+  "universal-load": {
+    "term": "Universal Load (+page.ts)",
+    "eli5": "A SvelteKit load function that runs on both the server (during SSR) and the client (on navigation). It fetches public data or runs browser code, and receives server-load data as input when both exist.",
+    "relatedTopic": "/frontend/svelte/sveltekit-load-universal-vs-server"
+  },
+  "server-load": {
+    "term": "Server Load (+page.server.ts)",
+    "eli5": "A SvelteKit load function that runs only on the server, so it can use database access, secrets and server-only APIs. Its returned data is merged with the page's other props and serialised to the client.",
+    "relatedTopic": "/frontend/svelte/sveltekit-load-universal-vs-server"
+  },
+  "file-based-routing": {
+    "term": "File-Based Routing",
+    "eli5": "Routes defined by folder and file names instead of a route table: a folder with +page.svelte is a page, +layout.svelte wraps its children, [id] is a dynamic segment. SvelteKit and Next.js both work this way.",
+    "relatedTopic": "/frontend/svelte/sveltekit-load-universal-vs-server"
   }
 }

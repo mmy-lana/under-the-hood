@@ -5,21 +5,11 @@
   "subcategory": "svelte",
   "versionContext": "SvelteKit 2.x",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "sveltekit",
-    "load",
-    "universal",
-    "server",
-    "ssr",
-    "data-fetching"
-  ],
-  "prerequisites": [
-    "SvelteKit routing basics",
-    "Understanding of SSR and client-side navigation"
-  ],
+  "tags": ["sveltekit", "load", "universal", "server", "ssr", "data-fetching"],
+  "prerequisites": ["SvelteKit routing basics", "Understanding of SSR and client-side navigation"],
   "progressiveExplaining": {
     "eli5": "A restaurant has two kitchens. The main kitchen has the full pantry: the secret recipes, the database of ingredients, and the expensive ovens. The prep station sits in the dining room: it can assemble dishes from ingredients it is given, but it can't access the pantry. Some dishes must be made in the main kitchen (they need secret data); others can be assembled at the prep station from what's already on hand. The chef decides which kitchen to use based on what the dish needs and whether guests are being served fresh from the main kitchen or from the pass in the dining room.",
-    "junior": "+page.server.ts runs only on the server (during SSR and when the route is loaded on the server). +page.ts (universal load) runs on both the server and the client. Use +page.server.ts when you need direct DB access, secrets, or server-only APIs. Use +page.ts for data that can be fetched from public APIs on either side, or when you need to run code in the browser. The universal load's returned data is available in the page's $props; the server load's data is merged into the same props. Server load runs before universal load on the server (universal receives the server data as input).",
+    "junior": "+page.server.ts runs only on the server (during SSR and when the route is loaded on the server). +page.ts ([[universal-load|universal load]]) runs on both the server and the client. Use +page.server.ts when you need direct DB access, secrets, or server-only APIs. Use +page.ts for data that can be fetched from public APIs on either side, or when you need to run code in the browser. The universal load's returned data is available in the page's $props; the server load's data is merged into the same props. [[server-load|Server load]] runs before universal load on the server (universal receives the server data as input). Compared with Next.js, where the split is between Server Components that fetch on the server and client components that fetch in the browser, SvelteKit keeps its data loading in [[load-function|load functions]] that hand the page its props, alongside a [[file-based-routing|file-based routing]] convention shared with Next.js.",
     "senior": "Architecturally, the two load types define where data fetching executes. Server load runs in the server runtime (Node/edge) with access to environment secrets, direct database connections, and server-only modules — the returned data is serialized (via devalue) and shipped to the client. Universal load runs on the server during SSR AND on the client during client-side navigation, so it can use browser APIs, but cannot access server secrets. During SSR, the server load runs first, and its data is passed to the universal load as the parent argument (or via the first arg). On client navigation, only universal load runs (server load is not re-run) unless the route is loaded server-side.",
     "underTheHood": "SvelteKit compiles +page.server.ts into a server-only route module and +page.ts into a shared module. During SSR, the server calls the server load, awaits it, then calls the universal load with { parent } data, serializes the combined result into the HTML (data-sveltekit-fetched and inline script payloads), and hydrates the page with that data on the client. On client-side navigation, the router fetches the server load result (a JSON payload from the server) and runs the universal load locally. The load functions receive a LoadEvent with fetch, params, url, parent, depends, and (server-only) cookies, request, locals. The returned data is serialized with devalue, which supports richer types than JSON (dates, maps, cyclic refs)."
   },
