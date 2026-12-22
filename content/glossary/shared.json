@@ -2278,5 +2278,30 @@
     "term": "Long Polling",
     "eli5": "The client opens a request and the server holds it until an event occurs or a timeout expires, then answers and the client immediately reopens. Near-realtime over plain HTTP, at the cost of idle held connections and timeout/proxy awareness.",
     "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
+  },
+  "xss": {
+    "term": "XSS (Cross-Site Scripting)",
+    "eli5": "Untrusted data becoming executable code in your page's origin — stored, reflected or DOM-based. The injected script can read storage and the DOM, call your API as the user and rewrite the UI; prevention is output encoding, allowlist sanitization for rich HTML, URL-scheme checks and CSP in depth.",
+    "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
+  },
+  "content-security-policy": {
+    "term": "Content Security Policy (CSP)",
+    "eli5": "An HTTP response header that restricts what the browser will load and execute for a page: allowed script/style/image/connect sources, blocking inline and eval code unless a nonce or hash permits it, plus object-src, base-uri, form-action and frame-ancestors. Defence in depth, not a substitute for escaping.",
+    "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
+  },
+  "nonce": {
+    "term": "CSP Nonce",
+    "eli5": "A random value generated per response, put in the CSP header and on each legitimate inline script tag; the browser runs only inline code whose nonce matches. It must be unpredictable and fresh per response — static HTML instead uses hashes.",
+    "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
+  },
+  "sanitization": {
+    "term": "Sanitization (HTML)",
+    "eli5": "Parsing untrusted HTML and filtering it against an allowlist of tags, attributes and URL schemes (e.g. DOMPurify), so rich text can be rendered without scripts, event handlers or javascript: URLs. String/regex removal is not sanitization.",
+    "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
+  },
+  "strict-dynamic": {
+    "term": "'strict-dynamic' (CSP)",
+    "eli5": "A CSP keyword letting scripts loaded by an already-trusted script (a nonce/hash-bearing one) load regardless of host, so bundlers and dynamic imports work without a host allowlist; in CSP3 browsers it makes host allowlists and 'unsafe-inline' ignored.",
+    "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
   }
 }
