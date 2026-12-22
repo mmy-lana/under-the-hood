@@ -1,0 +1,118 @@
+{
+  "id": "svelte-reactivity-vs-react-vue-reactivity",
+  "title": "Svelte reactivity ($: statements) vs React/Vue reactivity",
+  "category": "frontend",
+  "subcategory": "svelte",
+  "versionContext": "Svelte 4 ($: reactive statements) and Svelte 5 (runes); React 19; Vue 3.4",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "svelte",
+    "reactivity",
+    "dollar-reactive-statements",
+    "runes",
+    "react",
+    "vue",
+    "comparison"
+  ],
+  "prerequisites": [
+    "Svelte components: top-level script variables, markup and runes basics",
+    "React state: a setter schedules a render and the component function re-runs",
+    "Vue reactivity: refs and computed are tracked through proxy reads",
+    "Assignment versus mutation of arrays and objects"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Three ways to notice that a number changed. The first office has a rule: whoever changes a number must tell the desk, and the desk redraws the whole sheet. That is React — the change has to be announced, and the answer is a fresh drawing. The second office hangs little wires from each number to every sheet that reads it: touch a number and only the sheets wired to it are marked to redraw. That is Vue — the wiring is found at run time by watching what each sheet reads. The third office has a blueprint that already knows every sheet and each number it mentions, because the blueprint was printed at the factory, at build time. When a number changes the blueprint pages whose lines mentioned it are recalculated, without anyone checking what the sheets read. That is Svelte's compiler. The notices you write on the blueprint are written with a dollar-colon in front of them: whenever a number on my right-hand side changes, run this line again.",
+    "junior": "In React state is changed through setters, the component function runs again, and derived values are recalculated during that render unless memoised with useMemo; side effects are listed in useEffect with an explicit dependency array. In Vue, ref() and reactive() state, computed values cache themselves and watch calls a callback when a source changes; reactivity is tracked at runtime by proxies recording which effects read each property. Svelte takes the compiler route: top-level let variables are reactive by default, changing one runs the parts of the template that read it, and a [[dollar-reactive-statement|reactive statement written with $:]] runs whenever a variable it mentions changes. $: doubled = count * 2 is a derived value, and $: console.log(count) is a side effect: Svelte works out the dependencies by scanning the code at build time, so the order between $: statements follows what each one reads. Svelte 5 introduces runes instead of the magic: $state() declares state, $derived() declares a value computed from other state, and $effect() declares a side effect, which makes reactivity explicit and lets it live outside components in .svelte.ts files. Three differences are worth remembering: a $: statement only reruns when a variable it names is reassigned, not when you mutate a property inside an object, unless the reassignment itself happens; a $: statement runs once at component creation too; and in a Svelte 5 component in runes mode, the old $: syntax is not available, so you use $derived and $effect instead.",
+    "senior": "The three models are the same trade as ever: React makes the trigger explicit and the render repeatable, which is what lets it interrupt and abandon renders, and pays with manual dependency arrays and referential updates; Vue finds the dependencies at run time through proxies, which is ergonomic and automatic but means every tracked access is a proxy operation and the dependencies are discovered rather than known; Svelte finds the dependencies at build time, so updates are minimal and free at runtime, but the compiler can only see what the code statically mentions. That static view is behind Svelte 4's famous edges: mutating an object property or an array element inside a loop is invisible until the variable is reassigned (the compiler instruments some array methods but not arbitrary property writes), a $: statement reruns when any named variable is reassigned even if the branch that uses it was not taken, and a reactive declaration's ordering is fixed by its reads, so two statements that depend on each other in a cycle are a compile error. Svelte 5 moves to signals — $state, $derived, $effect — which keeps the compile-time efficiency but makes the dependencies explicit at the declaration site, supports deep reactivity through proxies for $state objects and arrays, and lets reactive state exist in plain .svelte.ts modules shared by several components, which Svelte 4's variable-level reactivity could not. The guidance is also the same across frameworks: derive with computed values ($derived, computed, useMemo), use explicit effects rarely and only for things outside the UI, and treat mutating a shared object as the thing that requires a new reference in React and is tracked in Svelte and Vue. If you understand the three positions on the trigger axis — explicit schedule, runtime tracking, compile-time analysis — you can read any of the frameworks' reactivity code and predict where it will surprise you.",
+    "underTheHood": "Svelte 4 compiles reactive state into assignments that call an [[invalidation|invalidation helper]]: every top-level variable that the template or a reactive statement depends on gets a bit in a dirty mask, and code generated for each $: statement recomputes before the DOM updates once its dependencies are marked. The dependency graph is read from the AST — the compiler sees every identifier a $: statement mentions, including calls in branches it cannot know at runtime, so dependencies are a superset of what executes, and it orders the statements topologically at compile time. Stores use their own subscribe protocol, with the $ prefix generating subscription and unsubscription around the component's lifetime. Svelte 5 compiles $state into a signal, $derived into a derived signal, and $effect into an effect that runs in a microtask; objects and arrays assigned to $state are wrapped in deep proxies so property mutations can be tracked, while plain let variables remain non-reactive. Vue does its tracking inside proxy traps at runtime, recording active effects against properties and triggering them through a scheduler queue. React does no tracking at all: a setter enqueues a fiber update on a lane and the scheduler re-runs the component, so the only 'dependency' is whatever the code reads during that render. The three converge on the same primitives in the end — signals and fine-grained graphs — with Svelte compiling them, Vue interpreting them through proxies, and React layering explicit scheduling around plain functions."
+  },
+  "rosettaStone": {
+    "react": "State changes are announced by setters and the component re-renders; derived values are calculated during render and memoised when needed, effects declare dependency arrays. React tracks nothing about what you read, which keeps renders pure and interruptible at the cost of manual identity and dependency management.",
+    "angular": "A signal graph does the fine-grained work: reading a signal in a computed or effect records the dependency and writing it marks those readers dirty, much like Svelte 5 runes and Vue computed. Zoneless mode schedules a pass only when signals change, while the older model used Zone.js to trigger change detection after any async task.",
+    "vue": "ref and reactive state is tracked by proxies at runtime: reading records the active effect, writing queues it, computed caches until its sources change, and watch runs a callback on a source. The wiring is found by watching what code reads rather than seen at build time.",
+    "svelte": "Top-level variables are reactive; $: statements declare derived values or side effects whose dependencies the compiler reads from the code, with $derived and $effect as the explicit Svelte 5 rune forms that also allow signals in .svelte.ts modules. Assigning a new value triggers the updates, while mutating inside an old-style let object is not tracked."
+  },
+  "codeComparison": {
+    "title": "Svelte 4 reactive statements that mutate and side-effect vs explicit runes",
+    "summary": "The first version uses $: for derivations that also write state, a reactive statement whose dependency the compiler cannot see through a helper call, and a $: log that fires for every change in the component. The second keeps derivations pure in $derived, uses $effect only for the one external side effect, and shares the logic in a rune module.",
+    "legacyOrBad": {
+      "label": "Svelte 4 $: statements doing everything",
+      "snippet": "$: doubled = count * 2;             // ✅ derivable\n$: total = sumFormula(items);        // ❌ compiler only sees items if the call reads it\n$: label = 'items: ' + items.length; // ❌ fires on any items reassignment, not property change",
+      "fullFile": {
+        "filename": "counter-bad.svelte",
+        "language": "svelte",
+        "code": "<script lang=\"ts\">\n  // ❌ OLD: reactive statements do derivation, mutation and side effects\n  // all at once, and one of them depends on something the compiler cannot\n  // see as a dependency.\n  let count = 0;\n  let items: Item[] = [];\n  let total = 0;\n  let logged = 0;\n\n  // ✅ A pure derived value this one happens to be fine.\n  $: doubled = count * 2;\n\n  // ❌ The compiler sees `sumFormula` and `items` as the dependencies, but\n  //    a mutation like items.push(...) does not reassign items, so this\n  //    statement does not rerun even though the list changed.\n  $: total = sumFormula(items);\n\n  // ❌ Writing state inside a reactive statement: this is a hidden write that\n  //    another statement may read, and the order is only what the compiler\n  //    inferred from the reads.\n  $: if (count > 10) logged = count;\n\n  // ❌ A side effect in a reactive statement runs on mount and on every\n  //    dependency change, which is easy to confuse with an effect.\n  $: console.log('count is', count);\n\n  function add(item: Item) {\n    items.push(item); // ❌ mutating: the $: above never sees it\n  }\n\n  interface Item { id: string; price: number }\n  function sumFormula(list: Item[]): number {\n    return list.reduce((sum, item) => sum + item.price, 0);\n  }\n</script>\n\n<template>\n  <p>{count} / {doubled} / {total}</p>\n  <button on:click={() => count++}>+1</button>\n</template>"
+      }
+    },
+    "modernOrGood": {
+      "label": "Svelte 5 runes: $state, $derived, $effect and a shared rune module",
+      "snippet": "let count = $state(0);\nconst doubled = $derived(count * 2);        // ✅ pure and automatically tracked\nconst total = $derived(items.reduce((s, i) => s + i.price, 0));\n$effect(() => { document.title = `count ${count}`; }); // ✅ one side effect, explicit",
+      "fullFile": {
+        "filename": "counter-good.svelte",
+        "language": "svelte",
+        "code": "<script lang=\"ts\">\n  // ✅ NEW: runes make each kind of reactivity explicit — state, derivation,\n  // side effect — and the dependencies are tracked through signals, including\n  // deep mutations of a $state array.\n  import { countStore, doubled, total } from './counter.svelte';\n\n  // $state is a signal; an array or object assigned to it is wrapped in a\n  // proxy, so push and property writes are tracked, unlike Svelte 4's let.\n  let items = $state<Item[]>([]);\n\n  // ✅ $derived is a pure computed: it recalculates when the values read in\n  // its expression change, including through the $state proxy, and never\n  // runs side effects.\n  const total = $derived(items.reduce((sum, item) => sum + item.price, 0));\n\n  // ✅ Side effects are $effect: they run after the DOM is updated, can return\n  // a cleanup function, and only read what they actually read.\n  $effect(() => {\n    document.title = 'items: ' + items.length;\n    return () => {\n      document.title = 'counter'; // ✅ cleanup when the effect re-runs\n    };\n  });\n\n  function add(item: Item) {\n    items.push(item); // ✅ tracked through the $state proxy\n  }\n\n  interface Item { id: string; price: number }\n</script>\n\n<!-- ✅ Reactivity can also live outside a component in a .svelte.ts module:\n     $state and $derived are runes that work in any .svelte.ts file, so a shared\n     counter is just a module exporting a signal-based function. -->\n<!--\n// counter.svelte.ts\nlet count = $state(0);\nexport const doubled = $derived(count * 2);\nexport const counter = { get count() { return count; }, inc() { count++; } };\n-->\n\n<template>\n  <p>{items.length} items, total {total}</p>\n  <button on:click={() => add({ id: 'x', price: 4 })}>add</button>\n  <!-- $derived values are read as plain values in the template; no .value -->\n</template>"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does Svelte's reactivity model differ from React's and Vue's?",
+      "contextIntro": "The core three-way comparison, where the strong answer is the trigger axis: compile-time analysis versus runtime tracking versus explicit schedule.",
+      "detailedAnswer": "Svelte finds dependencies at build time: the compiler reads the code, records which variables each template update and each $: statement depends on, and emits code that runs only those updates when a dependency is reassigned. Vue finds dependencies at run time: proxy get traps record which effects read each property, and a write queues the effects that read it. React finds nothing: a setter schedules a re-render of the component, the component function runs, and whatever it reads becomes part of that render; skipping work relies on memo and stable references. The consequence is where the work sits: Svelte and Vue can update only what changed within a component and Svelte skips the tree diff entirely, while React re-runs a component function and reconciles its output. Each takes a different stance on surprise: Svelte's compiler can only see what you write, Vue tracks what actually executes, and React makes you declare the dependencies yourself.",
+      "trapWarning": "The junior answer is that Svelte just detects changes by magic, or that Vue and Svelte use the same runtime tracking. The second trap is claiming React has no reactivity system and therefore always re-renders everything, when planning and bailouts exist. The third is describing Svelte's dependencies as dynamic like Vue's: the compiler statically collects every name a statement mentions, even ones inside branches."
+    },
+    {
+      "question": "Why does a Svelte 4 component not update when you push into an array held in a let, while Vue and Svelte 5 do?",
+      "contextIntro": "A concrete mutation question that shows whether the candidate understands assignment-based invalidation versus proxy-based tracking.",
+      "detailedAnswer": "Svelte 4's reactivity is triggered by assignment to a top-level variable: the compiler instruments assignments and marks the variable dirty. Pushing into an array does not reassign the variable, and unlike Vue's reactive proxies or Svelte 5's $state proxies, the old compiler does not intercept arbitrary property writes, so the dependency is not marked and nothing updates. Svelte 4 does instrument some array mutation methods on variables it can see, such as push or splice on a compiler-tracked array, which is why the classic advice is that mutating methods work but plain property writes do not, and why reassigning the variable is the reliable pattern. Vue's proxies intercept any property write on a reactive object and trigger readers, and Svelte 5 wraps objects and arrays assigned to $state in proxies for the same reason. React is a different case: it never tracks mutations at all and compares references for bailouts, so a push with the same reference produces no render.",
+      "trapWarning": "The junior answer is that Svelte detects deep mutations everywhere, which is false for Svelte 4 lets, while Svelte 5 $state proxies are deep. The second trap is that reassigning the array is unnecessary, when in Svelte 4 and React it is the update. The third is mixing up Svelte 4 and 5 behaviour: mutating a $state array through push works there, because the proxy sees it."
+    },
+    {
+      "question": "How are $: reactive statements ordered and run in Svelte 4, and why do derived values belong in $derived in Svelte 5?",
+      "contextIntro": "A question about the semantics of $: and the design principle of pure derivation versus effects, which applies across all frameworks.",
+      "detailedAnswer": "Svelte 4 collects top-level $: statements and sorts them by their dependencies: if one statement mentions a variable assigned by another, it runs after it, and two statements that depend on each other are a compile error. They run before the DOM update in the component's update pass, and they also run once on initialisation, so a $: statement with a side effect fires at mount as well as on changes. A $: statement is reactive by assignment to the variables it mentions, and the compiler cannot know which branches run, so its dependency set is every name it mentions. Svelte 5's $derived keeps that behaviour but makes the declaration explicit and guarantees it is a pure function of its reads, while the side-effect case becomes $effect, which runs after the DOM is updated and can return a cleanup function. The guidance is the same as React's useMemo versus useEffect and Vue's computed versus watch: derive values with $derived, compute them from state, and keep $effect for external sync only.",
+      "trapWarning": "The junior answer is that $: statements run after the DOM updates, when they run before it. The second trap is a side effect in a $: statement that fires on mount without anyone expecting it, or writes state that another statement reads and creates an unclear order. The third is using $derived for a side effect or an async call, when $derived must be a synchronous pure expression."
+    },
+    {
+      "question": "Can Svelte reactivity live outside a component, and how does that compare with hooks, composables and services?",
+      "contextIntro": "A question about where state can live, which connects Svelte 5 runes with the other frameworks' reuse mechanisms.",
+      "detailedAnswer": "In Svelte 5 runes work in any .svelte.ts module, so a shared counter can be a plain module that declares $state and $derived and exports getters and functions; components import and use it, and the signal graph connects them. That is close to a Vue composable or a React custom hook that owns its own state, with one important difference: a module-level rune value is a module singleton, shared by every importer and, on the server, across requests, which is exactly the hazard that Vue's module-level ref and a React hook's module state have. Svelte 4 could not do this at all — $: and component variables were scoped to the component — while Vue composables and React hooks always lived inside a component call. Angular's service is the explicit version of the shared case: its instance belongs to an injector scope, usually the application, so it is shared on purpose rather than by the accident of module caching.",
+      "trapWarning": "The junior answer is that only Svelte can have state in modules, when Vue and React can too and it is a well-known SSR leak in all three. The second trap is assuming a rune module is a store with per-request isolation, when it is a module singleton unless the framework creates it per request. The third is that $: works in .svelte.ts, which it does not — $: is a component-script construct, while runes are the reusable unit."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which statement best describes how each framework decides what to update after a change?",
+      "options": [
+        "All three track which values were read at runtime and update only those",
+        "React schedules a render of the component that changed; Vue tracks reads with proxies; Svelte's compiler already knows the dependencies from the code",
+        "Svelte tracks reads at runtime like Vue, while React uses a compiler",
+        "Vue re-renders the whole app on every change, while React and Svelte are fine-grained"
+      ],
+      "correctIndex": 1,
+      "explanation": "React relies on an explicit scheduled render of the owning component and its children until memo bounds it; Vue records dependencies at run time through proxy traps; Svelte reads dependencies from the source at build time and emits update code for those. No single mechanism or clear winner applies — each framework sits at a different point on the compile-time versus runtime-tracking axis."
+    },
+    {
+      "question": "In a Svelte 4 component, let items = []; $: total = items.reduce(...); and a function runs items.push(x) and returns. What happens?",
+      "options": [
+        "total updates, because Svelte tracks deep mutations",
+        "total does not update, because the array was not reassigned; reassigning it triggers the statement",
+        "Svelte throws a compile error for mutating an array",
+        "It updates only in production"
+      ],
+      "correctIndex": 1,
+      "explanation": "Svelte 4's reactivity is assignment-based: the compiler marks top-level variables dirty when they are assigned to, not when a property inside them is mutated. Reassign items (items = [...items, x]) or use a proxied $state array in Svelte 5, which tracks deep mutations."
+    },
+    {
+      "question": "Which Svelte 5 rune is the right declaration for each: (a) a count variable, (b) a doubled value, (c) updating document.title?",
+      "options": [
+        "a) $derived b) $state c) $derived",
+        "a) $state b) $derived c) $effect",
+        "a) $state b) $effect c) $derived",
+        "a) $effect b) $state c) $derived"
+      ],
+      "correctIndex": 1,
+      "explanation": "State that the component owns goes in $state, a value computed from state goes in $derived where it stays pure and tracked, and touching external systems such as the DOM title belongs in $effect with a cleanup. This mirrors the same split in React (useState / useMemo / useEffect) and Vue (ref / computed / watch)."
+    }
+  ]
+}

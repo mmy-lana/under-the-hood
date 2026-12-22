@@ -41,5 +41,15 @@
     "term": "Dirty Flag",
     "eli5": "A marker set on the component or signal that owns a value when it changes, telling the scheduler the update blocks that depend on it need to run. Vue marks effects dirty, Svelte marks fragments dirty, React relies on scheduled renders instead.",
     "relatedTopic": "/frontend/svelte/no-virtual-dom"
+  },
+  "dollar-reactive-statement": {
+    "term": "$: Reactive Statement (Svelte)",
+    "eli5": "The Svelte 4 label for a statement the compiler watches: whenever a variable it mentions is reassigned, the statement reruns. It derives values and runs side effects before the DOM updates. Svelte 5 replaces it with the explicit $derived and $effect runes.",
+    "relatedTopic": "/frontend/svelte/svelte-reactivity-vs-react-vue-reactivity"
+  },
+  "invalidation": {
+    "term": "Invalidation (Svelte)",
+    "eli5": "Marking a reactive variable as changed when it is assigned to, so the update code that reads it reruns. Svelte 4 compiles assignments into invalidation calls with a dirty mask; Svelte 5 does the same through signals, which also marks reads.",
+    "relatedTopic": "/frontend/svelte/svelte-reactivity-vs-react-vue-reactivity"
   }
 }
