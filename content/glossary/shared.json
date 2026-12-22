@@ -2993,5 +2993,30 @@
     "term": "Eloquent Observer / Model Events",
     "eli5": "Classes (or `booted()` closures) hooking model lifecycle events — creating/created, updating/updated, saving/saved, deleting/deleted — for audit, cache invalidation or search sync. Only model-instance save/update/create/delete fire them: bulk query-builder `update()`/`insert()`/`upsert()` and `withoutEvents()` bypass observers, casts and timestamps.",
     "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
+  },
+  "php8": {
+    "term": "PHP 8+",
+    "eli5": "Modern PHP (8.0-8.4): the Zend Engine 3/4 runtime with a tracing JIT (DynASM), typed properties/params/returns, union types, named args, attributes, match, null-safe ?->, constructor promotion, enums, readonly properties/classes, fibers, property hooks, asymmetric visibility — plus `declare(strict_types=1)` and PHPStan/Psalm static analysis bring type safety at CI time. Far from PHP 5's reputation.",
+    "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
+  },
+  "opcache": {
+    "term": "OPcache",
+    "eli5": "PHP's bytecode cache: compiled opcodes/literals/interned strings are stored in shared memory (mmap) after first compile, so PHP-FPM workers attach without lexing/parsing/compiling per request — the biggest single production win. Tune `memory_consumption`, `max_accelerated_files`, `interned_strings_buffer`, set `validate_timestamps=0` in prod (reload workers on deploy), and `opcache.preload` for framework classes.",
+    "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
+  },
+  "php-fpm": {
+    "term": "PHP-FPM",
+    "eli5": "The FastCGI process manager PHP usually runs under: a prefork pool of worker processes (pm static/dynamic, max_children sized by RAM/RSS), each handling one request at a time with blocking I/O and a shared-nothing request model (state resets each request; no cross-request leaks, but per-request boot cost and no connection reuse). Long-running alternatives: Swoole, RoadRunner, FrankenPHP worker mode, Laravel Octane.",
+    "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
+  },
+  "zend-engine": {
+    "term": "Zend Engine",
+    "eli5": "PHP's execution core: lexer/parser → AST → opcodes for the Zend VM (op_array per function/script, 16-byte zvals, refcounted strings/arrays), OPcache, JIT. The PHP 7.0 rewrite (PHPNG, Zend Engine 3) is what roughly doubled PHP's speed and halved memory before PHP 8's JIT.",
+    "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
+  },
+  "jit": {
+    "term": "JIT (PHP 8)",
+    "eli5": "A DynASM-based tracing JIT bolted onto the Zend VM: hot function/loop traces are compiled to machine code with runtime type guards and deopt to the interpreter. Needs OPcache + `jit_buffer_size`; gains 10-30% on CPU-heavy kernels and long-running workers/CLI, but marginal on short FPM web requests (traces rarely warm; I/O-bound). Not comparable to AOT (Go/Rust) or JVM/V8's tiered JIT.",
+    "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
   }
 }
