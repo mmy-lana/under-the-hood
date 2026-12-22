@@ -3118,5 +3118,30 @@
     "term": "fasthttp",
     "eli5": "Alternative Go HTTP/1.1 engine (valyala/fasthttp) that Fiber is built on: zero-copy parsing into pooled/reused request/response buffers, custom context (`*fasthttp.RequestCtx`), not `net/http` — bodies/params are valid only during the handler (copy before keeping) and stdlib middleware needs adaptors; no mainstream HTTP/2/gRPC. Fast in microbenchmarks, different world in interop/safety.",
     "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
+  },
+  "ownership": {
+    "term": "Ownership",
+    "eli5": "Rust's core rule: every value has exactly one owner variable; when the owner goes out of scope the value is dropped (freed) automatically, and assigning/moving transfers ownership (original becomes invalid). No GC needed: frees are inserted at compile-time-known points via Drop/RAII; `Rc`/`Arc` add shared ownership via refcounts when a value has multiple owners.",
+    "relatedTopic": "/backend/rust/borrow-checker-lifetimes"
+  },
+  "borrowing": {
+    "term": "Borrowing (&T / &mut T)",
+    "eli5": "Using a value without taking ownership: `&T` is a shared borrow (any number of readers, no mutation) and `&mut T` an exclusive borrow (one writer, no other borrows). References must never outlive the value they point to — the borrow checker proves this at compile time, eliminating use-after-free and data races without a GC.",
+    "relatedTopic": "/backend/rust/borrow-checker-lifetimes"
+  },
+  "borrow-checker": {
+    "term": "Borrow Checker",
+    "eli5": "The compiler pass enforcing ownership/borrowing rules: no `&mut T` while a `&T` is live, no dangling references (lifetimes/regions, NLL since 2018), no use-after-move, moves while borrowed, etc. Violations are compile errors with suggestions, not runtime crashes — the price of no GC and memory safety.",
+    "relatedTopic": "/backend/rust/borrow-checker-lifetimes"
+  },
+  "raii": {
+    "term": "RAII / Drop",
+    "eli5": "Resource Acquisition Is Initialisation: values own their resources and release them in `Drop::drop()` when they go out of scope (or when a `Box`/`Vec` is dropped) — files, locks, memory freed deterministically, no finalizers/GC. `ManuallyDrop`/`mem::forget` opt out; Rust inserts drop glue at known points (and `Drop` can be run at compile-determined scope ends).",
+    "relatedTopic": "/backend/rust/drop-checker-and-manually-drop"
+  },
+  "move-semantics": {
+    "term": "Move Semantics",
+    "eli5": "In Rust, assigning or passing by value moves ownership by default: the source binding becomes invalid and the value is not copied (no shallow-copy/use-after-free bugs). `Copy` types (integers, bools, references? no: primitives and Copy-derived structs) copy instead; `Clone` is an explicit `.clone()`. Related: Box<T> heap allocation is a nullable-owned pointer with move semantics; Rc/Arc share via refcounting.",
+    "relatedTopic": "/backend/rust/smart-pointers-box-rc-arc"
   }
 }

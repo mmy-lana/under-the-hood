@@ -5,21 +5,11 @@
   "subcategory": "rust",
   "versionContext": "Rust 1.x",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "rust",
-    "drop",
-    "drop-checker",
-    "manuallydrop",
-    "mem-forget",
-    "destructor"
-  ],
-  "prerequisites": [
-    "Rust ownership and lifetimes",
-    "Understanding of RAII and destructors"
-  ],
+  "tags": ["rust", "drop", "drop-checker", "manuallydrop", "mem-forget", "destructor"],
+  "prerequisites": ["Rust ownership and lifetimes", "Understanding of RAII and destructors"],
   "progressiveExplaining": {
     "eli5": "Every rented room must be cleaned when the tenant leaves (drop — the automatic cleanup). Usually the landlord's rules make sure the cleaning happens in the right order. But some rooms contain special valuables that you deliberately do NOT want cleaned when you move out — you take them with you (mem::forget / ManuallyDrop): you're telling the landlord 'don't clean this room, I'm handling it myself.' The landlord's bookkeeper (the drop checker) double-checks that you haven't put cleaning instructions in a spot that would run too early or reference something already cleaned.",
-    "junior": "In Rust, values are dropped automatically at the end of their scope (RAII): the Drop trait's drop() runs when the value goes out of scope. Box, Vec, MutexGuard, File all free resources on drop. ManuallyDrop<T> is a wrapper that prevents the compiler from dropping the inner value automatically — you take manual control (e.g. for FFI where the C side owns the memory). std::mem::forget(v) prevents v's destructor from running (v is 'leaked' deliberately). The drop checker is part of the borrow checker that verifies drop ordering doesn't cause use-after-free (e.g. dropping a reference to a value that drops earlier).",
+    "junior": "In Rust, values are dropped automatically at the end of their scope ([[raii|RAII]]): the Drop trait's drop() runs when the value goes out of scope. Box, Vec, MutexGuard, File all free resources on drop. ManuallyDrop<T> is a wrapper that prevents the compiler from dropping the inner value automatically — you take manual control (e.g. for FFI where the C side owns the memory). std::mem::forget(v) prevents v's destructor from running (v is 'leaked' deliberately). The drop checker is part of the borrow checker that verifies drop ordering doesn't cause use-after-free (e.g. dropping a reference to a value that drops earlier).",
     "senior": "Architecturally, drop is the RAII mechanism: the compiler inserts drop calls at scope end (or earlier via drop(v) / NLL-based early drops). ManuallyDrop<T> is a wrapper whose Drop impl is a no-op for the inner T — it stops the automatic drop of the wrapped value, letting you extract it with ManuallyDrop::take (or drop it manually later). mem::forget is implemented as ManuallyDrop::into_inner (move out without running drop). These are for cases where ownership must be transferred to code outside Rust's rules (FFI) or where a destructor must not run. The DROP CHECKER is a region-based analysis that ensures a value being dropped doesn't reference memory that has already been dropped — it historically limited some patterns (e.g. dropping a type containing a reference to a field of another type) and was relaxed by NLL.",
     "underTheHood": "Drop glue is compiler-generated code that runs the destructor and drops the fields (in declaration order). For a Box<T>, drop frees the heap allocation; for Vec, it drops elements and frees the buffer; for MutexGuard, it unlocks. ManuallyDrop<T> is a union-like wrapper (actually a repr(transparent)-ish struct with a ManuallyDrop constructor that has no Drop impl), so the compiler does NOT generate drop glue for the inner value — the memory is simply not cleaned. mem::forget(v) moves v into a ManuallyDrop and never extracts it, so drop never runs (the value is leaked — intentionally). The drop checker tracks the drop order of locals and lifetimes: after NLL (non-lexical lifetimes), the checker is more precise about when a borrow is 'live' relative to drops, preventing use-after-free in drop-heavy code."
   },
