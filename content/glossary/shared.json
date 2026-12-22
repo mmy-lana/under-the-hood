@@ -1265,5 +1265,36 @@
     "term": "Vanilla Store",
     "eli5": "Zustand's framework-free core: an object with getState, setState, subscribe and getInitialState. The React hook is a wrapper around it, and the vanilla store can be used in tests, plain scripts or any framework.",
     "relatedTopic": "/frontend/state-management/zustand-vs-redux"
+  },
+  "tanstack-query": {
+    "term": "TanStack Query (React Query)",
+    "eli5": "A server-state library: components describe a request with a query key and function, and the library caches results, deduplicates requests, refetches stale data in the background, retries failures and coordinates mutations and invalidation. It wraps any async function, not just fetch.",
+    "equivalents": {
+      "react": "TanStack Query, SWR or RTK Query",
+      "vue": "Vue Query (TanStack) or Nuxt useAsyncData",
+      "angular": "resource() / httpResource() or an RxJS service",
+      "svelte": "Svelte Query or SvelteKit load + invalidate"
+    },
+    "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
+  },
+  "server-state": {
+    "term": "Server State",
+    "eli5": "Data the server owns and the client only borrows: it is asynchronous, shared by many components, cached, and can go stale without the client changing it. It is a different problem from client state, which is why data libraries exist separately from stores.",
+    "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
+  },
+  "query-key": {
+    "term": "Query Key",
+    "eli5": "The serialisable array that identifies a query's cache entry, such as ['product', id]. Every variable that changes the response belongs in it; equal keys share one entry and one request.",
+    "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
+  },
+  "stale-time": {
+    "term": "staleTime",
+    "eli5": "How long fetched data counts as fresh. While fresh, mounting observers and focus refetches do nothing; after it the entry is stale and renders immediately while a background refetch runs. Default is 0, so data is stale as soon as it arrives.",
+    "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
+  },
+  "gc-time": {
+    "term": "gcTime",
+    "eli5": "How long an unobserved query cache entry is kept before being garbage-collected (default five minutes). It is the cache lifetime, while staleTime only decides when a refetch is triggered.",
+    "relatedTopic": "/frontend/state-management/tanstack-query-vs-manual-useeffect-data-fetching"
   }
 }
