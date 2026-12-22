@@ -51,5 +51,37 @@
     "term": "ExpressionChangedAfterItHasBeenCheckedError",
     "eli5": "An Angular development-mode error raised when a binding changes as a side effect of being checked, so a value read earlier in the pass no longer matches at the end. It reflects the assumption that one pass reads a consistent picture.",
     "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
+  },
+  "signal": {
+    "term": "Signal (Angular)",
+    "eli5": "A box that holds a value and tells everything reading it when the value changes. Reading it is a function call, writing it with set or update notifies dependants, and Angular's change detection only checks views whose signals changed.",
+    "equivalents": {
+      "vanilla": "a variable plus manual notification",
+      "react": "useState value greated with memo/compiler",
+      "vue": "ref and computed",
+      "svelte": "$state and $derived"
+    },
+    "relatedTopic": "/frontend/angular/signals-vs-rxjs"
+  },
+  "computed-signal": {
+    "term": "computed (Signal)",
+    "eli5": "A read-only signal derived from other signals: it recalculates only when one of its sources changes, then caches the result between calls. It is Angular's memoised derivation, with no dependency array to maintain.",
+    "relatedTopic": "/frontend/angular/signals-vs-rxjs"
+  },
+  "observable": {
+    "term": "Observable (RxJS)",
+    "eli5": "A value source over time that pushes values to subscribers, one subscription per consumer. It is the right shape for event streams and anything time-based, and unlike a signal it does nothing until someone subscribes.",
+    "equivalents": {
+      "vanilla": "an event emitter with listeners",
+      "react": "an effect subscribing to an external store",
+      "vue": "a watcher or reactive subscription",
+      "svelte": "a store with subscribe"
+    },
+    "relatedTopic": "/frontend/angular/signals-vs-rxjs"
+  },
+  "rxjs-operator": {
+    "term": "RxJS Operator",
+    "eli5": "A function that returns another function transforming an Observable: map, filter, debounceTime, switchMap. Operators are the pipeline you compose over a stream to reshape, delay or cancel its values.",
+    "relatedTopic": "/frontend/angular/signals-vs-rxjs"
   }
 }
