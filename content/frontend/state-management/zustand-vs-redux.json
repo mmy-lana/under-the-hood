@@ -1,0 +1,119 @@
+{
+  "id": "zustand-vs-redux",
+  "title": "Zustand vs Redux (why lightweight state libs took over)",
+  "category": "frontend",
+  "subcategory": "state-management",
+  "versionContext": "Zustand 5; Redux Toolkit 2; React 19",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "zustand",
+    "redux",
+    "state-management",
+    "stores",
+    "selectors",
+    "comparison",
+    "hooks",
+    "use-sync-external-store"
+  ],
+  "prerequisites": [
+    "Redux core concepts: store, actions, reducers, middleware",
+    "Selectors and subscription: components read slices and re-render when they change",
+    "React hooks and rendering: state updates schedule renders",
+    "Server state versus client state: why data fetched from an API is a different problem"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A whiteboard on the office wall versus a parliament. The whiteboard is one small board: anyone can pick up a pen and change a line through a named scribe function, and each person only reads the two lines they care about — the person who draws the wall chart does not have to look at the lunch list. The parliament has a rule for everything: you submit a written motion, a clerk applies the standing rules to produce the next official ledger, inspectors log every motion on the way in, and the record can be replayed to see how we got here. The parliament is worth its ceremony when decisions must be traceable and replayed; the whiteboard wins when there are three lines to keep straight, which turned out to be most of what real apps needed once the big data queries moved to their own filing cabinets.",
+    "junior": "[[zustand|Zustand]] is a small hook-based store. You create one with create: a function receiving set and get and returning state fields plus the functions that change them, such as { count: 0, inc: () => set((s) => ({ count: s.count + 1 })) }. Components call the returned hook with a selector, useStore((s) => s.count), and re-render only when the selected value changes; no provider is needed because the store is a module-level object. Zustand has no actions or reducers as separate concepts — the functions on the store are the actions and they call set directly — and it works outside React too through store.getState, setState and subscribe. Redux Toolkit keeps the Redux model: createSlice defines reducers, actions are dispatched, middleware sits in the chain, and selectors read from one store provided to the tree. The two feel different in ceremony: Zustand is one file and one hook, while Redux asks for a slice, a store, dispatch and selectors for the same counter. Reasons lighter libraries became the default choice: most remaining global client state is small now that server data lives in TanStack Query or RTK Query, hooks made a store trivial to write, and React's own useSyncExternalStore gives any small store safe subscriptions. Redux remains a good fit where the constraints help: many teams, a traceable timeline, time-travel debugging and strict action conventions.",
+    "senior": "The shift is less about Zustand beating Redux than about what was left for a global store to do. Server state — caching, revalidation, request deduplication — moved to dedicated data layers, and tree-scoped values moved to context or composables, so the global client state a typical app keeps is a handful of UI concerns: a theme choice, a sidebar, a draft in progress, a selection. For that volume, Redux's action-reducer-middleware triangle costs more than it returns, while Zustand offers the same subscription model underneath with almost no interface: a create call, set and get, and selector-based subscriptions. Both sit on useSyncExternalStore, so the difference is convention rather than mechanism. That convention is the real trade. Redux forces every change through a serialisable action and a pure reducer, which gives replayable history, a devtools timeline, and a shape that many teams can contribute to without inventing local patterns; its middleware ecosystem carries async flows, logging and persistence, and its conventions scale to dozens of contributors. Zustand is intentionally unopinionated: actions are ordinary async or sync functions that can mutate state partially, so a codebase can drift unless it sets rules, and features like time travel and action history are not there by default. The other trap is ownership: a Zustand store created at module scope is a singleton shared across server-rendered requests just like a module-level Vue ref, so per-request stores need a factory passed through context; Redux's store provider is explicit about the same thing. The healthy modern stack is often TanStack Query for server state plus Zustand for small client state, or Redux Toolkit where the traceability architecture is genuinely used, not as a default.",
+    "underTheHood": "Both libraries are the same mechanism under different conventions: a state object, a set of subscribers and a way for React to read the current snapshot safely. Zustand's create builds a [[vanilla-store|vanilla store]] — getState, setState, subscribe, getInitialState — and the React hook is a thin wrapper around [[use-sync-external-store|useSyncExternalStore]]: it passes a getSnapshot that runs your selector against the current state, and useSyncExternalStore re-reads that snapshot on every notification and re-renders only when the value changed by Object.is. setState shallow-merges the partial object you pass into the current state (or replaces it), then notifies subscribers synchronously; middleware such as devtools, persist and immer wrap setState, which is why they can intercept any update. Because selectors run on every notification and compare outputs, returning a fresh object from a selector breaks the equality check and re-renders the component every time unless you wrap the selector in a shallow comparator. Redux does the same at the bottom — react-redux's useSelector also runs on a useSyncExternalStore subscription with an equality check — while wrapping it in dispatch, middleware composition and pure reducers. Zustand also ships a vanilla entry point, so the same store works outside React, in Node or in tests, by calling getState and subscribe directly."
+  },
+  "rosettaStone": {
+    "react": "Zustand is a minimal store hook: one create call, state fields with methods that call set, selectors for subscriptions and middleware for persistence or devtools. Redux Toolkit keeps the action, reducer and middleware architecture with a provider and devtools time travel; React Query or RTK Query normally owns server state in either case.",
+    "angular": "NgRx signal stores are the closest equivalent to Zustand's small store — a class with signals and methods — while NgRx classic matches Redux's actions, reducers, effects and devtools. Root-provided services with signals cover small state without any library.",
+    "vue": "Pinia is roughly the Zustand of the Vue world: defineStore, refs and computed, plain actions, no mutations, devtools included, typed and per-app for SSR. Vuex is the heavier Redux-like ancestor with mutations and modules.",
+    "svelte": "A module of runes or a writable store is the minimalist Zustand-alike, and derived stores or $derived handle derived values. Svelte has no app-wide store registry; setContext provides store instances for a component tree."
+  },
+  "codeComparison": {
+    "title": "A slice, store, dispatch and selectors for one UI toggle vs a small Zustand store with selectors",
+    "summary": "The Redux Toolkit version is correct but asks for a slice, a store configuration, a provider, typed hooks and a selector to manage a sidebar flag and a draft string. The Zustand version is one file: state plus setter functions, selected narrowly by components, with a factory form when per-request isolation is needed.",
+    "legacyOrBad": {
+      "label": "A full Redux slice and store for two UI fields",
+      "snippet": "const uiSlice = createSlice({ name: 'ui', initialState: { sidebarOpen: false, draft: '' }, reducers: { toggle(state) { state.sidebarOpen = !state.sidebarOpen }, draftChanged(state, a) { state.draft = a.payload } } });\nconst store = configureStore({ reducer: { ui: uiSlice.reducer } }); // ❌ setup for two fields",
+      "fullFile": {
+        "filename": "ui-slice.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD (overkill for this state): a Redux Toolkit slice, store, provider,\n// typed hooks and action creators for a sidebar boolean and a draft string.\nimport { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit';\nimport { Provider, useDispatch, useSelector, type TypedUseSelectorHook } from 'react-redux';\n\ninterface UiState { sidebarOpen: boolean; draft: string }\n\nconst uiSlice = createSlice({\n  name: 'ui',\n  initialState: { sidebarOpen: false, draft: '' } as UiState,\n  reducers: {\n    sidebarToggled(state) { state.sidebarOpen = !state.sidebarOpen; },\n    draftChanged(state, action: PayloadAction<string>) { state.draft = action.payload; }\n  }\n});\n\nexport const store = configureStore({ reducer: { ui: uiSlice.reducer } });\nexport type RootState = ReturnType<typeof store.getState>;\nconst useAppSelector: TypedUseSelectorHook<RootState> = useSelector;\n\n// ❌ The app must be wrapped in <Provider store={store}> and every component\n// needs the hooks wired through; none of this is wrong, it is just a lot of\n// moving parts for two fields.\n// export function App() { return <Provider store={store}><Shell /></Provider>; }\n// const open = useAppSelector((state) => state.ui.sidebarOpen);\n// dispatch(sidebarToggled()); dispatch(draftChanged('x'));\n\n// ❌ And the store is created once at module scope: in an SSR app that\n// singleton is shared across requests unless the provider is given a fresh\n// store per request.\n\n// ✅ This architecture becomes the right answer as the app grows: many\n// writers, async flows, audit of changes, time-travel debugging and a big\n// team that benefits from one enforced shape."
+      }
+    },
+    "modernOrGood": {
+      "label": "A Zustand store, narrow selectors, and a factory for per-request SSR",
+      "snippet": "export const useUi = create<UiStore>((set) => ({\n  sidebarOpen: false, draft: '',\n  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),\n  setDraft: (draft) => set({ draft }),\n}));\nconst open = useUi((s) => s.sidebarOpen); // ✅ re-renders only when this changes",
+      "fullFile": {
+        "filename": "ui-store.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: one small store, no provider, selectors narrow enough that a\n// sidebar toggle does not re-render the draft editor. A factory form gives\n// each server request its own store when SSR isolation matters.\nimport { create, createStore } from 'zustand';\nimport { useShallow } from 'zustand/shallow';\n\ninterface UiState {\n  sidebarOpen: boolean;\n  draft: string;\n  toggleSidebar: () => void;\n  setDraft: (draft: string) => void;\n}\n\n// ✅ The browser default: a module-level store used through a hook. Actions\n// are plain functions that call set with the fields they change; there is no\n// action object, reducer or middleware requirement.\nexport const useUi = create<UiState>((set) => ({\n  sidebarOpen: false,\n  draft: '',\n  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),\n  setDraft: (draft) => set({ draft })\n}));\n\n// ✅ Selectors read the narrowest value: components re-render only when their\n// selected value changes by Object.is, and the store notifies subscribers\n// synchronously through useSyncExternalStore under the hook.\n//   const open = useUi((s) => s.sidebarOpen);\n//   const toggle = useUi((s) => s.toggleSidebar);\n\n// ✅ Selecting multiple fields at once: useShallow compares each field so a\n// fresh object literal does not re-render the component on every change.\n//   const { sidebarOpen, draft } = useUi(useShallow((s) => ({ sidebarOpen: s.sidebarOpen, draft: s.draft })));\n\n// ✅ Outside React (tests, code, a node script) the vanilla API is the same\n// store: getState, setState, subscribe.\n//   const state = createStore<UiState>()((set) => ({ ... }));\n//   state.getState().toggleSidebar(); const stop = state.subscribe(...);\n\n// ✅ SSR: a module-level store is one object for every server request. Create\n// one per request with a factory and put it in a React context provider.\nexport function createUiStore() {\n  return createStore<UiState>()((set) => ({\n    sidebarOpen: false,\n    draft: '',\n    toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),\n    setDraft: (draft) => set({ draft })\n  }));\n}\n\n// ✅ If the app later needs an action history, replay or time travel, Redux\n// Toolkit is the drop-in alternative: same subscription model underneath,\n// plus serialisable actions, pure reducers and a devtools timeline.\n\n// ✅ When the app grows, Zustand scales with the same hook: a slice pattern\n// splits a large store into per-domain functions composed into one create,\n// and middleware adds devtools, persist or immer where needed.\n\n// 'use client'\nimport { createContext, useContext } from 'react';\nimport { useStore } from 'zustand';\nconst UiStoreContext = createContext<ReturnType<typeof createUiStore> | null>(null);\n\nexport function useUiStore<T>(selector: (state: UiState) => T): T {\n  const store = useContext(UiStoreContext);\n  if (!store) throw new Error('UiStoreContext missing'); // ✅ provider required for SSR\n  return useStore(store, selector);\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What did Zustand simplify compared with Redux, and why did lightweight state libraries become popular?",
+      "contextIntro": "The core question, where the strong answer connects library design to what actually remains in global state.",
+      "detailedAnswer": "Zustand collapses the Redux architecture into one create call: state fields and the functions that change them live together, change is set, components subscribe through the hook with a selector, and no provider is required in the browser. Redux separates actions, reducers and middleware and dispatches through a store; those layers buy serialisable action history, pure replayable transitions and devtools time travel, and they cost ceremony for every change. Lightweight libraries took over because the amount of global client state dropped — server data moved to TanStack Query or RTK Query and tree state to context or composables — leaving a few UI fields where the ceremony does not pay for itself. Underneath, both use the same subscription-and-snapshot model on useSyncExternalStore. Redux has not disappeared; it is the right tool where many teams need a strict shared shape or where action history and replay are genuinely used.",
+      "trapWarning": "The junior answer is that Zustand is just Redux with less middleware, which misses that the action and reducer layers are gone, not just optional plugins. The second trap is saying Redux is dead, when it is still widely used and toolkit makes it much less painful. The third is claiming Zustand cannot scale, when a slice pattern and selectors handle large apps; the real trade is convention."
+    },
+    {
+      "question": "Is a Zustand store global? What happens to it during server-side rendering?",
+      "contextIntro": "An ownership question about module singletons that catches the same SSR bug in Vue and Svelte alike.",
+      "detailedAnswer": "create() returns a store object created when the module is first evaluated, which in the browser is effectively an application-wide singleton and that is the intended convenience. On the server that module is shared by every request, so a module-level store would leak one request's state into another's HTML. The fixed pattern is a factory: export a function that calls createStore and returns a fresh store, put it in a React context provider at the root of the render, and have components read the store from that context rather than importing the singleton. This is the same per-request ownership rule as a Redux store provided by an app root, a Pinia instance created per request, or a module-level Vue ref or Svelte store. If the app has no per-request data in the store, the singleton is harmless; the rule is to know which case you are in.",
+      "trapWarning": "The junior answer is that Zustand stores are per-component because they use hooks, when create() outside a component returns one module-level object. The second trap is storing the logged-in user in the singleton and seeing it in another user's page during a load test. The third is fixing it by resetting the store at the start of each request, which races when requests overlap."
+    },
+    {
+      "question": "Why does a component using a Zustand selector re-render on every update, and how do you fix it?",
+      "contextIntro": "A selector equality question that covers the most common Zustand performance mistake and links it to useSyncExternalStore.",
+      "detailedAnswer": "Zustand runs your selector on every store notification and compares the result with the previous one using Object.is; if the selector returns a fresh object or array each time — like (s) => ({ open: s.open, draft: s.draft }) — the reference differs on every notification, so the component re-renders on every unrelated change. Fixes are to select atomic values separately, select one stable field, or wrap a multi-field selector with the shallow comparator from zustand/shallow so each property is compared instead of the wrapper object. The same logic explains why a selector computing a filtered list should be memoised or derived outside the render if it is expensive, and why actions can be selected safely since their references do not change. Redux's useSelector has the identical rule with its own shallowEqual helper, because both run on the same snapshot comparison.",
+      "trapWarning": "The junior answer is that Zustand only re-renders when the state changes, which is true of the store and not of a selector returning a new object. The second trap is wrapping the selector in useMemo inside the component, which memoises the wrong side and still sees a new snapshot each time. The third is subscribing to the whole store for convenience and then adding memoisation everywhere else to compensate."
+    },
+    {
+      "question": "When would you choose Redux Toolkit over Zustand?",
+      "contextIntro": "A judgement question about the trade-off, where the strong answer names concrete needs instead of size alone.",
+      "detailedAnswer": "Choose Redux Toolkit when the state is the spine of the application and its transitions need to be observable and replayable: many teams contributing shared features who need one enforced pattern for how state changes, a devtools timeline and time travel for debugging, complex async workflows served by middleware such as listener middleware, saga-style flows or RTK Query's caching layer, and audit-like requirements where every change has a name and payload. Its pure reducers and serialisable actions also make state transitions testable without React. Zustand fits when the global client state is small to medium, when you want the store and its actions in one file without ceremony, or when you are already using TanStack Query for server data and need a small client-state tin. The honest answer is that a codebase can combine both — a data layer for server state and either library for client state — and that the deciding factors are team size, required tooling and how much control you want over the update path, not the word lightweight.",
+      "trapWarning": "The junior answer is that Redux is for big apps and Zustand for small apps, as if line count decided, when team conventions and required history matter more. The second trap is choosing Redux because it is familiar and then bypassing reducers with direct state mutation. The third is picking Zustand and then rebuilding a mini-Redux — action constants and dispatch wrappers — by hand, which gets the constraints without the tooling."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is a key difference between a Zustand store and a Redux store?",
+      "options": [
+        "Zustand does not notify subscribers, so components poll",
+        "Zustand lets you write state fields and their setter functions together in one create call, with no action/reducer layer, while Redux keeps dispatch, actions, reducers and middleware",
+        "Redux stores are always per-component while Zustand's are global",
+        "Zustand cannot be used in TypeScript"
+      ],
+      "correctIndex": 1,
+      "explanation": "Zustand's interface is a plain object with state and functions calling set; selectors subscribe through the hook and both libraries notify subscribers on changes. Redux keeps the action/reducer/middleware architecture, which gives its history and devtools advantages. Both are typed and both default to module-level stores in the browser."
+    },
+    {
+      "question": "A component calls useUi((s) => ({ open: s.open, draft: s.draft })) and re-renders whenever anything in the store changes. What is the cause?",
+      "options": [
+        "The selector builds a new object on every call, so its reference changes on every notification",
+        "Zustand notifies every component on every set",
+        "The store must be wrapped in a provider to memoise selectors",
+        "React context always re-renders consumers"
+      ],
+      "correctIndex": 0,
+      "explanation": "Selectors are compared by Object.is on their result. Returning a fresh object literal yields a new reference on each notification, so the component re-renders. Selecting fields individually or wrapping the selector in zustand/shallow fixes it. Zustand does notify subscribers, but the hook re-renders only when the selected value's reference changes."
+    },
+    {
+      "question": "Which setup keeps per-request state isolated when using Zustand with server-side rendering?",
+      "options": [
+        "Export one store with create() and reset it at the start of every request",
+        "Export a factory that creates a fresh store per request, provide that store through a React context, and read it with useStore from the context",
+        "Create a new store inside every component",
+        "Use Redux, because Zustand cannot run on the server"
+      ],
+      "correctIndex": 1,
+      "explanation": "A module-level create() store is one object shared by every request on the server, and resetting it races between concurrent requests. A factory plus a provider scopes the store to the request's render tree. Creating a store inside every component gives no sharing, and Zustand runs fine on the server, including its vanilla store outside React."
+    }
+  ]
+}

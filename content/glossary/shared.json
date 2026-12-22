@@ -1244,5 +1244,26 @@
     "term": "createAsyncThunk",
     "eli5": "Redux Toolkit's helper that wraps an async function in a thunk dispatching pending, fulfilled and rejected actions, so loading and error states are handled through extraReducers instead of hand-written thunk dispatch calls.",
     "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "zustand": {
+    "term": "Zustand",
+    "eli5": "A small hook-based state library: create a store with state fields and functions calling set, subscribe with selectors through the hook, and call getState/subscribe outside React. It has no actions, reducers or provider requirement, and uses useSyncExternalStore underneath.",
+    "equivalents": {
+      "react": "a minimal store hook vs Redux Toolkit's architecture",
+      "vue": "Pinia is the closest analogue with devtools included",
+      "angular": "NgRx signal store or a signal service",
+      "svelte": "a module of runes or a writable store"
+    },
+    "relatedTopic": "/frontend/state-management/zustand-vs-redux"
+  },
+  "use-sync-external-store": {
+    "term": "useSyncExternalStore",
+    "eli5": "React's hook for subscribing components to external stores: it takes a subscribe function and a getSnapshot function, re-renders when the snapshot changes, and is safe with concurrent rendering — it is the mechanism under Zustand and react-redux's useSelector.",
+    "relatedTopic": "/frontend/state-management/zustand-vs-redux"
+  },
+  "vanilla-store": {
+    "term": "Vanilla Store",
+    "eli5": "Zustand's framework-free core: an object with getState, setState, subscribe and getInitialState. The React hook is a wrapper around it, and the vanilla store can be used in tests, plain scripts or any framework.",
+    "relatedTopic": "/frontend/state-management/zustand-vs-redux"
   }
 }
