@@ -3498,5 +3498,30 @@
     "term": "Query Counting / Budgets",
     "eli5": "Measuring SQL round trips per request to detect N+1: ORM logs/hooks (Prisma `$on('query')`, SQLAlchemy `before_cursor_execute`, Hibernate statistics, EF interceptors, Django `assertNumQueries`, Laravel `DB::listen`), APM span counts, `pg_stat_statements` calls, queries-per-request ratio. CI guardrail: seed 30-50 parents and assert a small fixed budget (e.g. <= 6 queries per list endpoint) plus fail-fast lazy-loading checks; slow-query logs miss N+1 because each query is individually fast.",
     "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
+  },
+  "cache-aside": {
+    "term": "Cache-Aside (Lazy Loading)",
+    "eli5": "Default caching pattern: app reads cache → on miss queries DB → stores result in cache with a TTL (`SET key val EX ttl`). Lazy/simple/resilient (cache down = slower reads, not failures), needs TTL + invalidation for correctness; on write, update DB first, then delete/version cache (never before commit). Combined with single-flight locks, TTL jitter, negative caching, stale-while-revalidate; watch the read-repopulate race (TTL bound / double-delete / versioned keys / outbox events).",
+    "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
+  },
+  "ttl": {
+    "term": "TTL (Time To Live)",
+    "eli5": "Expiry time for a cache entry (Redis `EX`/`PX`, HTTP `max-age`/`s-maxage`): bounds staleness and lets old entries disappear without explicit invalidation. Redis expiry is lazy on access + active sampled (not exact instant); add jitter (±10-30%) so mass-written keys don't all expire together (avalanche); choose TTLs from data volatility and tolerated staleness SLO, not hopes; pair with invalidation/versioning for tighter freshness.",
+    "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
+  },
+  "cache-stampede": {
+    "term": "Cache Stampede (Thundering Herd)",
+    "eli5": "A hot cache key expires or a cold start occurs and thousands of concurrent requests all miss and hit the DB simultaneously (latency spike / cascading overload). Fixes: in-process single-flight/request coalescing (one Promise per key), distributed `SET lock:key token NX PX` (compare-token Lua release; losers wait/serve stale), stale-while-revalidate / stale-if-error (serve stale while one worker refreshes), probabilistic early refresh (XFetch), TTL jitter (avoids avalanche of many keys expiring together), cache warming, bounded-concurrency DB fallback. Related: cache penetration (nonexistent IDs → negative caching), hot keys (L1/shards).",
+    "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
+  },
+  "write-through": {
+    "term": "Write-Through Caching",
+    "eli5": "Write path updates the DB and the cache together so reads see fresh data — unlike cache-aside (write DB, then invalidate/delete cache asynchronously). It adds write latency and is a dual write (non-atomic: DB commit may succeed while cache update fails, or writes interleave) → combine with retries/invalidation fallback + TTL; write-behind (async DB flush) is faster but risks data loss/ordering; for correctness-sensitive data keep the DB as source of truth and use versioned keys/outbox invalidation.",
+    "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
+  },
+  "edge-cache": {
+    "term": "Edge Cache (CDN Cache)",
+    "eli5": "Shared HTTP cache at CDN PoPs near users (Cloudflare/Fastly/CloudFront/Akamai): serves public GET/HEAD responses using RFC 9111 semantics (`s-maxage` overrides `max-age`, `public`/`private`/`no-store`, `Vary`, ETag/304, `stale-while-revalidate`), cache key = normalised URL + allowlisted headers/query params, purge via URL/tags/surrogate keys, origin shield/request collapsing; never store authenticated/per-user data precisely (use private/no-store, avoid web cache deception), never reflect unkeyed headers/params (cache poisoning), version assets with hashed URLs; monitor hit ratio/origin offload.",
+    "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
   }
 }
