@@ -1,0 +1,118 @@
+{
+  "id": "usestate-internals",
+  "title": "useState internals (why it doesn't update immediately)",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (hooks, automatic batching, concurrent rendering)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "usestate",
+    "hooks",
+    "state-snapshot",
+    "updater-function",
+    "batching",
+    "bailout",
+    "scheduling"
+  ],
+  "prerequisites": [
+    "Closures: a function keeps the variables from the render that created it",
+    "Render phase vs commit: React calls your component to compute a description, then updates the DOM",
+    "The fiber as React's per-component bookkeeping record (the work loop topic)"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of ordering a coffee at a busy counter. You pay, get a ticket, and sit down — the coffee does not appear in your hand the instant you order it, because the barista collects a few orders and makes them together. Meanwhile, the menu board in front of you is not the shop's live stock; it is a photograph printed when you sat down, and it stays exactly as it was until a new one is printed. If a friend arrives and asks what you ordered, you read the photograph, not the kitchen. React's state works the same way: your component sees a photograph of the state for that render, and calling the setter files a ticket for the next photograph instead of changing the one you are holding.",
+    "junior": "[[use-state|useState]] returns a value and a setter. The value is a [[state-snapshot|snapshot for the current render]]: React calls your component again with the new value only when it decides to re-render. So setCount(count + 1); console.log(count) prints the old count, because count is a constant captured by this render, not a live variable. To base a new value on the previous one, pass an [[updater-function|updater function]]: setCount((c) => c + 1). Calling the updater form twice adds two, while calling setCount(count + 1) twice adds only one, because both calls used the same captured value. React [[state-batching|batches updates]] made in the same event handler — and, since React 18, updates in promises, timeouts and native handlers too — into a single re-render, so you cannot rely on a render between two setter calls. If the new state is the same as the old by Object.is, React may [[bailout|skip the re-render]], which is why mutating an object and passing it back does nothing. The initial value can be a function, useState(() => expensive()) runs only on the first render, and a state update is asynchronous with respect to the code that triggered it; it is not a promise, just something scheduled.",
+    "senior": "Under the hood there is no magic: React keeps one hook record per useState call, in a linked list on the component's fiber, and the setter is a dispatch function bound to that record. The setter does not write a variable your component can see; it pushes an update object onto the hook's queue and schedules work at a priority (a lane) on the fiber, and the work loop eventually renders the component with the queued updates reduced into the next state. That is why reading state immediately after a setter gives the previous snapshot: the old component function already captured its own value. The consequences matter in real code. Batching means several setters in one handler produce one render, so deriving a value from another state with a useEffect and a setter is a round trip that can be replaced by computing it during render. Calling an update twice is not idempotent: two value setters collapse because they use the same snapshot, while two updater setters chain because each receives the pending state. Because bailout compares with Object.is, mutated objects silently do not update, and because the comparison is shallow, copying only the top level of a nested state is the classic refusal to re-render. Strict Mode in development calls the initialiser and each updater twice to surface impure ones, so an updater that logs or mutates is a bug even though the second call's result is discarded in production. When state must be right now or synchronised with a library outside React, the tools are an updater for correctness, flushSync for a rare truly synchronous commit, useSyncExternalStore for external stores, and a transition or deferred value to mark work as interruptible rather than urgent. What not to do: store derived state in state, mirror props into state, or model a complex object with five separate useStates that have to stay in step — those belong in one object updated with a new reference, or in useReducer where a single transition names the change.",
+    "underTheHood": "Mounting a useState stores a hook record on the fiber's memoizedState linked list: the initial state, a queue holding its reducers and pending updates, and the dispatch function. On update, the hook is read back in call order — which is why hooks cannot be conditional or reordered, since the only way React knows which record is which is the order the component called them — and the dispatcher is the object swapped in per render, which is also why a hook called outside rendering throws Invalid hook call. Calling the setter runs an enqueue function: it creates an update object with a lane, an action (the value or the updater) and, if the queue is empty, an eagerly computed state. The eager state is computed by calling the updater with the current state and comparing with Object.is; if they match, React bails out without scheduling. If not, it marks the fiber with the update lane and schedules work on the root, or transfers the work to an existing render at a higher priority lane. During the render phase, the update queue is processed: the reducer applies the updater to the previous state, and the resulting value becomes the hook's memoizedState for the next render. Batching falls out of the scheduling: every setter in the same task accumulates on the queue and the root schedules one pass, which since React 18 extends to promises and timers automatically. Because the updater is applied during rendering, React can call it more than once — Strict Mode does, and concurrent rendering can replay renders — so it must be pure. React 19 keeps this model; additions like useActionState are built on top of the same queue and lanes, with the pending flag derived and the transition lane used for the update."
+  },
+  "rosettaStone": {
+    "react": "useState's value is a per-render snapshot and the setter schedules work; the next render reads the reduced queue. That is why the updater form exists and why reading a value right after setting it gives the old one. useReducer uses the same queue with a reducer you write, and useSyncExternalStore is the escape hatch when the source of truth lives outside React.",
+    "angular": "A signal is the opposite shape: reading a signal returns the current value, and setting it is immediate for anyone who reads afterwards. Rendering is still scheduled and batched, so the screen updates later, but there is no stale snapshot inside the handler — which is why Angular code does not need an updater form.",
+    "vue": "A ref's value changes at once on assignment, and Vue's scheduler flushes the DOM update in a microtask, so reading count.value right after setting it returns the new value. That immediacy is a design choice rather than an accident; batching happens for effects and rendering, not for reads.",
+    "svelte": "A $state rune behaves like a plain variable for reads and writes: assignment changes the value immediately and schedules an update in a microtask. The compiler tracks reads and writes, so there is no setter function and no snapshot from a previous render to trip over."
+  },
+  "codeComparison": {
+    "title": "Reading state right after setting it vs using the snapshot correctly",
+    "summary": "The first version reads the state value as if the setter mutated it, calls the setter twice with the same stale value, and mirrors a derived value in another state. The second treats the setter as a request for the next render, uses the updater form where the new value depends on the old one, and derives what it can during render.",
+    "legacyOrBad": {
+      "label": "Immediate reads and value-form setters",
+      "snippet": "setCount(count + 1);\nconsole.log(count);            // ❌ prints the old value — count is this render's snapshot\nsetCount(count + 1);          // ❌ same snapshot → total +1, not +2",
+      "fullFile": {
+        "filename": "counter-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: treats the setter as if it changed `count` in this function.\nfunction Counter({ step }: { step: number }) {\n  const [count, setCount] = useState(0);\n\n  function handleClick() {\n    setCount(count + 1);\n    console.log(count); // ❌ logs the old value, not the new one\n    setCount(count + 1); // ❌ uses the same snapshot: total grows by 1\n  }\n\n  // ❌ Two setters from one click, plus a synchronous-looking read.\n  function handleDouble() {\n    setCount(count * 2);\n    setCount(count + 1); // ❌ ignores the previous set on this click\n  }\n\n  useEffect(() => {\n    // ❌ Mirrors derived state into another state: a round trip and an extra render\n    setCount(count);\n    // ❌ And reads the stale snapshot from the first render forever (missing dep)\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);\n\n  // ❌ Mutating state and passing the same object back: Object.is says equal\n  const [user, setUser] = useState({ name: 'Ada', visits: 0 });\n  function visit() {\n    user.visits += 1;\n    setUser(user); // ❌ no re-render — the reference did not change\n  }\n\n  return (\n    <button onClick={handleClick}>\n      {count + step} {user.visits}\n    </button>\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Updater form, derived values during render, new references for objects",
+      "snippet": "setCount((c) => c + 1);        // ✅ sees the pending value\nsetCount((c) => c + 1);        // ✅ and this one sees the first\nconst total = count + step;    // ✅ derived during render, not stored",
+      "fullFile": {
+        "filename": "counter-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: the setter schedules the next render; this render keeps its\n// snapshot, so the new value is read where the new render happens.\nfunction Counter({ step }: { step: number }) {\n  const [count, setCount] = useState(0);\n\n  function handleClick() {\n    // ✅ Updater form: each call receives the pending state, so two calls\n    // add two and the order does not depend on this render's snapshot.\n    setCount((c) => c + 1);\n    setCount((c) => c + 1);\n  }\n\n  // ✅ Anything that can be computed from state and props is computed here,\n  // not stored in another state with an effect to keep it in sync.\n  const total = count * step;\n\n  // ✅ Objects are replaced, not mutated, so the reference changes and\n  // Object.is sees a new value. The updater avoids reading a stale `user`.\n  const [user, setUser] = useState({ name: 'Ada', visits: 0 });\n  function visit() {\n    setUser((u) => ({ ...u, visits: u.visits + 1 }));\n  }\n\n  // ✅ An expensive initial value is computed once, lazily:\n  const [rows] = useState(() => buildRowsFromStorage());\n\n  // ✅ A transition marks the update as non-urgent so typing stays smooth:\n  const [isPending, startTransition] = useTransition();\n  function showMany() {\n    startTransition(() => setCount((c) => c + 1000));\n  }\n\n  return (\n    <div>\n      <button onClick={handleClick}>{total}</button>\n      <button onClick={visit}>{user.visits}</button>\n      <button onClick={showMany} disabled={isPending}>{\n        rows.length\n      }</button>\n    </div>\n  );\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Why does console.log(count) right after setCount(1) still print the old value?",
+      "contextIntro": "The question everyone hits on day one, and the answer separates a candidate who knows the snapshot model from one who says React is just slow.",
+      "detailedAnswer": "The component function has already run with a particular value of count, and the setter does not rewrite that value. Calling setCount schedules an update and returns; React will call the component again later, and that new call closes over the new value. The old value remains in the current render's scope, so any read in the same handler sees it. If two updates must build on each other in one handler, use the updater form so each receives the pending state rather than the captured snapshot; if the value is genuinely needed after the update, read it from the next render's state, from an effect, or from a ref written before the setter.",
+      "trapWarning": "The junior answer is that React waits some milliseconds and then updates, which explains the symptom without the model. The second trap is calling await before the console log and expecting a different value. The third is believing the old value cannot be trusted at all, when it is a perfectly valid snapshot of the render that is running — the issue is only that the setter does not mutate it."
+    },
+    {
+      "question": "Why does setCount(count + 1) twice add only one, while setCount((c) => c + 1) twice adds two?",
+      "contextIntro": "A precise question about closures and how React queues updates; it is the most common real-world bug from the snapshot model.",
+      "detailedAnswer": "In the value form the expression count + 1 is evaluated before the setter is called, so both calls pass the same computed number based on the same snapshot, and the second queued value wins. In the updater form the function is stored in the update queue and applied during the next render with the pending state: the first call receives the current state, the second receives the result of the first, so two updaters compose. React can also call an updater twice during development in Strict Mode to check it is pure, which is one reason updaters must not mutate or log as their purpose.",
+      "trapWarning": "The junior answer is that React batches and therefore drops one of the calls, which is wrong — both updates are applied; they simply carry the same value. The second trap is that React deduplicates identical setter calls, when equality is only checked against the value the update would produce. The third is writing an updater that mutates its argument, which breaks the composition the form is designed to give."
+    },
+    {
+      "question": "Is setState synchronous or asynchronous, and how many renders does calling two setters in one handler cause?",
+      "contextIntro": "This probes batching and scheduling, and gives the candidate a chance to mention that batching got wider in React 18.",
+      "detailedAnswer": "It is asynchronous in the sense that it schedules work rather than applying it in place; it is not a promise and cannot be awaited. Every update made during the same task is queued, and React renders once after the handler finishes, so two or more setters in one click normally produce a single re-render. Since React 18 automatic batching applies the same rule to updates inside promises, timeouts and native event handlers, not just React event handlers, which is why code that relied on reading a state between two awaits behaves differently. flushSync is the rare forced escape hatch for an update that must commit before the next line, and transitions lower an update's priority rather than scheduling a second render. Derived values should therefore be computed during render instead of being mirrored from one state to another and synced with an effect.",
+      "trapWarning": "The junior answer is that setState is async like await or that it runs after a timeout. The second trap is expecting one render per setter call and building UI on intermediate renders. The third is reaching for flushSync to make state look synchronous in ordinary code, which usually means the design wants derivation or an updater."
+    },
+    {
+      "question": "How does React decide whether a state update re-renders, and why does mutating an object then calling the setter often do nothing?",
+      "contextIntro": "This checks whether the candidate understands bailout, Object.is comparison and reference equality — and the trap that causes silent UI bugs.",
+      "detailedAnswer": "React compares the next state with the current one using Object.is; if they are the same, it can bail out of re-rendering that component, although it may still call the component once more before deciding. Changing a field on an existing object and passing the same object back leaves the reference identical, so the comparison says unchanged and the screen keeps the old value. The same thinking applies to arrays and nested objects: an update must produce a new reference at every level that changed, and copying only the top level shares nested objects whose identity comparisons will miss. React does not deep-compare, so structural equality is not expected, and a cost of a stable update is one shallow copy on the way through.",
+      "trapWarning": "The junior answer is that React re-renders whenever the setter is called, when identical values can bail out. The second trap is expecting deep equality, or assuming that spreading the top level is enough for nested state. The third is reaching for a forceUpdate-like hack instead of producing a new reference, or keeping the mutated object because it seems to have changed."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "function onClick() { setCount(count + 1); setCount(count + 1); } — count starts at 0. What is count after the click?",
+      "options": [
+        "1 — both setters used the same 0 snapshot, so the same value is queued twice",
+        "2 — each setter adds one",
+        "0 — updates in one handler are cancelled",
+        "It throws, because count cannot be used after the setter"
+      ],
+      "correctIndex": 0,
+      "explanation": "Both calls evaluate count + 1 before the setter runs, so both queue 1 and the render sees 1. setCount((c) => c + 1) twice would chain, because each updater receives the pending value rather than the snapshot from the render that created the handler."
+    },
+    {
+      "question": "Which update will definitely produce a new render when count currently holds the same object?",
+      "options": [
+        "user.name = 'Ada'; setUser(user);",
+        "setUser({ ...user }); when no field changed",
+        "setUser({ ...user, name: 'Grace' });",
+        "setUser(user);"
+      ],
+      "correctIndex": 2,
+      "explanation": "React compares with Object.is, so a new object with a changed field is a different reference and triggers a render, while mutating and passing the same object, or copying without changing anything, produces a value Object.is considers equal. A copy with the same fields is a new reference but a bailout candidate because React compares the resulting value, not only the reference."
+    },
+    {
+      "question": "useState(expensive()) versus useState(() => expensive()) — what is the difference?",
+      "options": [
+        "The second computes the initial value only on the first render",
+        "The first is slower only on updates",
+        "The second runs expensive on every render and keeps the last result",
+        "There is no difference in React 19"
+      ],
+      "correctIndex": 0,
+      "explanation": "An expression passed directly is evaluated on every render even though React discards it after the first. A function form is a lazy initialiser that React calls once on mount, which matters when the computation is expensive and the component renders often."
+    }
+  ]
+}

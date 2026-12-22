@@ -64,5 +64,41 @@
       "svelte": "no wrapper needed — updates compile to precise changes"
     },
     "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "use-state": {
+    "term": "useState",
+    "eli5": "React's hook for a component's own state: it returns the value for this render and a setter that schedules the next one. Calling the setter does not change the value already captured by the running render, it files an update for the next render.",
+    "equivalents": {
+      "angular": "signal() — current value, set immediately",
+      "vue": "ref() — .value changes immediately",
+      "svelte": "$state rune — plain assignment",
+      "vanilla": "a local variable you reassign and re-render by hand"
+    },
+    "relatedTopic": "/frontend/react/usestate-internals"
+  },
+  "state-snapshot": {
+    "term": "State Snapshot",
+    "eli5": "The value of state as seen by one particular render of a component. It is a constant for that render: setters schedule another render with another snapshot rather than editing the one in hand.",
+    "relatedTopic": "/frontend/react/usestate-internals"
+  },
+  "updater-function": {
+    "term": "Updater Function",
+    "eli5": "The function form of a setter, setCount(c => c + 2), which receives the pending state rather than the value captured by the render. It is how two updates in one handler build on each other, and why it must be pure: React may call it twice.",
+    "relatedTopic": "/frontend/react/usestate-internals"
+  },
+  "bailout": {
+    "term": "Bailout",
+    "eli5": "React's decision to skip rendering when the next state is the same as the current one according to Object.is. It is why mutating an object and passing it back does not re-render, and why state updates must use new references.",
+    "relatedTopic": "/frontend/react/usestate-internals"
+  },
+  "state-batching": {
+    "term": "State Batching",
+    "eli5": "Grouping several state updates made in the same task into one render. React has always done it for event handlers and, since React 18, does it for promises, timeouts and native handlers too, so intermediate updates may never render.",
+    "equivalents": {
+      "angular": "signals schedule one change-detection pass",
+      "vue": "the scheduler flushes updates in a microtask",
+      "svelte": "updates flush together in a microtask"
+    },
+    "relatedTopic": "/frontend/react/usestate-internals"
   }
 }
