@@ -3293,5 +3293,30 @@
     "term": "zig build / build.zig",
     "eli5": "Zig's standard build system and package manager: `build.zig` is a Zig program (steps, `b.addExecutable/addTest/addRunArtifact`, `standardTargetOptions`/`standardOptimizeOption`, `-Doptimize=ReleaseSafe|ReleaseFast|ReleaseSmall|Debug`, `-Dtarget`); `build.zig.zon` declares name/version/dependencies (+ `zig fetch --save`); global cache in `~/.cache/zig`; `zig build test/run`; `zig fmt`; bundled `zig cc`/`zig c++` cross-compilers. The build API changes across releases (pre-1.0).",
     "relatedTopic": "/backend/zig/zig-as-a-systems-language"
+  },
+  "node-js": {
+    "term": "Node.js",
+    "eli5": "The default JS runtime since 2009: V8 engine + libuv event loop + C++ bindings, npm/pnpm/yarn ecosystem, full native addon (N-API) support, LTS releases (22/24) and universal hosting/serverless support. Recent additions: built-in test runner (node --test), --watch, --env-file, require(esm), TypeScript type stripping (erasable syntax, no type check), node:sqlite, experimental --permission (fs/child/addons only, no network). JSON-RPC/reference compat: node:http (llhttp) + frameworks or web-Request adapters.",
+    "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
+  },
+  "deno": {
+    "term": "Deno",
+    "eli5": "V8 + Rust/Tokio runtime by Ryan Dahl (Deno Land): secure by default (no fs/net/env/subprocess/FFI until --allow-read/write/net=host:port/env/run/ffi; --deny-* overrides; Deno.permissions API), web-standard APIs primary (Deno.serve(Request→Response), fetch, WebSocket, Web Crypto, Streams), full TS/JSX transpilation + `deno check`, all-in-one CLI (run/test/bench/fmt/lint/compile/install/publish), npm: / jsr: / node: specifiers + deno.lock + optional node_modules (Deno 2), Deno KV, Deno Deploy edge isolates. Node compat strong for pure-JS npm; N-API addons partial.",
+    "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
+  },
+  "bun": {
+    "term": "Bun",
+    "eli5": "JavaScriptCore + Zig/C++ runtime (Oven): fast startup/low RSS, `bun run` TS/JSX/TSX directly with .env auto-load, `bun install` npm-compatible (content-addressable cache + hardlink/reflink, bun.lock), `bun test` (Jest-compatible native), `bun build`/`--compile` bundler + standalone executable, `Bun.serve` uWebSockets C++ HTTP/WS server with web-standard Request/Response, `bun:sqlite`, `Bun.sql`, `bun:ffi`, `Bun.$`, native `node:` module reimplementations + much N-API; no permission sandbox; pre-2.0 rapid releases.",
+    "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
+  },
+  "node-compat": {
+    "term": "Node Compatibility Layer",
+    "eli5": "Deno's (`ext/node`, Rust+JS) and Bun's (C++/Zig reimplementations) implementations of `node:` modules, npm resolution, package.json/node_modules and N-API so Node/npm packages mostly run unmodified. Gaps remain: native node-gyp/N-API addons (partial in Deno, broad-but-incomplete in Bun), async_hooks/diagnostics_channel (APM instrumentation), module loader hooks, cluster/worker semantics, TLS/http edge behaviour — test these before switching.",
+    "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
+  },
+  "web-standards": {
+    "term": "Web Standards as Runtime API",
+    "eli5": "APIs standardized by the web platform — fetch, Request/Response, Headers, URL, WebSocket, EventTarget, AbortController/AbortSignal, ReadableStream/WritableStream/TransformStream, Blob/File/FormData, crypto.subtle, TextEncoder, structuredClone, WebAssembly. Deno makes them the primary server API (`Deno.serve`), Bun uses Request/Response too, and Node exposes them alongside `node:` APIs (fetch since 18, WebSocket client stable 22) — web-first frameworks like Hono run across all three.",
+    "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
   }
 }
