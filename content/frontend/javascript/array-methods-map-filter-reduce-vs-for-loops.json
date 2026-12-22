@@ -1,0 +1,109 @@
+{
+  "id": "array-methods-map-filter-reduce-vs-for-loops",
+  "title": "Array methods: map/filter/reduce vs for-loops (when to use which)",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ array methods; ES2023 toSorted / toReversed / findLast",
+  "lastUpdated": "2026-12-08",
+  "tags": ["array-methods", "map", "filter", "reduce", "for-of", "iteration", "immutability"],
+  "prerequisites": [
+    "Arrays and how they are indexed",
+    "Functions as values: passing a callback and what it receives",
+    "Closures: a callback remembers its surrounding variables"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of two ways to handle a pile of apples. The first is an assembly line: map is a machine that every apple passes through, and a new pile of the same size comes out the other side; filter is a gate that only lets some through; reduce is a worker at a bench with one basket, taking apples one at a time and adding them into the basket until nothing is left. The second way is to walk to the pile yourself, picking up one apple at a time, and doing anything you like as you go — including stop early if the apples start looking bad. The machines say exactly what they mean at a glance. Walking yourself is more flexible; you can stop, you can do many things per apple, and you never need to carry a second pile around.",
+    "junior": "Array methods describe what you want instead of how to walk the array. map transforms every element and returns a new array of the same length; filter keeps the elements whose test returns true; [[reduce|reduce]] folds everything into one value, starting from an initial accumulator; forEach just runs a function per element for side effects and returns nothing. The short-circuiting family is the one people forget: some, every, find, findIndex and includes [[early-exit|stop as soon as the answer is known]], which is why they beat map when you only need one match. The [[mutating-method|mutating family]] — push, pop, splice, sort, reverse — changes the original array, while its copying counterparts — concat, slice, toSorted, toReversed, and every transformation method above — return a new one; that is what makes chaining safe, because map().filter().reduce() builds values rather than editing your data in place. Use a plain loop or for-of instead when the rules do not fit: when you need to break or continue, when each step must await something, when you mutate the array while walking it, or when the work is a state machine with several running variables. And do not use map to perform side effects: it builds a throwaway array of undefined, which is forEach's job or a loop's. One detail that bites everyone: sort with no comparator sorts as strings, so [10, 9, 1].sort() gives [1, 10, 9], and since sort mutates, copy first with toSorted or [...arr].sort(compare).",
+    "senior": "The architectural value of the array methods is that they encode intent: a reader knows map does one-in-one-out, filter drops items, reduce folds, and find stops when it finds. That intent is worth more than the characters saved, especially in reviews, where a for loop with an index and two accumulator variables makes the author's goal a puzzle. The costs are real though. Every transformation allocates an array, so map().filter().map() creates two throwaway [[intermediate-array|intermediate arrays]], which matters only in genuinely hot paths such as per-frame work or tens of thousands of rows per keystroke; there a single loop or a lazy iterator does the same job with no intermediates. reduce is the one method that can express anything and therefore the most abused: a reduce with a complex accumulator object is a loop written in disguise with worse error messages, and some, find or a plain loop is usually clearer. Purity is the other trade: keeping callbacks free of side effects makes them trivially testable and composable, but real code sometimes wants to mutate a lookup map as it walks, and doing that through forEach hides the state change while a loop makes it obvious. Finally, none of the array methods can break except through exceptions and none can pause except by returning a promise, so anything that needs early exit, sequential awaits or a multi-variable state machine belongs in for-of, for await or a plain for. Used that way, the methods are a vocabulary for data transformation and the loops are for control flow.",
+    "underTheHood": "The methods are ordinary prototype functions on Array.prototype, and the specification defines them by index: an iterator-style loop reads length once, then for each index checks HasProperty before reading, which is why holes in [[sparse-array|sparse arrays]] are skipped by map, filter and forEach rather than passed as undefined, while for-of delegates to the array iterator, which does visit holes as undefined. map allocates the result array up front with the same length and fills it, which is why it preserves holes; filter and flatMap grow or push as needed, and reduce walks all indices unless the callback throws. Each callback receives the value, the index and the array itself, and the optional thisArg either side of it; in strict code a callback called without an object gets undefined. In V8 the optimisation story is about element kinds: a packed array of small integers, packed doubles and packed objects each have their own fast path, and a hole or a mixed type transitions the array's kind to a slower general form, which is why map over a densely packed numeric array is dramatically faster than over the same data with holes or with an undefined mixed in. Chained calls are separate function invocations, each with its own loop and its own allocation, so the cost of a chain is the sum of its passes plus the intermediate arrays; a single loop fuses the passes. sort is allowed to be whatever the engine implements, but since ES2019 it must be stable, and every major engine uses a stable merge or timsort, which is the guarantee you rely on when sorting objects by one field and expecting ties to keep their order."
+  },
+  "rosettaStone": {
+    "react": "Lists are built by mapping data to elements in JSX, with keys attached so reconciliation can match them. Derived views use filter or reduce inside render or a memo, and because React state is treated as immutable, mutating sort or splice on state arrays is the classic bug: copy with toSorted or spread first so the comparison sees a new array.",
+    "angular": "Templates loop with the @for block and its track expression, while derived data is built in TypeScript with the same array methods or as a computed signal. RxJS pipelines use map and filter as observable operators, and calling array methods inside a template expression reruns on every change detection pass, which is why derived lists belong behind a computed or a pipe.",
+    "vue": "A computed property such as list.filter((item) => item.done) is the idiomatic derived array, and Vue tracks the reads so the computed updates when the source changes. Vue wraps arrays in reactive proxies and intercepts mutating methods like push and splice, so mutation is idiomatic here in a way it is not in React.",
+    "svelte": "The each block renders a list, and derived arrays are usually a $derived expression such as list.filter((x) => x.active). Changing an array is signalled by assignment rather than by mutating it in place, so the copying methods fit naturally while mutating pushes need a reassignment to be noticed."
+  },
+  "codeComparison": {
+    "title": "An index loop with bookkeeping vs map and filter",
+    "summary": "The loop shows how to walk and leaves the goal to be inferred from the body. The chain states the goal in the order it happens, and allocates new arrays instead of mutating shared ones — which is why a reader can trust it without tracing indices.",
+    "legacyOrBad": {
+      "label": "Index loop with manual accumulator",
+      "snippet": "for (var i = 0; i < users.length; i += 1) {\n  if (users[i].active) names.push(users[i].name.toUpperCase()); // ❌ goal buried in the body\n}",
+      "fullFile": {
+        "filename": "names-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: three goals in one loop body, and mutating the receiver in place.\nexport function activeNames(users) {\n  var result = [];\n  var i;\n  for (i = 0; i < users.length; i += 1) {\n    // ❌ 1. The reader must trace the condition and the push to work out\n    //    that this is really a filter followed by a map.\n    if (users[i].active === true) {\n      result.push(users[i].name.toUpperCase());\n    }\n  }\n  // ❌ 2. The result is a mutable array shared with the caller; any later\n  //    push to it silently changes the returned list too.\n  return result;\n}\n\n// ❌ 3. Sorting in place mutates the caller's array as a side effect.\nexport function byName(users) {\n  users.sort(function (a, b) {\n    return a.name.localeCompare(b.name); // ❌ also: comparator hidden from nothing\n  });\n  return users; // ❌ the same array that was passed in\n}\n\n// ❌ 4. And a no-op that suggests an intent that is not there:\n//    map used only for its side effect builds a throwaway array.\n//    users.map(function (u) { console.log(u.name); });"
+      }
+    },
+    "modernOrGood": {
+      "label": "Filter then map, copying where needed",
+      "snippet": "export const activeNames = (users) =>\n  users.filter((u) => u.active).map((u) => u.name.toUpperCase()); // ✅ two verbs, no bookkeeping",
+      "fullFile": {
+        "filename": "names-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the code reads as its goal, and nothing is mutated.\nexport const activeNames = (users) =>\n  users\n    .filter((user) => user.active) // ✅ what stays\n    .map((user) => user.name.toUpperCase()); // ✅ what each becomes\n\n// ✅ toSorted copies before sorting, so the caller's array is untouched.\nexport const byName = (users) =>\n  users.toSorted((a, b) => a.name.localeCompare(b.name));\n\n// ✅ When you need an early exit, for-of says so without a flag variable.\nexport function firstAdmin(users) {\n  for (const user of users) {\n    if (user.role === 'admin') return user; // ✅ stops immediately\n  }\n  return undefined;\n  // The declarative equivalent is just users.find((u) => u.role === 'admin')\n}\n\n// ✅ When you need sequential async work, a loop is the right tool: the\n//    methods cannot await between items.\nexport async function saveAll(users, save) {\n  for (const user of users) {\n    await save(user); // ✅ one at a time, in order\n  }\n}\n\n// ✅ reduce is for folding real totals; keep the accumulator simple enough\n//    that the intent is still obvious.\nexport const totalSpent = (orders) =>\n  orders.reduce((sum, order) => sum + order.total, 0);"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Is map the same as forEach? When do you use each?",
+      "contextIntro": "The most common pair to confuse, and the answer reveals whether the candidate thinks in returned values or side effects.",
+      "detailedAnswer": "Both walk every element in order and call the callback with the value, the index and the array. The difference is the result: map builds a new array of the same length from what the callback returns, while forEach always returns undefined and exists purely for side effects such as logging or updating an external structure. Using map just for its side effect allocates a throwaway array and tells the reader the result matters when it does not; using forEach when you wanted the transformed values throws the results away. If neither fits, a for-of loop also allows break and await.",
+      "trapWarning": "The junior answer is that they are the same because both take a callback, or that forEach returns the array itself. The second trap is expecting map to skip or reorder elements, when it visits each index once in order. The third is using map because it looks functional and then mutating external state inside the callback, which hides the side effect behind a functional-looking API."
+    },
+    {
+      "question": "Why does [10, 9, 1].sort() return [1, 10, 9], and how do you sort numbers correctly without changing the original?",
+      "contextIntro": "A question with a concrete wrong-looking answer that separates people who have read the spec from people who have only used sort on strings.",
+      "detailedAnswer": "With no comparator, sort converts each element to a string and compares them as text, so the elements are ordered as '1', '10', '9'. To sort numbers you pass a comparator such as (a, b) => a - b. Since ES2019 sort is guaranteed stable, so equal elements keep their relative order. It also mutates the array it is called on, so sorting data you do not own means copying first: toSorted(compare) returns a new sorted array on modern runtimes, and [...arr].sort(compare) is the portable equivalent. The same copying distinction applies to reverse and toReversed.",
+      "trapWarning": "The junior answer is that sort compares numbers numerically and wonders why the numbers are wrong. The second trap is fixing the comparator but still sorting in place, so a component's state array changes while React is comparing it to the previous version. The third is assuming sort is stable only when the comparator returns zero, when stability is a guarantee for the whole algorithm."
+    },
+    {
+      "question": "When is a for-loop or for-of actually the better choice over map, filter and reduce?",
+      "contextIntro": "Interviewers ask this to see whether the candidate treats the methods as a universal replacement or as one of several tools with clear boundaries.",
+      "detailedAnswer": "Four cases. Early exit: the methods cannot break, so some, find or a loop is the tool when you want to stop as soon as the answer is known. Awaiting between items: the methods take synchronous callbacks, so sequential async work needs for-of with await, or for-await over an async iterable. Multiple outputs or a state machine: when each element can produce several results, skip some, or advance several running variables, a loop keeps that explicit instead of hiding it in an accumulator object. And hot paths where the intermediate arrays matter: map().filter().map() allocates three arrays, while a single loop allocates one result or none. The reverse guidance applies too — for a straight filter-then-transform, the chain is clearer than a loop with an index and an if.",
+      "trapWarning": "The junior answer is that loops are legacy and array methods are always better, which confuses style with capability. The second trap is using reduce with a giant accumulator object to simulate break, when a loop would say it in four lines. The third is claiming array methods are slower by default; on dense arrays in modern engines they are usually as fast as a loop, and the measurable cost is the intermediate allocations, not the callbacks."
+    },
+    {
+      "question": "What happens to holes in a sparse array when you map over it, and why does that matter for performance?",
+      "contextIntro": "A deeper array question that separates people who know the methods are defined by index checks from people who assume everything behaves like a list of values.",
+      "detailedAnswer": "map, filter, forEach and reduce work by index and check that the property exists before calling the callback, so a hole is skipped rather than passed to the callback as undefined. map builds a result of the same length and preserves the holes, while filter simply drops them. The array iterator used by for-of and spread is different: it reads every index, so holes arrive as undefined. For performance in engines such as V8, a hole changes an array's element kind from a packed form to a holey one, which disables the fastest access path; mixing numbers, strings and objects does something similar by widening the element kind, so a densely packed array of one type is the fast case for map and loops alike.",
+      "trapWarning": "The junior answer is that map calls the callback on every index and gets undefined for holes, which is true for for-of but wrong for map. The second trap is thinking holes are a theoretical curiosity, when they appear the moment you assign to a high index or delete an element. The third is believing the optimisation question is about the callback's code rather than about array shape."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "[1, 2, 3, 4].map((x) => x * 2).filter((x) => x > 5) — what is the result?",
+      "options": [
+        "[6, 8] — map returns a new array and filter keeps what passes",
+        "[2, 4, 6, 8] — filter does nothing after map",
+        "[6, 8, 10, 12] — filter keeps the doubled values",
+        "[4, 6, 8] — the map runs after the filter"
+      ],
+      "correctIndex": 0,
+      "explanation": "map doubles every element into a new array [2, 4, 6, 8], then filter keeps only the values above 5. The chain is evaluated left to right, each step producing a fresh array so no step mutates the previous one."
+    },
+    {
+      "question": "What does [10, 9, 1].sort() return?",
+      "options": [
+        "[1, 10, 9] — sort compares as strings without a comparator",
+        "[1, 9, 10] — sort compares numbers numerically",
+        "[10, 9, 1] — sort does not reorder numbers",
+        "It throws without a comparator"
+      ],
+      "correctIndex": 0,
+      "explanation": "With no comparator, elements are converted to strings and compared lexicographically, so '1' comes before '10', which comes before '9'. Passing (a, b) => a - b fixes the ordering, and toSorted does it without mutating the original."
+    },
+    {
+      "question": "You want the first user in a list whose balance is negative, not a list of all of them. Which is the right tool?",
+      "options": [
+        "users.find((u) => u.balance < 0) — it stops at the first match",
+        "users.filter((u) => u.balance < 0)[0] — it is the same thing",
+        "users.map((u) => u.balance < 0).indexOf(true) — the most direct way",
+        "users.reduce((acc, u) => acc.concat(u), []) — because reduce can do anything"
+      ],
+      "correctIndex": 0,
+      "explanation": "find stops as soon as the callback returns true, so it never walks the rest of the array. filter instead scans everything and allocates an array just to take its first element, and map builds a whole array of booleans. For an existence check with no value needed, some does the same short-circuiting."
+    }
+  ]
+}

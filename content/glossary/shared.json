@@ -568,5 +568,40 @@
       "svelte": "reassigning only the changed level"
     },
     "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "reduce": {
+    "term": "reduce",
+    "eli5": "A method that folds an array into a single value by keeping a running total (the accumulator) and handing it to your callback with each element. The callback returns the new accumulator, and the final return value is the result.",
+    "equivalents": {
+      "vanilla": "array.reduce(callback, initialValue)",
+      "react": "grouping or summing data returned from a hook",
+      "angular": "RxJS scan as the stream version",
+      "vue": "computed sums over a reactive array",
+      "svelte": "$derived totals"
+    },
+    "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
+  },
+  "mutating-method": {
+    "term": "Mutating Array Method",
+    "eli5": "A method that changes the array it is called on instead of returning a new one, like push, pop, splice, sort and reverse. State-sharing bugs come from using these on an array someone else still holds.",
+    "equivalents": {
+      "vanilla": "push/pop/splice/sort/reverse vs toSorted/toReversed/slice/concat"
+    },
+    "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
+  },
+  "early-exit": {
+    "term": "Early Exit",
+    "eli5": "Stopping a loop as soon as the answer is known instead of walking everything. find, some and every do it for you; map and filter cannot, and neither can reduce because they must produce a full result.",
+    "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
+  },
+  "sparse-array": {
+    "term": "Sparse Array",
+    "eli5": "An array with holes in it — indices that were never given a value, for instance after assigning to a high index or deleting an element. Methods like map skip the holes, while for-of hands you undefined for them.",
+    "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
+  },
+  "intermediate-array": {
+    "term": "Intermediate Array",
+    "eli5": "The temporary array a chained call creates and then throws away, as in map().filter().map(). It is invisible in the code but real in memory, which only matters inside very hot paths.",
+    "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
   }
 }
