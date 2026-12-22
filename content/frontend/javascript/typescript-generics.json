@@ -1,0 +1,117 @@
+{
+  "id": "typescript-generics",
+  "title": "TypeScript generics",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x (const type parameters, satisfies)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "generics",
+    "type-parameters",
+    "type-inference",
+    "constraints",
+    "variance",
+    "keyof"
+  ],
+  "prerequisites": [
+    "Interfaces and type aliases: how TypeScript describes object shapes",
+    "Structural typing: compatibility is decided by shape, not by name",
+    "Types are erased at runtime, so annotations never reach the JavaScript output"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a form with a blank box labelled \"whatever you hand me, I will hand back the same kind of thing\". Instead of printing one form for numbers and another for letters, you print the form once with an empty tag; the person filling it writes what goes inside, and from then on the form's promise — same kind in, same kind out — is checked for that filling. A type parameter is that blank tag, and a constraint is a note on the box saying it must be at least this and that before you can write on it.",
+    "junior": "A generic is a function, interface or class that takes a [[type-parameter|type parameter]], written in angle brackets: identity<T>(value: T): T returns value with its type preserved, so identity(5) is typed as number rather than unknown. TypeScript usually [[type-inference|infers]] T from the arguments, which is why identity(5) needs no explicit argument; you write the explicit type when inference has nothing to work with, such as useState<string>(''). A [[generic-constraint|constraint]] narrows what a type parameter may be: <T extends { id: string }> lets the body use t.id safely, and <K extends [[keyof-operator|keyof]] T> lets a helper accept one of the object's real keys with the result typed as T[K]. Common shapes worth knowing are a container, Box<T>; a result type, Result<T, E>; a stack or queue over T; and a generic component or hook such as a dropdown that works for any item type. Two habits keep generics honest: do not reach for any where a type parameter is meant, because any breaks the link between input and output; and do not add a type parameter that never appears in the signature, because it hides nothing and changes nothing.",
+    "senior": "A generic is justified by a relationship: the output type depends on the input type, or two parameters must agree. Without that, a concrete type or an overload is usually better, which is why a method generic in T that only returns T[] is a smell unless T is tied to an argument. Constraints and inference are where most of the design lives: keyof keeps indexed access honest, extends narrows a parameter enough to use it, and inference from callbacks, rest parameters and return position is what makes utilities such as Pick and Omit feel natural. [[variance|Variance]] is the part people usually skip: generic positions are covariant for values, contravariant for function parameters, and method parameters are checked bivariantly by default, which is why an annotated in or out on a generic interface is a claim about how that type is meant to be used. There are two common traps. One is inference that cannot go backwards: TypeScript cannot infer a type parameter from usage inside a generic argument, which is why a helper that returns a generic function is sometimes split in two or given an explicit argument. The other is generic complexity: deeply nested conditional and mapped types can make checking slow and error messages unreadable, so heavy generics belong in library code with tests for their types, and application code should prefer readable signatures. At runtime nothing survives: generics are erased completely, there is no generic information in the JavaScript output, no new T() and no instanceof T, and a factory or a constructor passed as a value is the honest replacement. A generic class still needs the constructor to prove whichever runtime type it needs.",
+    "underTheHood": "TypeScript's checker keeps type parameters as symbols in the type system only: an instantiation substitutes a type argument for a parameter during type checking, and inference computes instantiations from argument types using unification-style rules with a best common type as the fallback. Instantiations are cached per type constructor and cached across calls, which is why the same generic helper called with many types is cheap while a type that expands recursively without a base case produces a deep instantiation depth error. Variance is checked by comparing structural assignability in each possible position, so a covariant producer may return something more specific while a contravariant consumer such as a callback parameter may accept something less specific, which is the rule behind the sometimes surprising rejection of write-only generics with callback parameters. All of this happens before emit: a call with type arguments emits exactly the same JavaScript as the untyped version, type annotations disappear, interface and type declarations disappear, and interfaces exported from a compiled package still carry type parameters in their declaration files because consumers need them while type-checking their own code. Nothing about generics exists at runtime: a class with a type parameter is an ordinary constructor, a method generic in T is an ordinary method, and the only way to get a runtime type is to pass a value, such as a constructor, a factory or a type predicate, that can be inspected with instanceof or properties."
+  },
+  "rosettaStone": {
+    "react": "Hooks are generic at their call sites: useState<User>() and useRef<HTMLDivElement>(null) pick the type argument where they are used. A generic component such as a type-safe select writes its props against a type parameter and is called as Select<Fruit>, and a generic custom hook such as useLocalStorage<T>(key) keeps the type across the get and set pair.",
+    "angular": "Angular leans on generics at every service boundary: HttpClient.get<User[]>(), signal<number>(0) and computed<Item[]> all carry the type through. Repository-like services are generic in their entity type, while the DI token must be something that exists at runtime, which is why an interface becomes an abstract class when it needs to be injected.",
+    "vue": "A generic component writes its type parameter in a script setup attribute such as generic=\"T extends { id: string }\" and then uses T in props and emits. Composables are generic functions — useFetch<T>() — and ref<T>() and computed<T>() pick types at the call site.",
+    "svelte": "Svelte 5 supports generic components with a generics attribute on the script tag, so a component can take a typed list of items and a callback that receives the same item type. Stores and runes are generic too, which is what lets writable<T>(initial) keep the type through set and update."
+  },
+  "codeComparison": {
+    "title": "Any-typed helpers vs type parameters that carry the relationship",
+    "summary": "An any-typed utility compiles everywhere and tells the caller nothing, so mistakes surface at runtime. A generic version states the relationship between arguments and results — the item type of an array, the value type of a key — and lets the compiler check every caller against it.",
+    "legacyOrBad": {
+      "label": "Any-typed utility functions",
+      "snippet": "function first(arr: any[]): any { return arr[0]; } // ❌ result is any\nconst id = identity(value: any): any // ❌ loses the type completely",
+      "fullFile": {
+        "filename": "utils-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: any at every step, so nothing is checked and a typo travels\n// until it explodes at runtime.\nfunction first(arr: any[]): any {\n  return arr[0];\n}\n\nfunction get(obj: any, key: string): any {\n  return obj[key];\n}\n\nfunction identity(value: any): any {\n  return value;\n}\n\nconst users = [{ id: 'u1', name: 'Ada', age: 36 }];\n\n// ❌ Every result is `any`: autocomplete offers nothing, typos compile.\nconst user = first(users);\nconsole.log(user.naem.toUpperCase()); // compiles, crashes at runtime\n\n// ❌ A wrong key is not caught, and a wrong argument type is not caught.\nconst name = get(user, 'naem'); // any — no error\nconst n = get(user, 123);       // any — no error\n\n// ❌ The type link is gone, so the next function gets any and returns any:\nconst same = identity(user);\nexport { same };"
+      }
+    },
+    "modernOrGood": {
+      "label": "Type parameters with constraints and keyof",
+      "snippet": "function first<T>(arr: T[]): T | undefined { return arr[0]; } // ✅ caller's type comes back\nfunction get<T, K extends keyof T>(obj: T, key: K): T[K] { return obj[key]; }",
+      "fullFile": {
+        "filename": "utils-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the type parameter states the relationship — an array of T\n// returns a T (or undefined), so the caller keeps its type.\nexport function first<T>(arr: readonly T[]): T | undefined {\n  return arr[0];\n}\n\n// ✅ NEW: K is constrained to real keys of T, and the result is exactly the\n// value type of that key — a typo is a compile error, a valid key is typed.\nexport function get<T, K extends keyof T>(obj: T, key: K): T[K] {\n  return obj[key];\n}\n\n// ✅ NEW: constraints let the body use members safely.\nexport function byId<T extends { id: string }>(items: T[], id: string): T | undefined {\n  return items.find((item) => item.id === id); // ✅ item.id is known to exist\n}\n\n// ✅ A generic container and a constrained statically-typed identity:\nexport class Box<T> {\n  constructor(public value: T) {}\n  map<U>(fn: (value: T) => U): Box<U> {\n    return new Box(fn(this.value));\n  }\n}\n\nconst users = [{ id: 'u1', name: 'Ada', age: 36 }];\n\nconst user = first(users);            // ✅ inferred: { id: string; name: string; age: number } | undefined\n// user.naem;                         // ✅ compile error: Property 'naem' does not exist\nconst name = get(users[0], 'name');   // ✅ string\n// const bad = get(users[0], 'naem');  // ✅ compile error: not a key of the object\nconst found = byId(users, 'u1');      // ✅ the user type, not any\nconst b = new Box(41).map((n) => n.toString()); // ✅ Box<string>\n\n// ✅ Generic defaults make the caller's job easier when a common type\n// is obvious but still overridable.\nexport interface ApiResult<T = unknown> {\n  data: T;\n  ok: boolean;\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What problem do generics solve that any does not?",
+      "contextIntro": "The opening question, and the answer that separates a candidate who can describe a relationship between types from one who only knows the syntax.",
+      "detailedAnswer": "A type parameter preserves a relationship between inputs and outputs: a function that receives an array of T returns a T, so the caller's type travels through unchanged. any removes the relationship entirely: the function accepts and returns anything, so typos and wrong shapes compile and fail at runtime. Generics also let a constraint state what the implementation needs, such as an object with an id, so the body can use that member safely, while any lets the body do whatever it likes and gives up checking. Even unknown is a better replacement for any than a generic when no relationship exists, because it forces a check before use.",
+      "trapWarning": "The junior answer is that generics avoid any, with no statement about relationships. The second trap is thinking generics are like dynamic typing because the type is chosen at the call site, when the choice is still checked at compile time. The third is using <any> or defaulting T to any and recreating the problem with extra syntax."
+    },
+    {
+      "question": "Write the type signature for a function that reads a property from an object, and a function that maps an array. Why do they need keyof and constraint syntax?",
+      "contextIntro": "A hands-on companion question that shows whether the candidate can connect constraints to indexed access types.",
+      "detailedAnswer": "The property reader takes the object's type T and a key constrained to K extends keyof T, returning T[K], the type of that property. The constraint is what keeps the key honest: passing a string that is not a key of the object is a compile error, and the return type is narrowed to the property's exact type rather than a union of all of them. The mapper takes a type parameter T for the input array, U for the output, and a function from T to U, returning U[], which lets a call mapper(users, (u) => u.id) infer T as the user type and U as string without any annotation. Both rely on inference from the arguments unless the caller writes explicit type arguments.",
+      "trapWarning": "The junior answer uses key: string and returns any, which loses both the key check and the result type. The second trap is typing the return as T['id'] hard-coded and losing generality. The third is over-constraining the mapper so that inference breaks and every call needs explicit type arguments."
+    },
+    {
+      "question": "Are generics available at runtime? Can you write new T() or x instanceof T?",
+      "contextIntro": "The runtime-boundary question, and the answer shows whether the candidate understands that TypeScript is erased.",
+      "detailedAnswer": "No. Type parameters exist only while the compiler checks types and are erased from the emitted JavaScript, so there is no runtime type to instantiate or inspect. A generic class compiles to an ordinary constructor with no knowledge of the type argument, and instanceof works on values such as constructors that do exist at runtime. The replacement is to pass something concrete: a factory function or a constructor value as a parameter, use that className as a value, or add a runtime guard. A [[type-predicate|type predicate]] such as isUser(value): value is User is the standard pattern: the type is still compile-time, but the guard function it describes is real JavaScript that inspects fields.",
+      "trapWarning": "The junior answer is that generics work like Java's and are kept at runtime, which is false in TypeScript. The second trap is writing new T() and expecting it to compile, which requires a constructor parameter typed as new () => T. The third is confusing a generic parameter with an interface or class that happens to be erased, since both vanish from the output."
+    },
+    {
+      "question": "When is a generic a code smell rather than good design?",
+      "contextIntro": "This checks taste and judgement, not just the ability to write angle brackets.",
+      "detailedAnswer": "When the type parameter appears only once in the signature and is not tied to anything else, it adds ceremony without a relationship; a concrete type or an overload is clearer. When a class takes a type parameter that only decorates one method while every other member is fixed, making that method generic is enough. When constraints pile up — several extends clauses and conditional return types — the signature stops communicating and error messages become walls of text, so an explicit intermediate type or several simpler functions is easier to use. Heavy type-level programming belongs in libraries with tests for the types themselves; application code gains most from generics at the boundaries of containers, hooks and small utilities where the relationship is obvious.",
+      "trapWarning": "The junior answer is that generics are always better because they are more reusable. The second trap is adding a type parameter to avoid naming a concrete type and making every call site specify it. The third is building an advanced conditional type when a union and a small map object would have been readable."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "function identity<T>(value: T): T { return value; } const n = identity(5); — what is the type of n?",
+      "options": [
+        "any, because T was not given explicitly",
+        "number, because T is inferred from the argument",
+        "unknown, because generics always return unknown",
+        "T, because the type parameter is kept at runtime"
+      ],
+      "correctIndex": 1,
+      "explanation": "TypeScript infers the type argument from the argument value, so 5 makes T equal to number and the call returns number. Explicit type arguments are only needed when there is nothing to infer from, such as useState<string>() with no initial value to inspect."
+    },
+    {
+      "question": "function pluck<T, K extends keyof T>(obj: T, key: K): T[K] { return obj[key]; } const user = { id: 'u1', name: 'Ada', age: 36 }; const v = pluck(user, 'name'); — what is the type of v?",
+      "options": [
+        "string | number, because key could be any property",
+        "string, because the key selects the exact property type",
+        "T['name'], because the key is not checked",
+        "any, because indexed access does not resolve"
+      ],
+      "correctIndex": 1,
+      "explanation": "K is constrained to the keys of T, so 'name' is a valid key and T['name'] resolves to that property's type, string. Passing a key that does not exist, such as 'naem', is a compile-time error rather than an any result."
+    },
+    {
+      "question": "class Cache<T> { constructor(private items: T[]) {} } — which of these is impossible?",
+      "options": [
+        "Creating instances of the class with different type arguments",
+        "Using the type parameter in property and method signatures",
+        "Checking x instanceof T at runtime",
+        "Passing the type argument explicitly to the constructor"
+      ],
+      "correctIndex": 2,
+      "explanation": "Type parameters are erased when the JavaScript is emitted, so there is no runtime T to hand to instanceof. The class itself exists as an ordinary constructor, and instanceof Cache works because Cache is a value, but instanceof T does not compile at all. A runtime kind check needs a constructor passed as a value or a type predicate."
+    }
+  ]
+}

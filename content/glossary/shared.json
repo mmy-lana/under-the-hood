@@ -897,5 +897,49 @@
       "svelte": "props and slot props match by shape"
     },
     "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
+  },
+  "type-parameter": {
+    "term": "Type Parameter",
+    "eli5": "A placeholder for a type inside a generic declaration, written in angle brackets: function identity<T>(value: T): T. The caller, or inference from the arguments, fills in the actual type when the declaration is used.",
+    "equivalents": {
+      "vanilla": "a generic parameter in TypeScript; erased at runtime",
+      "react": "useState<T>, generic component props",
+      "angular": "HttpClient.get<T>(), signal<T>",
+      "vue": "ref<T>, generic script setup attribute",
+      "svelte": "generics attribute on the script tag; stores typed as Writable<T>"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "type-inference": {
+    "term": "Type Inference",
+    "eli5": "TypeScript working out a type for you from the code rather than requiring you to write it. It reads argument values, return statements and context to pick the type parameter, which is why most generic calls need no angle brackets.",
+    "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "generic-constraint": {
+    "term": "Generic Constraint",
+    "eli5": "A limit placed on a type parameter with extends, such as T extends { id: string }, so the code inside the declaration can rely on those members existing. The symbol you use also decides whether a key is valid.",
+    "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "variance": {
+    "term": "Variance",
+    "eli5": "Whether a generic type keeps the same direction when its type argument is replaced by a subtype. A container that only hands values out is covariant, one that only accepts values is contravariant, and that decides which assignments the compiler allows.",
+    "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "keyof-operator": {
+    "term": "keyof",
+    "eli5": "A type operator that gives a union of an object type's property names. Pairing it with K extends keyof T is how a helper accepts only real keys and returns the exact value type at that key.",
+    "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "type-predicate": {
+    "term": "Type Predicate",
+    "eli5": "A function whose return type is written value is User, telling the compiler that a true result narrows the value's type. It is the honest replacement for instanceof when types are erased: a real runtime check with a compile-time effect.",
+    "equivalents": {
+      "vanilla": "a guard function annotated value is T",
+      "react": "narrowing props or context values",
+      "angular": "narrowing form controls and API models",
+      "vue": "validating props before using a narrowed value",
+      "svelte": "narrowing slot props and store values"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-generics"
   }
 }
