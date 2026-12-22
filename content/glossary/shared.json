@@ -735,5 +735,37 @@
     "term": "Referential Equality",
     "eli5": "Asking whether two values are literally the same thing in memory, rather than whether they look alike. Map keys, React's prop comparison and memo dependency arrays all use it, which is why a fresh object never matches the previous one.",
     "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "memory-leak": {
+    "term": "Memory Leak",
+    "eli5": "Memory that the program can no longer use or free because something still points at it — like keeping the keys to a storage room you will never open again. In the browser it shows up as a tab that grows and slows.",
+    "equivalents": {
+      "vanilla": "retained objects with no remaining use",
+      "react": "module-level caches and unremoved listeners",
+      "angular": "subscriptions never unsubscribed",
+      "vue": "watchers and timers not cleaned up",
+      "svelte": "timers or subscriptions not cleared in effect cleanup"
+    },
+    "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
+  },
+  "detached-dom-node": {
+    "term": "Detached DOM Node",
+    "eli5": "An element removed from the page but still held by a JavaScript reference. It is invisible on screen and still costs memory, and holding one leaf keeps its whole removed parent and sibling tree alive too.",
+    "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
+  },
+  "heap-snapshot": {
+    "term": "Heap Snapshot",
+    "eli5": "A photograph of every object alive at one moment, taken with the browser's developer tools. Comparing two snapshots shows what survived an action and what should have been freed.",
+    "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
+  },
+  "reachability": {
+    "term": "Reachability",
+    "eli5": "Whether an object can be reached from a root — a global, the current call stack, or a live DOM reference. Anything reachable cannot be collected, so a leak is really a reachable object nobody needs any more.",
+    "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
+  },
+  "retainer-tree": {
+    "term": "Retainer Tree",
+    "eli5": "The list of references that keep one object alive, traced backward from the object up to a root. It is the panel in the devtools heap snapshot that answers who is really holding this thing.",
+    "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
   }
 }
