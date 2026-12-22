@@ -767,5 +767,35 @@
     "term": "Retainer Tree",
     "eli5": "The list of references that keep one object alive, traced backward from the object up to a root. It is the panel in the devtools heap snapshot that answers who is really holding this thing.",
     "relatedTopic": "/frontend/browser/memory-leaks-detached-dom-nodes"
+  },
+  "weakmap": {
+    "term": "WeakMap",
+    "eli5": "A map whose keys are objects held weakly, meaning the map does not keep a key alive. When the key object is no longer used anywhere else, its entry disappears on its own, so the map cannot keep stale objects around.",
+    "equivalents": {
+      "vanilla": "WeakMap",
+      "react": "storing per-Fiber bookkeeping keyed by the instance",
+      "angular": "per-element bookkeeping in a view",
+      "vue": "reactive dependency maps keyed by the target object",
+      "svelte": "caches keyed by a node or store instance"
+    },
+    "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
+  },
+  "weakset": {
+    "term": "WeakSet",
+    "eli5": "A set of objects held weakly, used to remember whether an object has been seen without keeping it alive. It has add, has and delete only, and cannot be listed, because the contents may vanish at any collection.",
+    "equivalents": {
+      "vanilla": "WeakSet"
+    },
+    "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
+  },
+  "ephemeron": {
+    "term": "Ephemeron",
+    "eli5": "A key-value pair where the value is only considered alive while the key is alive. It is how a weak map can hold a value strongly without resurrecting the key the value might point back to.",
+    "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
+  },
+  "weak-ref": {
+    "term": "WeakRef",
+    "eli5": "A holder that lets you look at an object without keeping it alive, so the engine may collect it between reads. FinalizationRegistry is its partner: it runs a callback after an object has been collected.",
+    "relatedTopic": "/frontend/javascript/weakmap-weakset-gc-ephemerons"
   }
 }
