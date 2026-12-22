@@ -2203,5 +2203,30 @@
     "term": "Storage Quota / Eviction",
     "eli5": "How much data an origin may keep (browser-dependent, shared across cookies, caches and storage, reported by navigator.storage.estimate()). Best-effort data can be evicted under disk pressure unless navigator.storage.persist() is granted, so never keep critical state only there.",
     "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
+  },
+  "jwt": {
+    "term": "JWT (JSON Web Token)",
+    "eli5": "A signed token of three base64url parts — header, payload of claims, signature — that a server can verify without a database lookup. Signed, not encrypted: anyone can read the payload, so secrets never go in it; the frontend attaches it as `Authorization: Bearer` and the server verifies signature, expiry, issuer and audience.",
+    "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
+  },
+  "access-token": {
+    "term": "Access Token",
+    "eli5": "The short-lived credential (minutes) sent with each API request to prove who you are. Being a bearer token, whoever holds it can use it, so its lifetime is the protection — kept in memory in the browser, never in localStorage.",
+    "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
+  },
+  "refresh-token": {
+    "term": "Refresh Token",
+    "eli5": "A long-lived credential exchanged at the token endpoint for a fresh access token without re-login. It should live in an HttpOnly Secure SameSite cookie (never read by JS), rotate on every use, and be revoked on logout; reuse detection revokes the whole token family.",
+    "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
+  },
+  "claims": {
+    "term": "JWT Claims",
+    "eli5": "The fields in a JWT payload — subject (sub), expiry (exp), issued-at, issuer (iss), audience (aud), and custom roles/scopes. Readable by anyone; authoritative only after the server verifies the signature.",
+    "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
+  },
+  "jwks": {
+    "term": "JWKS (JSON Web Key Set)",
+    "eli5": "The endpoint where an issuer publishes the public keys used to verify its JWTs, keyed by `kid` so keys can rotate. Verifying services cache it (and refresh on unknown kid); the browser is not the verifier and never needs it for security.",
+    "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
   }
 }
