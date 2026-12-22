@@ -1194,5 +1194,45 @@
     "term": "Route Group",
     "eli5": "A folder in parentheses such as (marketing) or (shop) that organises routes and shares a layout without adding a segment to the URL — supported by Next.js App Router and SvelteKit. Nuxt applies layouts through page metadata instead.",
     "relatedTopic": "/frontend/nextjs/file-based-routing-across-next-js-nuxt-sveltekit"
+  },
+  "redux-store": {
+    "term": "Redux Store",
+    "eli5": "The single object holding the application's state in Redux. It exposes getState, dispatch and subscribe; you never mutate the state directly, you dispatch actions that reducers turn into a new state, and subscribers are notified.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "action": {
+    "term": "Action",
+    "eli5": "A plain serialisable object describing what happened, with a type string and an optional payload, such as { type: 'cart/itemAdded', payload: item }. Everything that changes state is one of these, which is what makes the devtools timeline and replay possible.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "reducer": {
+    "term": "Reducer",
+    "eli5": "A pure function (state, action) => nextState that computes the next state without mutating the old one or doing side effects. Redux, React's useReducer and NgRx all build state transitions on this idea.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "middleware": {
+    "term": "Middleware (Redux)",
+    "eli5": "A wrapper around dispatch that sees every action before the reducer: it can log, transform, hold or duplicate it, or async-handle it. Thunks, logging and persistence are all middleware on the same dispatch chain.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "thunk": {
+    "term": "Thunk (Redux)",
+    "eli5": "A function dispatched instead of an action and handled by the thunk middleware: it receives dispatch and getState, can await async work, and then dispatches real actions. It is where Redux async side effects normally live.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "selector": {
+    "term": "Selector",
+    "eli5": "A function from state to a value, such as state => state.cart.items. Components read state through selectors (useSelector), and memoised selectors avoid recomputing derived data or re-rendering on unrelated dispatches.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "create-slice": {
+    "term": "createSlice (Redux Toolkit)",
+    "eli5": "Redux Toolkit's helper that declares a state slice once: name, initial state and case reducers written as functions that mutate an Immer draft. It generates the action creators and the slice's reducer from that single definition.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "redux-toolkit": {
+    "term": "Redux Toolkit",
+    "eli5": "The modern way to write Redux: createSlice bundles actions and reducers, configureStore wires thunk and devtools by default, Immer lets reducers use mutation syntax, and createAsyncThunk handles async lifecycle actions.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
   }
 }
