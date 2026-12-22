@@ -1933,5 +1933,30 @@
     "term": "sr-only (visually hidden text)",
     "eli5": "A CSS pattern that keeps text in the accessibility tree while showing nothing on screen — clip/1px box, never display:none — used for skip links, icon-button names, headings the design hides, and live-region labels.",
     "relatedTopic": "/frontend/accessibility/screen-readers-how-they-actually-parse-a-page"
+  },
+  "specificity": {
+    "term": "Specificity",
+    "eli5": "The selector score (a, b, c): IDs, then classes/attributes/pseudo-classes, then types/pseudo-elements; compared column by column, never summed. :where() counts zero; :is()/:not()/:has() take their most specific argument; inline style outranks selectors.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "cascade": {
+    "term": "The Cascade",
+    "eli5": "The ordered conflict resolution for CSS: origin and importance first (UA < user < author normal, reversed for important; animations and transitions on top), then layers, then specificity, then source order; inheritance only when nothing matches.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "cascade-layers": {
+    "term": "Cascade Layers (@layer)",
+    "eli5": "Named buckets that order styles independently of specificity. For normal declarations later layers win and unlayered styles beat all layers; for important declarations the order reverses. They give reset, base, components and utilities a stable order without !important.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "important": {
+    "term": "!important",
+    "eli5": "Marks a declaration as important, moving it to the important importance tier — above normal declarations in the same origin, and flipping origin and layer order (author !important < user !important < UA !important). It is not a specificity boost and a last resort.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "source-order": {
+    "term": "Source Order",
+    "eli5": "The final tiebreaker in the cascade: when origin, importance, layer and specificity are equal, the declaration that appears later in the stylesheet (or later stylesheet/import) wins.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
   }
 }
