@@ -2543,5 +2543,30 @@
     "term": "Scope.REQUEST / TRANSIENT",
     "eli5": "Non-default NestJS provider scopes: REQUEST creates an instance per request (via a per-request context) and TRANSIENT per injection. A request-scoped provider forces every consumer up the dependency chain to be request-scoped too, adding per-request cost — keep it at the edge.",
     "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
+  },
+  "onion-model": {
+    "term": "Onion Model (Koa middleware)",
+    "eli5": "Async middleware that wraps the downstream chain: code before `await next()` runs on the way in, code after it runs on the way out, so a layer can time, transform or wrap the whole response. Built by koa-compose over an array of async functions; errors propagate as rejected promises to an outer try/catch.",
+    "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
+  },
+  "koa": {
+    "term": "Koa",
+    "eli5": "Express's async-first successor: a small context object (ctx) around req/res, async middleware with the onion model (`await next()`), no bundled router or middleware, and an app.on('error') hook. Elegant for pipelines that transform responses; ecosystem is smaller than Express's.",
+    "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
+  },
+  "next-function": {
+    "term": "next()",
+    "eli5": "The continuation callback in Express/Nest middleware: call it exactly once to pass control to the next middleware or route handler; next(err) jumps to error-handling middleware; calling it twice or after sending a response causes double-response bugs; not calling it hangs the request. Koa/Hono use `await next()` instead; Fastify has named hooks with no next().",
+    "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
+  },
+  "guard": {
+    "term": "Guard (NestJS canActivate)",
+    "eli5": "A DI-aware route guard that runs before the handler and interceptors (after middleware) to allow or deny access — returning true/false or throwing ForbiddenException/UnauthorizedException. The right place for authentication/role checks because it has ExecutionContext and dependency injection.",
+    "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
+  },
+  "interceptor": {
+    "term": "Interceptor (NestJS)",
+    "eli5": "AOP wrapper around the handler: receives a CallHandler whose handle() returns an RxJS Observable, so it can run before and after the handler — measuring latency, logging, transforming/caching responses, mapping errors, short-circuiting. Global, controller- or route-scoped and DI-aware.",
+    "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
   }
 }
