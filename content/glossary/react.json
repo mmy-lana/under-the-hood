@@ -234,5 +234,31 @@
     "term": "Context Propagation",
     "eli5": "The step where a provider whose value changed walks its descendants and marks every consumer with the new update lane. It is why context has no selector subscriptions: a changed value marks all consumers, not only those that care.",
     "relatedTopic": "/frontend/react/context-propagation-bailout"
+  },
+  "reconciliation": {
+    "term": "Reconciliation",
+    "eli5": "React's process of comparing the element tree a render just produced with the previous one to decide what to reuse, update, move or replace. It is why a component keeps its state when its parent re-renders, and why a type change resets it.",
+    "equivalents": {
+      "angular": "change detection against compiled template instructions",
+      "vue": "VNode patch with compiler hints",
+      "svelte": "no tree diff — compiled updates go straight to the DOM",
+      "vanilla": "manual DOM updates"
+    },
+    "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
+  },
+  "key-prop": {
+    "term": "Key (React)",
+    "eli5": "A special prop that tells the reconciler which sibling is the same child across renders. It is compared together with the element type, only among siblings, and consumed by React rather than passed to the component.",
+    "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
+  },
+  "list-diffing": {
+    "term": "Keyed List Diff",
+    "eli5": "The linear pass React runs over a list after the simple path: it maps leftover old children by key, then matches new children against that map and marks only the ones that must move. It is what makes reordering a keyed list close to O(n).",
+    "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
+  },
+  "diffing-heuristic": {
+    "term": "Diffing Heuristic",
+    "eli5": "The assumptions that make React's comparison cheap: a different element type is a different thing, and nodes only move relative to their siblings. They give up optimal tree matching in exchange for a linear pass.",
+    "relatedTopic": "/frontend/react/reconciliation-and-the-virtual-dom-diffing-algorithm"
   }
 }

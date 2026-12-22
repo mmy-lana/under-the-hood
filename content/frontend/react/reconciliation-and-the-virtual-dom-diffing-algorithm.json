@@ -1,0 +1,117 @@
+{
+  "id": "reconciliation-and-the-virtual-dom-diffing-algorithm",
+  "title": "Reconciliation and the virtual DOM diffing algorithm",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (Fiber reconciler; keyed list diff with index map and longest increasing subsequence)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "reconciliation",
+    "virtual-dom",
+    "diffing",
+    "keys",
+    "element-identity",
+    "fiber"
+  ],
+  "prerequisites": [
+    "Elements are plain objects describing what to render, not DOM nodes",
+    "The fiber as React's per-component unit of work",
+    "Rendering: React calls your components to compute a new element tree, then commits changes"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture a teacher comparing this week's seating chart with last week's to see who moved. Reading every pair of desks would be slow, so she works by a few practical rules instead: if the same kind of thing sits in a slot, it is the same thing with new details; if a different kind of thing is there now, the old one is gone and a new one arrives; and if two things wear printed name tags, she matches the tags even if they swapped seats. The tags are the keys. They do not decide whether something gets drawn again — they decide which drawn thing is thought to be the same object as before, and therefore which state, focus and small internal memory travels with it.",
+    "junior": "[[reconciliation|Reconciliation]] is how React turns the new element tree a render returns into DOM changes, by comparing it with the tree it rendered last time. The rules are few and practical. If an element's type is different from the old one at the same position, React destroys the old subtree and mounts a new one, which loses its state and re-runs its effects. If the type is the same, React reuses the existing DOM node and component instance and updates only the differences in props and children. Among siblings, React also looks at the [[key-prop|key]]: a child with the same type and the same key is considered the same child even if it moved, so its state and DOM node travel with it; without keys, siblings are matched by position, which is why an index used as a key follows the slot rather than the item when a list is sorted or reordered. Keys only matter within one list of siblings and only the key and type are compared, not the rest of the props. In practice that means give each list item an id from the data, never change a key unless you actually want to forget the old item, and remember that a type change at the same position is a deliberate reset: switching from Form to ThankYou remounts rather than morphing.",
+    "senior": "The virtual DOM is not an optimisation that makes DOM work cheap; it is a programming model whose comparer is deliberately approximate. A general tree diff is expensive, so as a [[diffing-heuristic|diffing heuristic]] React assumes that nodes move only among their siblings and that different types are different things, which brings reconciliation to a linear pass over the element tree with a key lookup instead of a matrix comparison. That assumption is the whole contract, and understanding it explains most re-render surprises: state is tied to the position in the tree plus the type and the key, so moving a component between two branches remounts it even if the props are identical; keying a list by a random value forces a remount on every render, which is occasionally what you want, as with a keyed form where a new user means a new form state. Keys must be unique among siblings and stable across renders; index keys are acceptable only when the list only ever appends and items are stateless, and the typical bug is a sort, filter or delete that makes inputs, effects or animations follow the wrong row. When performance becomes the problem, the answer is usually not a faster diff but fewer elements and fewer state updates high in the tree: memoised components whose props compare equal bail out before their subtree is reconciled, and keys used to force a reset are the intentional exception rather than a trick. Finally, the virtual DOM is a stylistic choice, not the only model: Svelte and Solid compile each expression to its own update, so they never diff a tree at all, while Vue and Angular keep a tree but add compiler flags and tracking to skip most of the comparison. The interview-level point is that React pays for a diff to keep a simple mental model; it is not free, and every key and component boundary is a place where you can help or hurt it.",
+    "underTheHood": "React tracks children as a linked list of fibers. On update the reconciler compares old fibers with the new children array in one pass, and where the list is not a simple one-to-one it switches to a [[list-diffing|keyed list diff]]: the existing fiber for a child is found by matching key and type, null keys match by position, and any old children not matched in the first pass are put into a map from key to fiber so later new children can look up by key. Matching a fiber does not mean leaving it in place: React tracks the highest old index seen so far, and a matched child whose old position is earlier than that index is marked for placement, because it must move. React then computes the longest increasing subsequence of the remaining old indices and leaves that set alone, marking only the rest for a move, which means the minimum number of DOM insertions rather than a naive reordering of every keyed child. Changing a type at the same position produces a deletion flag for the old subtree and a mount for the new one, so its cleanup effects run and its state is gone; identical elements by reference become a bailout, which is where memoisation and static element reuse save work. The commit phase then applies placement, deletion and update flags to the DOM without doing any comparison, which is why reconciliation is interruptible and commit is not. The cost of the diff itself is linear in children plus the key map, but the expensive part is usually rendering subtrees that did not need to change at all, which is what memoisation, context splitting and hoisting state down are for."
+  },
+  "rosettaStone": {
+    "react": "Reconciliation compares the new element tree with the previous fiber tree by type and key, reusing DOM nodes and component state where they match and remounting where they do not. Keys identify siblings across reorders; index keys follow the slot instead of the item, which is the classic bug when a list is sorted or filtered.",
+    "angular": "Angular compiles templates into instructions and checks bindings against their previous values rather than diffing element trees. In @for (and the older ngFor), the track expression names the identity of an item, which serves the same purpose as a React key — with trackBy the default otherwise is the object reference.",
+    "vue": "Vue compares VNodes and patches only the parts marked by compiler hints (patchFlag), while v-for keys identify items across moves much like React's. Same-type nodes are patched, different types replaced, and a keyed v-for uses the key to match items during a move rather than comparing by position.",
+    "svelte": "There is no virtual DOM diff at all: the compiler turns each expression into its own update code, so a change goes straight to the DOM node that depends on it. In an {#each} block an optional keyed expression — (item.id) — plays the role a React key plays, telling Svelte which block belongs to which item across a reorder."
+  },
+  "codeComparison": {
+    "title": "Index keys on a sortable list vs stable id keys",
+    "summary": "With the index as the key, React treats position as identity: after sorting, the row that visually moved keeps its DOM node and its internal state, so a typed draft or an animation ends up under the wrong item. With the item's id as the key, the same element is recognised after the move and its state travels with it.",
+    "legacyOrBad": {
+      "label": "Index as key on a list that can be sorted",
+      "snippet": "rows.map((row, i) => <Row key={i} row={row} />); // ❌ the key follows the position\n// after a sort, the state inside <Row> stays with the position, not the row",
+      "fullFile": {
+        "filename": "sortable-list-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: the index is used as a key, so React believes position is identity.\nfunction SortableList({ rows }: { rows: Row[] }) {\n  const [sorted, setSorted] = useState(rows);\n\n  function sortByTotal() {\n    setSorted((current) => [...current].sort((a, b) => b.total - a.total));\n  }\n\n  return (\n    <div>\n      <button onClick={sortByTotal}>sort by total</button>\n      <ul>\n        {sorted.map((row, index) => (\n          // ❌ key={index}: after the sort, the fiber and its DOM node at each\n          // position are reused for whatever row now sits there.\n          <Row key={index} row={row} />\n        ))}\n      </ul>\n    </div>\n  );\n}\n\nfunction Row({ row }: { row: Row }) {\n  // ❌ This memo/state belongs to the ROW conceptually, but the fiber belongs\n  //    to the position: after sorting, the typed note appears under another item,\n  //    an effect that fetched by the first render's id keeps the old id, and\n  //    an input keeps focus on the wrong line.\n  const [note, setNote] = useState('');\n  useEffect(() => {\n    void fetch('/api/notes?row=' + row.id);\n    // ❌ Dependency on row.id re-runs, but the DOM focus and note state are\n    //    already attached to the wrong position.\n  }, [row.id]);\n\n  return (\n    <li>\n      <input value={note} onChange={(e) => setNote(e.target.value)} />\n      <span>{row.name}: {row.total}</span>\n    </li>\n  );\n}\n\ninterface Row { id: string; name: string; total: number }\nfunction fetch(url: string): Promise<void> { return Promise.resolve(); }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Stable id keys plus a key to force a reset deliberately",
+      "snippet": "rows.map((row) => <Row key={row.id} row={row} />); // ✅ identity travels with the item\n<Form key={userId} /> // ✅ deliberate remount when the user changes",
+      "fullFile": {
+        "filename": "sortable-list-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: the key is the item's own id, so a move keeps the same fiber and\n// its state, DOM node, focus and effects travel with the row.\nfunction SortableList({ rows }: { rows: Row[] }) {\n  const [sorted, setSorted] = useState(rows);\n\n  function sortByTotal() {\n    setSorted((current) => [...current].sort((a, b) => b.total - a.total));\n  }\n\n  return (\n    <div>\n      <button onClick={sortByTotal}>sort by total</button>\n      <ul>\n        {sorted.map((row) => (\n          <Row key={row.id} row={row} /> // ✅ id, not the loop index\n        ))}\n      </ul>\n    </div>\n  );\n}\n\n// ✅ Deliberate key change: switching user should discard the form's state,\n// so the key is the user id and React unmounts and remounts the whole form.\nfunction ProfilePage({ userId }: { userId: string }) {\n  return <ProfileForm key={userId} userId={userId} />;\n}\n\nfunction ProfileForm({ userId }: { userId: string }) {\n  return <form data-user={userId}>{/* fresh state for each user */}</form>;\n}\n\nfunction Row({ row }: { row: Row }) {\n  const [note, setNote] = useState('');\n  useEffect(() => {\n    // ✅ The effect still runs on the same row after a reorder; deps are honest.\n    void fetch('/api/notes?row=' + row.id);\n  }, [row.id]);\n\n  return (\n    <li>\n      <input value={note} onChange={(e) => setNote(e.target.value)} />\n      <span>{row.name}: {row.total}</span>\n    </li>\n  );\n}\n\ninterface Row { id: string; name: string; total: number }\nfunction fetch(url: string): Promise<void> { return Promise.resolve(); }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does React decide whether to update an existing component or throw it away and mount a new one?",
+      "contextIntro": "The core reconciliation rule, and the answer has to name type, position and key as the three inputs rather than saying React compares the trees.",
+      "detailedAnswer": "React compares each new element with the old fiber in the same position: if the type is the same, it reuses the component instance or DOM node and updates its props and children; if the type differs, it deletes the old subtree and mounts the new element from scratch, which loses state and runs cleanup effects before fresh effects. Among siblings the key is part of that identity: the same type and the same key means the same child, even if it moved; with no natural keys, the absence of a key falls back to position. Comparison is shallow and structural about the element description only — type and key first, then props are applied — and there is no deep value comparison of arbitrary objects. Identical element references are a special case: React can skip rendering that element entirely, which is what memoisation and hoisting static elements build on.",
+      "trapWarning": "The junior answer is that React deep-compares props to know what changed, which would make reconciliation quadratic and misses the actual rule. The second trap is thinking a component keeps its state when its position changes in the tree or when its type changes. The third is believing keys matter outside their list of siblings, when they are only compared between children of the same parent."
+    },
+    {
+      "question": "Why does using the array index as a key break when a list is sorted or filtered?",
+      "contextIntro": "The follow-up that shows whether the candidate can connect the key rule to a concrete, painful bug rather than only quoting that keys should be unique.",
+      "detailedAnswer": "Keys tell React which child a fiber belongs to across renders. With the index as the key, position is identity: after a sort, the item that moved to position zero now wears key zero, which React matches to the previous child at position zero, so it reuses that fiber, DOM node and state. Anything the item owns internally — an uncontrolled input's caret, local useState, focus, an animation, a memoised value — follows the position instead of the data. Deleting an item shifts every following index, so the last row's state appears to vanish and the wrong row loses focus. With the item's stable id as the key, the same item matches its previous fiber after any reorder and its state travels with it. Index keys are only safe for lists that never reorder, never filter and have stateless rows, which is a narrow case; a fresh key changes identity on purpose to force a reset, and random keys should not be generated per render.",
+      "trapWarning": "The junior answer is that index keys only cause a warning, when they compile cleanly and produce wrong state. The second trap is fixing it with Math.random keys, which remount every row on every render. The third is thinking keys must be globally unique, when they only need to be unique among siblings, and that a key is passed to the component as a prop, when React consumes it and does not forward it."
+    },
+    {
+      "question": "Why can React not just diff the two virtual trees optimally, and what does it trade away?",
+      "contextIntro": "A heuristics question that separates people who know the algorithm's assumptions from those who think the virtual DOM is a general-purpose improved DOM.",
+      "detailedAnswer": "An optimal tree diff compares every node against every other in the worst case, which is superlinear and far too slow for a render pass on every interaction. React instead assumes two things: a node of a different type cannot be the same node, and children can only be matched among their siblings, never across different parents or positions. With those assumptions reconciliation becomes a single linear pass with a key-to-child map for lookahead, and the move step is further reduced to the minimum number of elements to relocate using the longest increasing subsequence. The trade-off is that some valid cross-parent moves or subtle reorders are not recognised as moves: the element is unmounted and remounted, losing state. In exchange the cost is predictable and small enough to run on every update. The virtual DOM is thus a model that makes correctness easy to reason about, not a free performance upgrade; Svelte and Solid avoid the diff altogether by compiling updates to direct DOM operations.",
+      "trapWarning": "The junior answer is that the virtual DOM is always faster than touching the DOM, when the diff itself is work and direct updates win when they are targeted. The second trap is believing React can match a component that moved from one parent to another, when the rule scope is only siblings. The third is assuming keys help performance, when their real job is identity and correctness; they can also cause remounts when they change."
+    },
+    {
+      "question": "What happens to a component's state and effects when you change its key on purpose, and when would you do that?",
+      "contextIntro": "This tests whether the candidate understands that a key change is the official way to force a remount, which comes from the same rule as the index-key bug.",
+      "detailedAnswer": "Changing the key changes the child's identity, so React treats the new element as a different child: the old component is unmounted with its effects cleaned up and its state gone, and a new instance is mounted with fresh state and its effects running again. That is used deliberately when a new input should mean a fresh start — a form keyed by the record id so switching users clears the draft, a widget keyed by its configuration so a changed data source resets internal caches, or a component keyed by a retry count to force a full reinitialisation. The things to remember are the costs: DOM nodes are recreated rather than updated, so focus and transitions are lost, and effects that fetched or subscribed will do it again; it should be a visible, commented decision in the code rather than an accidental consequence of using array indices.",
+      "trapWarning": "The junior answer is that changing key just changes a prop and does nothing special, which misses the remount. The second trap is reaching for a key change to fix a bug in state synchronisation that is really asking for a cleaner component boundary. The third is forgetting that the effect cleanup runs, so a subscription that assumed it would survive is gone."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A component renders <Section /> on one render and <Panel /> in the same position on the next. What happens?",
+      "options": [
+        "Section is unmounted, its state and effects are cleaned up, and Panel mounts fresh",
+        "Section's state is handed over and Panel reuses the DOM node",
+        "Nothing at all — React updates the element in place",
+        "It throws, because the element type changed between renders"
+      ],
+      "correctIndex": 0,
+      "explanation": "Reconciliation compares the element type at that position; a different type means the old subtree is deleted and the new one is mounted, losing the state and running cleanup effects. Types differing is the clearest case of a deliberate reset in React."
+    },
+    {
+      "question": "items.map((item, index) => <Row key={index} item={item} />) — rows are sorted by price and Row has an uncontrolled text input. What is the visible bug?",
+      "options": [
+        "The typed text stays with the position and ends up on the wrong item after the sort",
+        "React throws a warning about duplicate keys and stops",
+        "The input loses focus on every render regardless",
+        "Nothing — index keys are recommended for lists"
+      ],
+      "correctIndex": 0,
+      "explanation": "The index is the key, so React believes whichever item lands at that position is the same child and reuses its DOM node and state. The input's typed text follows the position rather than the item it was typed against, and a stable id key is the fix because the item then keeps its identity across the move."
+    },
+    {
+      "question": "Which change to a keyed list uses React's rule on purpose?",
+      "options": [
+        "Using the item id so state travels with the item across a reorder",
+        "Using a random value per render so every row is fresh each time",
+        "Using the array index so position is the identity",
+        "Adding a key to every element so React renders faster"
+      ],
+      "correctIndex": 0,
+      "explanation": "A stable id preserves identity across reorders, which is the intended use of keys. Random keys per render would remount every row every time, the index makes identity follow position, and keys do not make rendering faster — they determine which component instance a child is."
+    }
+  ]
+}
