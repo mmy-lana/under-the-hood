@@ -1234,5 +1234,15 @@
     "term": "Redux Toolkit",
     "eli5": "The modern way to write Redux: createSlice bundles actions and reducers, configureStore wires thunk and devtools by default, Immer lets reducers use mutation syntax, and createAsyncThunk handles async lifecycle actions.",
     "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "immer": {
+    "term": "Immer",
+    "eli5": "A library that lets you write updates by mutating a draft copy; it records the changes and returns a new immutable object sharing the untouched parts. Redux Toolkit uses it inside createSlice reducers, so mutation-style code stays pure.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
+  },
+  "create-async-thunk": {
+    "term": "createAsyncThunk",
+    "eli5": "Redux Toolkit's helper that wraps an async function in a thunk dispatching pending, fulfilled and rejected actions, so loading and error states are handled through extraReducers instead of hand-written thunk dispatch calls.",
+    "relatedTopic": "/frontend/state-management/redux-core-concepts-store-actions-reducers-middleware"
   }
 }
