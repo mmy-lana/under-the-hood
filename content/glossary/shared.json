@@ -1588,5 +1588,30 @@
     "term": "node_modules Hoisting",
     "eli5": "Placing each dependency as high as possible in one top-level node_modules, nesting only on version conflicts, so Node's upward lookup finds it from anywhere. It deduplicates copies, but it is what allows phantom dependencies.",
     "relatedTopic": "/frontend/tooling/package-managers-npm-vs-pnpm-vs-yarn"
+  },
+  "eslint": {
+    "term": "ESLint",
+    "eli5": "A linter: parses code into an AST (and, with typescript-eslint type-checked configs, the type checker) and reports problems by configured rules — unused vars, floating promises, disallowed imports, accessibility. Rules can be errors, warnings or off, and fixable ones auto-fix with --fix.",
+    "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
+  },
+  "prettier": {
+    "term": "Prettier",
+    "eli5": "An opinionated code formatter: reprints code in one consistent layout across JS, TS, JSX, CSS, JSON, Markdown and more. It never reports a semantic problem and never invents logic; its deterministic output ends style debates.",
+    "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
+  },
+  "linter": {
+    "term": "Linter",
+    "eli5": "A static-analysis tool that reads code without running it and flags policy or correctness violations, each with a severity and optionally an autofix. ESLint is the JavaScript/TypeScript linter; typescript-eslint makes its rules type-aware.",
+    "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
+  },
+  "formatter": {
+    "term": "Formatter",
+    "eli5": "A deterministic rewriter of code layout — indentation, quotes, line wrapping, trailing commas — that does not change meaning and does not report bugs. Prettier is the dominant JS/TS formatter.",
+    "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
+  },
+  "flat-config": {
+    "term": "Flat Config (ESLint 9)",
+    "eli5": "ESLint's config format: one eslint.config.js exporting an array of config objects scoped by files globs, merged in order so later objects override earlier ones. Replaces .eslintrc, extends strings and string plugin names with imported objects and files scoping.",
+    "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
   }
 }
