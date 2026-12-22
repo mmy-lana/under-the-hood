@@ -503,5 +503,25 @@
       "svelte": "an awaited import rendered in {#await}"
     },
     "relatedTopic": "/frontend/react/code-splitting-with-react-lazy-suspense"
+  },
+  "forward-ref": {
+    "term": "forwardRef",
+    "eli5": "The pre-React-19 wrapper that let a function component receive a ref and pass it to a DOM element or handle. React 19 passes ref as an ordinary prop, so forwardRef is deprecated but still supported.",
+    "equivalents": {
+      "angular": "@ViewChild / viewChild giving a handle to an element or child",
+      "vue": "a template ref on a component, exposed with defineExpose",
+      "svelte": "bind:this on an element or component"
+    },
+    "relatedTopic": "/frontend/react/forward-refs-and-imperative-handles"
+  },
+  "imperative-handle": {
+    "term": "Imperative Handle",
+    "eli5": "A small object of verbs a component chooses to publish through its ref — focus, open, scroll, play. The parent can call those methods, and cannot reach the component's DOM node or internal state by accident.",
+    "relatedTopic": "/frontend/react/forward-refs-and-imperative-handles"
+  },
+  "use-imperative-handle": {
+    "term": "useImperativeHandle",
+    "eli5": "The hook that installs an imperative handle on a ref: it runs during commit like a layout effect, builds the handle object, replaces it when dependencies change and clears it on unmount. Its dependencies follow the same rules as an effect's.",
+    "relatedTopic": "/frontend/react/forward-refs-and-imperative-handles"
   }
 }

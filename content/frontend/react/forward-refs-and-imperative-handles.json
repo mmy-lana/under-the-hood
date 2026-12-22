@@ -1,0 +1,117 @@
+{
+  "id": "forward-refs-and-imperative-handles",
+  "title": "Forward refs and imperative handles",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (ref as a plain prop; forwardRef deprecated but supported)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "forward-ref",
+    "use-imperative-handle",
+    "imperative-handle",
+    "refs",
+    "react-19",
+    "encapsulation"
+  ],
+  "prerequisites": [
+    "useRef and refs: a stable box attached to a DOM node during commit",
+    "React 19 ref as a prop and callback-ref cleanup functions",
+    "Props and callbacks as the normal parent-to-child communication"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a parent and a child working at desks. Normally the parent tells the child what to do in words: here are the letters, file them this way. Sometimes the parent needs to press one specific button on the child's machine directly — ring the bell, scroll the page up, start the tape — and shouting instructions is clumsy. So the child installs a small control panel with only those buttons and hands the parent a remote for it. That remote is a ref, and the panel with just the approved buttons is the imperative handle. The child does not hand over the whole machine or its drawers; the parent gets a panel that was designed for the job, with nothing dangerous on it. And modern React means the parent can pass that remote as an ordinary prop rather than doing the older forwarding dance.",
+    "junior": "A ref attached to a DOM element gives you the node, and a ref attached to a class component gives the instance. For a function component, a ref is not passed to its props in older React, so a component that wanted to hand a ref down to its own input used [[forward-ref|forwardRef]]((props, ref) => <input ref={ref} />). React 19 makes ref a normal prop, so the same component is function MyInput({ ref, ...props }) and forwardRef is deprecated, though still supported. Use it when the parent genuinely needs a DOM operation: focus an input, scroll a list to the top, start or pause a video, measure an element. When you want to expose your own small API rather than the raw node, [[use-imperative-handle|useImperativeHandle]](ref, () => ({ focus, clear }), deps) replaces what the parent sees with a plain object of methods; it runs like a layout effect, updating on mount and when dependencies change and clearing on unmount. The value is encapsulation: the parent gets exactly the actions the component chooses to publish, not its DOM node or internal state. Attach refs with a callback ref when you need cleanup, read ref.current inside effects or event handlers — never during render — and prefer props and callbacks whenever the interaction is really just data going down and events coming up. Passing a handle to solve a state-sharing problem is the most common misuse, and the declarative fix is to lift the state or lift the handler.",
+    "senior": "Imperative handles are an escape hatch with a narrow, legitimate territory: the browser has operations that are inherently imperative and cannot be expressed as a prop, and some third-party widgets are the same. Focus, selection, scrolling, media playback, canvas inspection, file input opening, and imperative list virtualisers are the honest cases. The design question is how small the surface is and who owns it. A good [[imperative-handle|handle]] exposes verbs, not state and not the node — focus(), scrollToBottom(), open() — with no setters for internal state, and each verb does one thing the component would otherwise have done on its own. That keeps the component's internals free to change and makes the handle an API with a version, rather than a back door through which the parent reaches into a DOM node or a private field. In React 19 the forwarding ceremony disappears because ref is an ordinary prop, and callback refs can return cleanup functions, so a wrapper component can be a plain function with a ref prop rather than an HOC; forwardRef remains only for compatibility and for older patterns, and a codemod can migrate it. Where the parent needs information rather than control, callback refs are usually better than handles: a ref callback receives the node as soon as it attaches, which is the natural place to measure or to hand the node to a library. Two cautions follow. Refs are attached in the commit phase, so they are empty during render and in server rendering, and reading one too early is a bug that only appears on first mount. And in development Strict Mode mounts, cleans up and mounts again, so a callback ref with a cleanup function exercises the attach, detach and re-attach path and a handle relying on an uncleaned subscription leaks. When not to use a handle: for anything a callback prop or a piece of state could express, for sharing state between siblings through a parent ref, or for exposing a big component's internals because it is quicker than designing props. If a component needs many imperative verbs, the component is usually doing several things and should be split.",
+    "underTheHood": "A ref in JSX is handled specially: the reconciler extracts it before calling the component or creating the host element, which is why a plain function component never received it as a prop and why forwardRef existed — it told React to pass the ref as a second argument to the render function and to recognise the returned element as accepting a ref. React 19 changes the special case for function components: ref is passed in props like any other prop, while host elements keep their special handling, which is what fixes the null-ref problem and retires forwardRef. During commit React walks the tree to attach refs: a host element's ref is assigned its DOM node, a ref callback is called with the node, a ref to a component is assigned whatever the component forwarded or, through useImperativeHandle, the object the component created. Detaching happens when the node unmounts or a ref is swapped, top-down before a node is removed; with cleanup returned from a callback ref, React stores the cleanup and calls it instead of assigning null. useImperativeHandle is implemented as a layout effect: it runs during commit after the DOM is attached, calls the factory to build the object, assigns it to the ref, and on re-run or unmount it replaces it or sets the current value to null. That ordering is why handle methods can use the DOM node and why the handle exists by the time another component's effect runs, though not during render, and why a dependency array that misses something the factory reads leaves the handle stale. Ref to a function component that does not pass its ref on remains null, because React has no instance to expose, which is the behaviour the forwardRef and ref-prop patterns exist to make into a choice rather than a default."
+  },
+  "rosettaStone": {
+    "react": "Refs give a parent access to a DOM node or, with useImperativeHandle, a small hand-picked API. Before React 19 a function component needed forwardRef to accept a ref; since React 19 ref is a normal prop and forwardRef is deprecated, while host elements still treat ref specially and callback refs can return cleanup functions.",
+    "angular": "ElementRef and @ViewChild or the newer viewChild signal give a component a handle to an element or child component, read in ngAfterViewInit or an effect after the view exists. The child's whole instance is visible, and a directive's exportAs name is the template way to publish a handle, so encapsulation has to be enforced by convention rather than by a hand-picked object.",
+    "vue": "A template ref on a child component gives the parent a handle to the exposed interface declared with defineExpose in script setup, which is a closer match to useImperativeHandle than to Angular's full instance. Template refs on a plain element give the DOM node, and useTemplateRef is the typed accessor for both.",
+    "svelte": "bind:this on a component stores the component instance, whose exported functions act as the handle the parent can call; bind:this on an element gives the DOM node. Actions, use:action, are the other imperative bridge, and they are written by the component author rather than by the parent."
+  },
+  "codeComparison": {
+    "title": "Leaking a DOM node and internal state vs exposing a small verb-only handle",
+    "summary": "The first version forwards a ref so the parent grabs the child's DOM node and reaches into its internals, which makes the child's markup impossible to change later. The second publishes two verbs on purpose, keeps the node private, and uses the ref prop so no wrapper is needed.",
+    "legacyOrBad": {
+      "label": "Forwarding the raw node and calling into internals",
+      "snippet": "const VideoPlayer = forwardRef((props, ref) => <div ref={ref}><video {...props} /></div>);\nplayerRef.current.querySelector('video')?.pause(); // ❌ reaches into internals",
+      "fullFile": {
+        "filename": "player-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: the whole wrapper node is forwarded, so the parent does surgery on it,\n// and the component cannot change its markup without breaking callers.\nconst Player = forwardRef<HTMLDivElement, { src: string }>(({ src }, ref) => {\n  return (\n    <div ref={ref}>\n      <video src={src} />\n    </div>\n  );\n});\n\nfunction Page() {\n  const playerRef = useRef<HTMLDivElement>(null);\n\n  // ❌ Poking at internals: a DOM query for a node the component never promised\n  // to expose, and null checks scattered everywhere.\n  function stop() {\n    const video = playerRef.current?.querySelector('video');\n    if (video) video.pause();\n  }\n\n  function jumpTo(seconds: number) {\n    const video = playerRef.current?.querySelector('video');\n    if (video) video.currentTime = seconds;\n  }\n\n  return (\n    <div>\n      <Player ref={playerRef} src=\"/clip.mp4\" />\n      <button onClick={stop}>stop</button>\n      <button onClick={() => jumpTo(30)}>jump</button>\n    </div>\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "A verb-only handle through a ref prop",
+      "snippet": "export interface PlayerHandle { play(): void; pause(): void; seek(seconds: number): void }\nfunction Player({ src, ref }: { src: string; ref?: React.Ref<PlayerHandle> }) { /* … */ }",
+      "fullFile": {
+        "filename": "player-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: a small API of verbs the component chooses to publish, exposed\n// through the ref. The video node stays private and can move freely.\nexport interface PlayerHandle {\n  play(): void;\n  pause(): void;\n  seek(seconds: number): void;\n}\n\nfunction Player({ src, ref }: { src: string; ref?: React.Ref<PlayerHandle> }) {\n  const videoRef = useRef<HTMLVideoElement>(null);\n\n  // ✅ The handle is built during commit: it sees the video node, because the\n  // inner ref is attached before this layout effect runs.\n  useImperativeHandle(\n    ref,\n    () => ({\n      play: () => {\n        void videoRef.current?.play();\n      },\n      pause: () => {\n        videoRef.current?.pause();\n      },\n      seek: (seconds) => {\n        if (videoRef.current) videoRef.current.currentTime = seconds;\n      }\n    }),\n    [] // ✅ no props read here, so the handle is created once; add any it reads\n  );\n\n  return <video ref={videoRef} src={src} />;\n}\n\nfunction Page() {\n  // ✅ The parent sees exactly the verbs, with proper types and no null DOM\n  // queries; it cannot reach the underlying video element by accident.\n  const player = useRef<PlayerHandle>(null);\n\n  return (\n    <div>\n      <Player ref={player} src=\"/clip.mp4\" />\n      <button onClick={() => player.current?.pause()}>stop</button>\n      <button onClick={() => player.current?.seek(30)}>jump</button>\n    </div>\n  );\n}\n\n// ✅ And when the component only needs to hand its ref on to an input, React 19\n// makes the ref prop enough — no forwardRef wrapper:\nfunction SearchInput({ ref, ...props }: React.ComponentPropsWithRef<'input'>) {\n  return <input ref={ref} type=\"search\" {...props} />;\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How do you pass a ref to a function component, and what changed in React 19?",
+      "contextIntro": "A compatibility question that checks whether the candidate knows the forwardRef history and the new ref-as-prop behaviour rather than the old recipe.",
+      "detailedAnswer": "Before React 19, a function component did not receive ref in its props because React handled ref specially; forwardRef((props, ref) => ...) told React to pass it as a second argument, and the component then attached it to a DOM element or used it with useImperativeHandle. In React 19 ref is a normal prop, so function MyInput({ ref, ...rest }) works and forwardRef is deprecated but still supported for compatibility. Host elements keep their special ref handling: a ref on a DOM element is attached to the node during commit, while a component only exposes a handle if it chooses to forward or define one. A class component's ref is its instance, which is why the old pattern worked there without any wrapper, and a ref to a function component that ignores its ref is null.",
+      "trapWarning": "The junior answer is to attach a ref to a function component and expect the DOM node, which is null unless the component passes it on. The second trap is thinking forwardRef was removed in React 19, when it still works with a deprecation. The third is forgetting that a class component ref gives the instance rather than a DOM node."
+    },
+    {
+      "question": "What does useImperativeHandle do, and when would you reach for it?",
+      "contextIntro": "The mechanism question for imperative handles, with the use cases, which the candidate should state precisely rather than saying it lets a parent call child methods.",
+      "detailedAnswer": "useImperativeHandle(ref, createHandle, deps) replaces the value a parent sees on the ref with whatever the createHandle function returns, running during commit like a layout effect: on mount it sets the handle, on dependency changes it rebuilds it, and on unmount it clears the ref. It is the right tool when a parent genuinely needs to trigger a browser operation that cannot be expressed as props — focus, scroll, media play or pause, opening a dialog or file input, or handing a node to a third-party library — while keeping the component's DOM and internals private and publishing only a few verbs. The handle should expose verbs and no state, and the dependency array must list everything the handle reads; missing one leaves a stale handle, while an empty array with closures over changing props freezes the first render's values. Exposing the handle through a ref prop in React 19 avoids forwardRef entirely for the wrapper.",
+      "trapWarning": "The junior answer is that it gives the parent access to the child's DOM node, which is the opposite of the point. The second trap is building the handle object inline without dependencies listed, then wondering why it captures old callbacks. The third is using a handle to let a parent read and set a child's state, which should be a prop and a callback instead."
+    },
+    {
+      "question": "When is an imperative handle the wrong design, and what would you do instead?",
+      "contextIntro": "A design question that checks whether the candidate treats the handle as a last resort or as a general way to reach into children.",
+      "detailedAnswer": "An imperative handle is the wrong design when the interaction is really data flowing down and events flowing up: changing a child's value, telling it which item is selected, triggering a calculation, or letting it read state from the parent. Those are props and callbacks, and the child there is controlled rather than poked. It is also wrong when the parent reaches past the published verbs into a DOM node or private field, because the child's internal layout becomes impossible to change and tests start depending on nodes nobody promised. When two components need the same data, lifting the state or moving it to a context or store is the answer, not giving one a ref to call the other. A good smell test is whether the handle verbs name things the component itself would say it can do — focus, open, scroll, play; if the parent is calling methods that manipulate the child's internal fields, the abstraction is inverted. Where a parent simply wants to measure or integrate the node, a callback ref is often cleaner than a handle, since it receives the node on attach and is the natural place to pass it to a library.",
+      "trapWarning": "The junior answer is to use refs whenever a parent and child need to talk, which bypasses props and makes state sync fragile. The second trap is exposing the entire instance or node because it is easier than deciding which verbs should exist. The third is believing an imperative call is faster than a state update, when batching and rendering decide performance and reachability is a correctness issue."
+    },
+    {
+      "question": "When are refs attached and detached, and why is reading ref.current during render a bug?",
+      "contextIntro": "A lifecycle question about refs and commit, which connects to Strict Mode and server rendering behaviour.",
+      "detailedAnswer": "Refs are attached during the commit phase, after the DOM nodes exist and before layout effects and passive effects run, and detached when their node unmounts or the ref changes; with a callback ref returning a cleanup function React calls that cleanup instead of assigning null. That ordering means ref.current is empty while the component is rendering its first pass, so reading it in the render body gives null or an old value and also breaks purity, since React may render twice or throw a render away. Use refs inside effects and event handlers, where the node exists, and prefer a callback ref when the moment of attachment is the thing you want. On the server there is no DOM and no commit, so refs stay empty through server rendering, and in development Strict Mode mounts, cleans up and mounts again, so callback ref cleanups and effect cleanups run twice — anything a ref starts should be matched by a cleanup.",
+      "trapWarning": "The junior answer is that ref.current is available as soon as the component function starts, which is false on the first render. The second trap is assuming a ref stays attached through context switches that re-parent the node, when the node is detached and reattached. The third is writing a callback ref that attaches a listener but returns no cleanup, so Strict Mode's double mount leaves two listeners behind."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "In React 19, how can a function component receive a ref from its parent?",
+      "options": [
+        "It must be wrapped in forwardRef, which is still required",
+        "ref arrives as a normal prop, and forwardRef is no longer required though still supported",
+        "Refs to function components are never supported",
+        "Only a class component can receive a ref"
+      ],
+      "correctIndex": 1,
+      "explanation": "React 19 passes ref as a plain prop to function components, which retires the forwardRef ceremony; forwardRef still works for compatibility. Host elements keep their special ref handling, so a ref on a DOM element attaches to the node during commit."
+    },
+    {
+      "question": "A parent attaches a ref to <Player ref={r} />, and Player neither forwards nor uses the ref. What is r.current?",
+      "options": [
+        "The root DOM node of Player",
+        "The Player component instance",
+        "null, because a function component has no instance to expose unless it forwards or defines a handle",
+        "An object of all of Player's internal state"
+      ],
+      "correctIndex": 2,
+      "explanation": "A function component has no instance, so a ref it ignores receives nothing. With useImperativeHandle the component sets it to a handle it creates, and in React 19 passing the ref on to an element lets React attach the DOM node to it."
+    },
+    {
+      "question": "useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }), []); — what is a common consequence of the empty dependency array?",
+      "options": [
+        "The handle is recreated on every render, which is wasteful",
+        "The handle is created once, so any prop or state read in the factory is frozen at the first render",
+        "The parent cannot call focus until the component re-renders",
+        "React throws because an imperative handle needs a dependency list"
+      ],
+      "correctIndex": 1,
+      "explanation": "The factory runs like a layout effect when its dependencies change; an empty array means it runs once, so anything read inside that changes later stays stale — the same closure rule as effects and memos. An inline factory with a missing dependency gives a handle that silently ignores prop updates."
+    }
+  ]
+}
