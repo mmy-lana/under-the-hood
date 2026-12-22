@@ -3448,5 +3448,30 @@
     "term": "Query Planner / Optimizer",
     "eli5": "The cost-based component that chooses an execution plan: scans (Seq, Index, Index Only, Bitmap Index+Heap), join strategies (Nested Loop with index inner, Hash Join, Merge Join), sort/aggregate strategies, parallel workers — using `pg_statistic` estimates (MCV/histograms/ndistinct/correlation from ANALYZE), cost constants (seq_page_cost 1.0, random_page_cost 4.0, cpu_*, effective_cache_size), selectivity heuristics, and extended statistics for correlated columns. Read plans with `EXPLAIN (ANALYZE, BUFFERS)`: estimate vs actual rows, Rows Removed by Filter, Index Cond vs Filter, Sort/spills, Heap Fetches, buffers.",
     "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
+  },
+  "acid": {
+    "term": "ACID",
+    "eli5": "Four transaction guarantees: Atomicity (all-or-nothing — undo the whole transaction on failure via rollback/WAL), Consistency (declared constraints/invariants hold and the transaction moves between valid states — business rules are still your responsibility), Isolation (concurrent transactions don't see each other's partial work; level-dependent — Read Committed/Repeatable Read/Serializable, with anomalies like lost updates/phantoms/write skew at weaker levels), Durability (after COMMIT returns, WAL is fsynced so committed data survives crash — caveats: synchronous_commit=off, fsync=off, async replicas failing over). ACID is local to one transactional store; cross-service consistency needs sagas/outbox/2PC.",
+    "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
+  },
+  "transaction": {
+    "term": "Database Transaction",
+    "eli5": "A unit of work bound to one connection: `BEGIN;` … `COMMIT;` or `ROLLBACK;` — statements inside either all commit atomically or all undo (and statements are atomic individually too). Started explicitly or implicitly via autocommit; savepoints allow partial rollback; keep transactions short (locks, xmin/VACUUM horizon, pool connections), no network/email calls inside; all statements must use the same checked-out client/ORM transaction context.",
+    "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
+  },
+  "mvcc": {
+    "term": "MVCC (Multi-Version Concurrency Control)",
+    "eli5": "Databases keep multiple versions of each row: readers see a consistent snapshot without blocking writers, writers create new versions (Postgres tuples with xmin/xmax; InnoDB undo logs). Old versions retained while snapshots are open — VACUUM/undo cleanup, bloat, long-transaction xmin horizon. MVCC gives snapshot reads, but concurrent writers still conflict: Postgres re-checks WHERE on the latest row at Read Committed (conditional UPDATE), fails stale updates at Repeatable Read (`40001`), or uses SSI at Serializable; app-level read-modify-write and write skew are not prevented by MVCC alone.",
+    "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
+  },
+  "isolation-level": {
+    "term": "Isolation Level",
+    "eli5": "The concurrency contract: Read Committed (Postgres/Oracle/SQL Server default: fresh statement snapshot, no dirty reads; phantoms/read skew possible; JS read-modify-write loses updates); Repeatable Read (MySQL InnoDB default: snapshot + next-key/gap locks for locking reads; Postgres RR = snapshot isolation, first-updater-wins 40001, still allows write skew); Serializable (as-if-serial; Postgres SSI aborts dangerous cycles with 40001 → must retry; MySQL/SQL Server use range/gap locks; Oracle SERIALIZABLE is SI); SQLite serializes writers. Choose per invariant; constraints/atomic statements/FOR UPDATE often suffice.",
+    "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
+  },
+  "write-skew": {
+    "term": "Write Skew",
+    "eli5": "A concurrency anomaly under Snapshot Isolation/Repeatable Read: two transactions each read overlapping rows, check a cross-row invariant (e.g. ≥2 doctors on call), and each updates its own row — both commit with consistent snapshots yet break the invariant together. Prevent with SERIALIZABLE isolation (+ 40001 retry), `SELECT ... FOR UPDATE` on the rows read (consistent order), a materialized/lockable counter row or constraint (CHECK/unique/exclusion, e.g. EXCLUDE USING gist for overlapping bookings).",
+    "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
   }
 }
