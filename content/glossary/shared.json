@@ -844,5 +844,58 @@
     "term": "require.cache",
     "eli5": "Node's table of modules already loaded by CommonJS, keyed by resolved file path. A second require of the same path returns the same exports object without running the file again.",
     "relatedTopic": "/backend/nodejs/esm-vs-cjs-module-resolution"
+  },
+  "interface": {
+    "term": "Interface (TypeScript)",
+    "eli5": "A TypeScript declaration for the shape of an object: its properties and methods. It is open, so two declarations with the same name merge, and a class can implement it — but it is erased, so nothing exists at runtime.",
+    "equivalents": {
+      "vanilla": "a structural type only — no runtime counterpart",
+      "react": "Props and Context shapes; extendable by libraries",
+      "angular": "Models and DTOs; services usually use abstract classes as tokens",
+      "vue": "defineProps type literal or an exported Props interface",
+      "svelte": "Props interface for a component script"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
+  },
+  "type-alias": {
+    "term": "Type Alias",
+    "eli5": "A name for any type expression: a union, a tuple, a function signature, or a shape built from other types. It is closed — you cannot declare it again to add fields — and it is erased like everything else in TypeScript.",
+    "equivalents": {
+      "vanilla": "a type declaration — erased at compile time",
+      "react": "a union of props variants or a function component type",
+      "angular": "event and form model types, unions for state",
+      "vue": "Emit event maps and union prop shapes",
+      "svelte": "slot and event payload unions"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
+  },
+  "declaration-merging": {
+    "term": "Declaration Merging",
+    "eli5": "TypeScript joins two declarations of the same name into one type, which is how libraries let you add fields to a global or to their own interfaces. It is powerful for extension and confusing when two unrelated files collide on a name.",
+    "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
+  },
+  "type-only-import": {
+    "term": "Type-only Import",
+    "eli5": "Writing import type to say an import is needed only while checking types, so the whole import disappears from the emitted JavaScript. It prevents a runtime load of a module that only exports types and breaks type-only cycles.",
+    "equivalents": {
+      "vanilla": "import type / export type; required by verbatimModuleSyntax",
+      "react": "common when importing Props or Context types",
+      "angular": "importing interfaces from model files",
+      "vue": "importing type-only props and emits",
+      "svelte": "importing Props types into a component script"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
+  },
+  "structural-typing": {
+    "term": "Structural Typing",
+    "eli5": "TypeScript compares types by their shape, not their name: any value with the required properties is accepted, whichever type it was declared as. That is why two different interfaces with the same fields are interchangeable.",
+    "equivalents": {
+      "vanilla": "duck typing, checked at compile time",
+      "react": "any object with the right props shape is accepted",
+      "angular": "a plain object matching a service contract satisfies it at compile time",
+      "vue": "props types match by shape",
+      "svelte": "props and slot props match by shape"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-interfaces-vs-types"
   }
 }

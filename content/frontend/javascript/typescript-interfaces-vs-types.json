@@ -1,0 +1,116 @@
+{
+  "id": "typescript-interfaces-vs-types",
+  "title": "TypeScript: interfaces vs types",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x (declaration merging, type-only imports)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "interface",
+    "type-alias",
+    "declaration-merging",
+    "structural-typing",
+    "type-only-imports"
+  ],
+  "prerequisites": [
+    "Object types: properties, optional and readonly members",
+    "TypeScript is erased at runtime: types, interfaces and annotations leave no trace in JavaScript",
+    "Structural typing: a value is compatible when it has the required shape"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of two ways to write a label on a folder in an office. The first is an interface: a loose-leaf binder of labels, and anyone can keep adding pages to that same binder later. People can open the binder and add a field, or join its pages with another binder, and everything that reads the binder sees the extra page immediately. The second is a type alias: one sticker that gives a name to any description at all — this folder is \"a red one or a blue one\", \"a list of pairs\", \"something that answers the phone\". You cannot add pages to a sticker, but a sticker can describe shapes a binder cannot, because a binder only knows how to list fields.",
+    "junior": "An [[interface|interface]] declares the shape of an object: named properties, optional members, method signatures, and it can extend several other interfaces. A [[type-alias|type alias]] gives a name to any type expression, which is why some things can only be written as a type: a union such as 'open' | 'closed', a tuple, a function signature, a conditional or mapped type. Both are erased at compile time, so neither exists at runtime and instanceof or a property check cannot ask about them. In day-to-day code the rules are small: use interface for object shapes that other code may extend or implement, and for public APIs where declaration merging or clearer error names help; use type for everything else, including unions, aliases of primitives, and composed utility types; both take generic parameters the same way; both are [[structural-typing|structurally typed]], so a value is accepted if it has the right shape regardless of names; and when importing a type, prefer [[type-only-import|import type]] so the import is erased and cannot create a runtime circular dependency.",
+    "senior": "The difference that matters in a large codebase is openness versus definition. An interface is open: two declarations with the same name merge into one — [[declaration-merging|declaration merging]], which is exactly how library authors let consumers add fields to a global or a module's types, and also how two unrelated packages can accidentally collide on a name in the global scope. A type alias is closed: declaring it twice is an error, and unions, intersections and conditional types only exist as aliases. That is why the old advice to prefer interfaces for object types survives: interfaces are named, so compiler error messages, hover tooltips and generated declaration files show the name rather than a long anonymous expanded structure, and tsc attaches an identity to them that helps incremental checking on big projects. The issues are symmetric, though: an interface merged from two places is harder to reason about than one definition, and because interface extends checks each member at the declaration, a conflict surfaces immediately, while an intersection type combines lazily and the error can wait until a value is used. Style rules in real teams are about consistency more than correctness — a lint rule such as consistent-type-definitions picks one default, and the useful refinement is that it still allows type aliases for unions, tuples, mapped and conditional types, where an interface is not an option. When not to spend energy here: mixing both styles in one file for no reason, or fighting a guideline that is only style. And neither tool gives you runtime validation; the boundary between the two needs a runtime guard or a schema library.",
+    "underTheHood": "The compiler represents both as declarations in the syntax tree but not as the same thing. An interface declaration creates a declared type with a symbol, and the checker resolves references to it by that symbol: that symbol is why hovering shows the interface's name and why declaration merging is possible, since two interface declarations with the same name add members to one symbol's type. A type alias creates a symbol whose type is an arbitrary type node, which can be a union, an intersection, a tuple, a function type, a conditional type or a mapped type over another type; the alias can be instantiated with type parameters and resolved procedurally by the checker. Every TypeScript construct is erased for emit: an interface or a type alias disappears from the JavaScript output entirely, and with a type-only import the import statement disappears too, which is why forgetting the type modifier in a file transpiled one-file-at-a-time can leave a runtime import of a file that only exports types. Under verbatimModuleSyntax or isolatedModules the compiler is stricter about that erasure, forcing type-only imports to be explicit so the output does not depend on cross-file type inference."
+  },
+  "rosettaStone": {
+    "react": "Props are usually an interface when other components extend them and a type alias when they are a union or built from utility types. ComponentProps<typeof Child> and React.FC make the shape reusable, and interfaces are what library authors augment.",
+    "angular": "Models and DTOs are typically interfaces, while service contracts are often abstract classes, because Angular's injector needs a runtime token and an interface cannot be one. A class implements the interface to satisfy the compiler and is then used as the token.",
+    "vue": "defineProps takes a type literal, an interface or a type alias, and generic components use the same type parameters as a plain function. Props declared through a type alias are common, while emitted events usually use a type alias with a union of event names.",
+    "svelte": "Props are typed from let declarations or from an interface passed to a generics attribute on the script tag. Interfaces are natural for prop shapes shared across components, and type aliases for the event payloads and slot props unions."
+  },
+  "codeComparison": {
+    "title": "One interface with every optional field vs an interface plus a type-alias union",
+    "summary": "The flag-soup version puts every event's fields on one optional interface, so nothing prevents a \"payment\" that has a click's coordinates. Splitting the base shape into an interface and the set of kinds into a discriminated union makes illegal states unrepresentable and lets switch narrow the type.",
+    "legacyOrBad": {
+      "label": "Interface with every field optional",
+      "snippet": "interface AnalyticsEvent {\n  type: string;        // ❌ any string is accepted\n  url?: string; x?: number; amount?: number; // ❌ every field optional\n}",
+      "fullFile": {
+        "filename": "events-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: one interface holding every event's fields, all optional.\ninterface AnalyticsEvent {\n  type: string; // ❌ any string, so typos compile\n  at: number;\n  // ❌ every field of every event, all optional — nothing stops nonsense:\n  url?: string;\n  x?: number;\n  y?: number;\n  amount?: number;\n  currency?: string;\n}\n\nfunction track(event: AnalyticsEvent) {\n  // ❌ No exhaustiveness: a typo in `type` silently falls through\n  //    and `amount` may be undefined where only a payment needs it.\n  if (event.type === 'pageview' && event.url) {\n    send(event.url);\n  } else if (event.type === 'click' && event.x !== undefined) {\n    send(event.x, event.y);\n  } else if (event.type === 'payment' && event.amount) {\n    send(event.amount, event.currency);\n  }\n  // ❌ This compiles too: { type: 'payment', at: Date.now() } with no amount.\n}\n\nfunction send(..._args: unknown[]) {}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Interface for the base, type alias for the union",
+      "snippet": "interface BaseEvent { at: number }\ntype AnalyticsEvent =\n  | (BaseEvent & { type: 'pageview'; url: string })\n  | (BaseEvent & { type: 'payment'; amount: number; currency: string });",
+      "fullFile": {
+        "filename": "events-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the shared shape is an interface anyone can extend, and the\n// set of correct combinations is a union type alias — the thing an\n// interface cannot express.\ninterface BaseEvent {\n  at: number;\n}\n\nexport type PageView = BaseEvent & { type: 'pageview'; url: string };\nexport type Click = BaseEvent & { type: 'click'; x: number; y: number };\nexport type Payment = BaseEvent & { type: 'payment'; amount: number; currency: string };\n\n// ✅ The union is the only way to say \"exactly one of these shapes\".\nexport type AnalyticsEvent = PageView | Click | Payment;\n\nfunction track(event: AnalyticsEvent) {\n  // ✅ Switching on the literal `type` narrows the union, so each branch\n  //    sees only the fields that exist. A typo is a compile error.\n  switch (event.type) {\n    case 'pageview':\n      send(event.url);\n      break;\n    case 'click':\n      send(event.x, event.y);\n      break;\n    case 'payment':\n      send(event.amount, event.currency);\n      break;\n    default: {\n      // ✅ This compile-time check catches a forgotten case when a new\n      //    event type is added to the union.\n      const _exhaustive: never = event;\n      throw new Error('unhandled ' + JSON.stringify(_exhaustive));\n    }\n  }\n}\n\n// ✅ And a consumer can still add its own fields to the base by interface\n//    extension, which is what interfaces are for:\ninterface AppEvent extends BaseEvent {\n  sessionId: string;\n}\n\n// ✅ Remember both are erased: this import costs nothing at runtime, and\n//    nothing above exists to be passed to instanceof.\nimport type { AnalyticsEvent as EventType } from './events';\n\ndeclare function send(...args: unknown[]): void;\nexport type { EventType };"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Interface or type — are they interchangeable, and when do you choose one?",
+      "contextIntro": "The bread-and-butter TypeScript question, and interviewers listen for the cases that are not interchangeable as well as the style preference.",
+      "detailedAnswer": "For plain object shapes they are nearly interchangeable: both are structurally typed, both can be generic, and both disappear at runtime. The differences are that an interface is open — declaring the same name twice merges the declarations, and it can extend several interfaces — while a type alias is closed and can name anything: unions, tuples, intersections, function and conditional or mapped types. A practical default is interface for object shapes that other code may extend, implement or augment and for public API surfaces where the name appears in errors, and type for everything an interface cannot express or that is a composition of other types. Both are erased, so neither gives any runtime check. Whatever a team picks, the rule should be enforced by a lint setting so the codebase does not mix styles arbitrarily.",
+      "trapWarning": "The junior answer is that they are exactly the same, or that interfaces are always better. The second trap is claiming a class can only implement an interface, when it can implement a type alias whose shape is an object type. The third is forgetting that a type alias cannot be re-opened, so a library author choosing type removes a consumer's ability to augment it."
+    },
+    {
+      "question": "What is declaration merging, and when does it help and when does it bite?",
+      "contextIntro": "This is the only real functional difference at the type level, so the question separates people who know the feature from people who have been burned by it.",
+      "detailedAnswer": "When two interface declarations share a name in the same scope, TypeScript merges them into one type with the union of their members, provided the shared members have the same type. That is how library authors let consumers add properties to a global, such as Window, or to a module's types. It bites when two unrelated declarations collide on a common word in the global scope and produce a string of confusing errors, or when an interface is merged from a far-away file and the error points at a field the reader never wrote. A type alias cannot merge at all: a second declaration of the same name is an error. So merging is a reason to pick interface for a shape others may extend, and a reason to avoid global augmentation unless the library's API was designed for it.",
+      "trapWarning": "The junior answer is that declaring an interface twice is a duplicate identifier error, which is only true if the members conflict or the names differ in case. The second trap is adding fields to a global interface in application code, which leaks into every file and every test. The third is expecting the same merging for types and being surprised that a repeated type alias fails outright."
+    },
+    {
+      "question": "Can you use instanceof on an interface, and how do you check a value at a TypeScript boundary?",
+      "contextIntro": "The runtime-boundary question, and the answer separates people who know types are erased from people who think TypeScript checks their data.",
+      "detailedAnswer": "No. Interfaces and type aliases are erased when the compiler emits JavaScript, so there is nothing to pass to instanceof and no runtime list of fields to examine. instanceof works only on a value that exists at runtime, such as a class or the built-in types, and it walks the prototype chain. For data arriving from JSON, a form or a network response, the type annotation is a claim rather than a check: you need a runtime guard such as a user-written type predicate that inspects fields, or a schema library like Zod that parses and returns a typed value. The honest pattern is to type the boundary with unknown and validate before narrowing, rather than asserting the shape.",
+      "trapWarning": "The junior answer is to write a cast such as event as AnalyticsEvent and assume it is validated. The second trap is claiming a type guard is automatic once an interface exists. The third is reaching for a class so instanceof works, when a schema or predicate would have validated the plain object without inventing classes."
+    },
+    {
+      "question": "What does import type change, and why does isolatedModules or verbatimModuleSyntax care about it?",
+      "contextIntro": "A build-tooling question that catches people who have only ever run tsc on a whole project and not a bundler that strips types file by file.",
+      "detailedAnswer": "import type tells the compiler that the import exists only for types, so the emitted JavaScript removes the whole import statement. That avoids loading a module at runtime that only exports types and avoids creating a runtime circular dependency between files that only reference each other's types. When the TypeScript compiler sees a whole project it can work out by itself whether an import is type-only and elide it; bundlers and single-file transpilers like Babel or swc cannot, because they transform each file without seeing the importer, so an unflagged type import can remain as a real import of a file that has no runtime export — a class of annoying runtime errors that isolatedModules and verbatimModuleSyntax exist to catch at compile time.",
+      "trapWarning": "The junior answer is that import type is a style choice with no effect. The second trap is importing an interface with a normal import in a project using a fast transpiler and seeing a missing export error at runtime. The third is assuming the elision is safe for side-effect imports, which are imported precisely for their runtime effect and must not be type-only."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which of these can only be written as a type alias, not as an interface?",
+      "options": [
+        "A union such as 'open' | 'closed'",
+        "An object shape with optional members",
+        "A generic object with a method signature",
+        "An object shape that a class can implement"
+      ],
+      "correctIndex": 0,
+      "explanation": "Interfaces describe object shapes, so unions, tuples, conditional and mapped types are outside their vocabulary and the only way to name a union is a type alias. The other three are ordinary interface territory, and a class can implement both an interface and an object type alias."
+    },
+    {
+      "question": "interface User { name: string } interface User { email: string } — what happens?",
+      "options": [
+        "A duplicate identifier error, because a name may only be declared once",
+        "The second declaration replaces the first",
+        "An error only when the members have different types",
+        "The two merge, so one User type has both name and email"
+      ],
+      "correctIndex": 3,
+      "explanation": "Interface declarations with the same name merge, provided the shared members agree; here there is no shared member at all, so the merged type has both fields. A type alias would have been a duplicate identifier error instead, which is exactly the openness difference."
+    },
+    {
+      "question": "A function receives JSON from an API. What does typing the parameter as User actually do at runtime?",
+      "options": [
+        "Nothing — the annotation is erased, so the value is not checked at all",
+        "It validates that the object has the fields of User and throws otherwise",
+        "It converts the JSON into a User instance",
+        "It warns in the console when a field is missing"
+      ],
+      "correctIndex": 0,
+      "explanation": "TypeScript types are erased when JavaScript is emitted, so a parameter of type User is just a parameter at runtime. Fields must be checked by code: a type predicate, or a schema library that validates the input before it is treated as User."
+    }
+  ]
+}
