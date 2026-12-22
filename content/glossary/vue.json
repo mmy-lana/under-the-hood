@@ -144,5 +144,31 @@
     "term": "Setup Store",
     "eli5": "A Pinia store written like a composable: defineStore('id', () => { const count = ref(0); const double = computed(...); function inc() {} return { count, double, inc } }). Its types are inferred from the returned refs and functions.",
     "relatedTopic": "/frontend/vue/pinia-vs-vuex"
+  },
+  "single-file-component": {
+    "term": "Single-File Component (SFC)",
+    "eli5": "A Vue component in one .vue file with a template block, a script block and an optional style block. The bundler's Vue plugin compiles the three blocks into a component, its render function and its CSS.",
+    "equivalents": {
+      "react": "a component file plus whatever CSS strategy the project uses",
+      "angular": "a component with its template and styles in decorators or files",
+      "svelte": "a .svelte file with script, markup and style",
+      "vanilla": "an HTML template plus a script file"
+    },
+    "relatedTopic": "/frontend/vue/vue-single-file-components-and-scoped-styles"
+  },
+  "scoped-styles": {
+    "term": "Scoped Styles",
+    "eli5": "A style block marked scoped: the compiler stamps a data-v-hash attribute on the component's elements and rewrites the selectors to require it, so the rules only match this component's template. It is attribute-based, not Shadow DOM.",
+    "relatedTopic": "/frontend/vue/vue-single-file-components-and-scoped-styles"
+  },
+  "deep-selector": {
+    "term": ":deep()",
+    "eli5": "The escape hatch that lets a scoped style reach inside a child component: the part inside :deep() no longer requires the component's scope attribute. It should be narrow and target documented classes of the child.",
+    "relatedTopic": "/frontend/vue/vue-single-file-components-and-scoped-styles"
+  },
+  "css-v-bind": {
+    "term": "v-bind() in CSS",
+    "eli5": "A way to feed a reactive value from a component's script into its CSS: the compiler turns it into a CSS custom property that a runtime hook keeps up to date on the component's root, and the rule reads it with var().",
+    "relatedTopic": "/frontend/vue/vue-single-file-components-and-scoped-styles"
   }
 }

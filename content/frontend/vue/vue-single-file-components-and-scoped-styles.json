@@ -1,0 +1,117 @@
+{
+  "id": "vue-single-file-components-and-scoped-styles",
+  "title": "Vue single-file components and scoped styles",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+ (SFC, <style scoped>, :deep/:slotted/:global, CSS v-bind)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "sfc",
+    "scoped-styles",
+    "css-modules",
+    "style-encapsulation",
+    "css-v-bind",
+    "compiler"
+  ],
+  "prerequisites": [
+    "Vue components: template, script and props",
+    "CSS selectors and specificity",
+    "A build step with a bundler: single-file components are compiled, not loaded directly"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A single-file component is a bento box: one box with three little compartments — the layout of the dish, the recipe for the dish, and the sauce that goes on it — so you never go hunting through separate boxes for the pieces of one component. Scoped styles are a little stamp on every dish that comes out of that box. The sauce of one box only gets applied to dishes with that box's stamp, even when all the dishes from every box are sitting on one shared table. If you want to put this box's sauce on a dish that belongs to a child box which happens to sit on your tray, you have a special pass — a deep selector — and if you want to hand out sauce that ignores all stamps, there is a global pass.",
+    "junior": "A Vue [[single-file-component|single-file component]] is a .vue file with a template block, a script block (usually script setup) and an optional style block, compiled by the bundler's Vue plugin into a component, a render function and CSS. Putting the markup, logic and styles for one component in one file is the whole point: the template and script share the same bindings, styles are easy to find, and the compiler can optimise the template. A style block marked [[scoped-styles|scoped]] applies only to elements belonging to that file's template: the compiler adds a unique data attribute, something like data-v-7ba5bd90, to the component's elements and rewrites the selectors of its CSS to target that attribute as well, so the rules do not leak out to other components and other components' rules do not leak in. When you need to reach into a child component's DOM, use the [[deep-selector|:deep(.child)]] selector, which the compiler rewrites so the deep part does not need your scope attribute; slot content you pass in comes from the parent, and :slotted(.x) targets it; :global(.x) opts a rule out of scoping entirely. A child component's root element carries both its own scope attribute and the parent's, so a parent's scoped rule can style the child's root — the rest of the child's internals are its own. Dynamic styles from state can use [[css-v-bind|v-bind() inside CSS]], and style module is the CSS Modules alternative when hashed class names are preferred.",
+    "senior": "Scoped styles give selector-level encapsulation, not DOM-level encapsulation: there is no Shadow DOM, just an attribute the compiler stamps on elements and a rewritten selector, so inheritance of properties like colour and font, CSS custom properties, global keyframes and any :global rules still reach across components. That is usually the right trade for application code — a design system's tokens and resets should be global, while a component's own layout and local classes stay private — but it explains why scoped CSS still does not protect you from global side effects and why :deep ends up in every component that styles a third-party library. The mechanics have consequences worth knowing: because the attribute goes on every element in the template, a v-html fragment has no attribute and is not styled except through :deep or :global; a parent can style a child's root element because the root receives the parent's scope too; fragments with several root elements all receive the attribute; and the scope id is generated at build time and written into the module, so server and client produce the same ids and hydration matches. For teams, the real decision is the styling strategy: scoped styles for component-local CSS, scoped styles plus :deep for overrides with the depth kept small, CSS Modules when class names should be opaque, or utility classes for everything — mixing all four in one codebase is what turns specificity fights into a way of life. Vue also offers CSS v-bind for values that come from state: it compiles to a CSS custom property set on the component's root by a runtime hook, which is clean for a computed colour but easy to overuse as an inline-style generator. In modern apps SFCs are compiled by Vite, so the template compiler can statically mark what can change, and the scoped style rule is post-processed into the same CSS pipeline as every other style.",
+    "underTheHood": "The Vue plugin parses a .vue file into a descriptor with template, script, style and any custom blocks. The template is compiled into a render function with binding metadata and, for a scoped style, into the component's __scopeId — a hash-derived data-v-xxxx id — which the renderer stamps on every element the render function creates; the script setup block is compiled into a setup function; and each style block is run through the scoped CSS post-processor, a PostCSS plugin that walks the selectors and appends the scope attribute to the last simple selector of each compound selector, rewrites :deep(inner) so the inner selector is un-scoped and the outer keeps the attribute, converts :slotted() to target slotted content and leaves :global() alone. At runtime the renderer tracks the current component's scope id when creating vnodes and tags them, and slot content carries the scope id of the parent that wrote it, which is how :slotted works. v-bind in CSS is compiled into a call to a hook that, before each update, sets CSS custom properties such as --7ba5bd90-colour on the root element from the reactive expression, letting CSS read the value with var(). CSS Modules in a style module block go through a different pass that hashes class names into the module's class map. On the server the same scope id and the same rewritten CSS are produced because they are derived at build time from the component file, so the server-rendered markup and the hydrated client markup carry identical attributes."
+  },
+  "rosettaStone": {
+    "react": "A React component is a JS file, and styles come from a separate strategy: CSS Modules (hashed class names from the bundler), a utility framework, or CSS-in-JS. There is no scoped style block and no compiler stamping attributes; colocation is by convention, and nothing prevents a global stylesheet from affecting a component's classes.",
+    "angular": "An Angular component has its own template and styles in decorators or files, with view encapsulation: the default emulated mode rewrites templates to carry _ngcontent-xxx attributes and selectors the scoped way, ShadowDom mode uses a real shadow root, and None leaves styles global. The escape hatch is ::ng-deep, which is deprecated in favour of a global style with a component-scoped class.",
+    "vue": "A Vue single-file component keeps template, script and scoped style in one .vue file; the compiler adds data-v-hash attributes and rewrites selectors so the styles stay local, with :deep, :slotted and :global as the explicit escape hatches. CSS v-bind exposes reactive values to CSS as custom properties, and style module gives CSS Modules under another name.",
+    "svelte": "A Svelte component is also a single .svelte file with script, markup and style, and its styles are scoped by default: the compiler hashes class names and rewrites selectors so they do not leak, with :global() to opt out. It is the same idea as Vue's scoped styles, applied without attributes on every element."
+  },
+  "codeComparison": {
+    "title": "Global styles leaking across components vs a scoped style block with explicit escapes",
+    "summary": "The first version writes broad global class rules that every card and dialog in the app picks up, so later components have to fight specificity or add overrides for rules they did not write. The second scopes the styles to its own component, reaches into a child library with a narrow :deep only where needed, and keeps the global theme to tokens in one place.",
+    "legacyOrBad": {
+      "label": "Broad global classes and unbounded deep overrides",
+      "snippet": ".card { padding: 16px; }        /* ❌ every .card in the app changes */\n:deep(*) { box-shadow: none }  /* ❌ deep override with a universal selector */",
+      "fullFile": {
+        "filename": "card-bad.vue",
+        "language": "vue",
+        "code": "<script setup lang=\"ts\">\n// ❌ OLD: styles live in a global stylesheet with generic class names, and\n// a component's overrides reach into unrelated internals.\ndefineProps<{ title: string }>();\n</script>\n\n<template>\n  <article class=\"card\">\n    <h2 class=\"title\">{{ title }}</h2>\n    <p class=\"content\">\n      <slot />\n    </p>\n    <SomeChildLibrary class=\"child\" />\n  </article>\n</template>\n\n<!-- ❌ Global styles: no scoping, so every component that happens to use\n     .card, .title or .content inherits these rules and later has to fight\n     them with higher specificity. -->\n<style>\n.card {\n  padding: 16px;\n  border-radius: 8px;\n  background: #fff;\n}\n.title {\n  font-size: 18px;\n  color: #222;\n}\n.content {\n  color: #555;\n}\n/* ❌ Reaching into the third-party component with a broad selector: any\n   change inside the library's DOM breaks this override. */\n.child > div > p {\n  margin: 0;\n}\n/* ❌ A global keyframe name that can collide with another component's. */\n@keyframes slide {\n  from { transform: translateY(4px); }\n  to { transform: translateY(0); }\n}\n</style>"
+      }
+    },
+    "modernOrGood": {
+      "label": "A scoped style block with narrow deep usage and shared tokens",
+      "snippet": "<style scoped>\n.card { padding: var(--space-4); }                    /* ✅ local only */\n:deep(.lib-title) { margin: 0; }                     /* ✅ narrow escape hatch */\n:global(:root) { --space-4: 16px; }                  /* ✅ theme tokens global */\n</style>",
+      "fullFile": {
+        "filename": "card-good.vue",
+        "language": "vue",
+        "code": "<script setup lang=\"ts\">\n// ✅ NEW: one component, one .vue file — markup, logic and its own styles.\nimport { computed } from 'vue';\nimport SomeChildLibrary from './SomeChildLibrary.vue';\n\nconst props = defineProps<{ title: string; tone?: 'plain' | 'accent' }>();\nconst toneClass = computed(() => (props.tone === 'accent' ? 'card--accent' : ''));\n</script>\n\n<template>\n  <article class=\"card\" :class=\"toneClass\">\n    <h2 class=\"title\">{{ title }}</h2>\n    <p class=\"content\"><slot /></p>\n    <!-- ✅ A child library is styled from this component only where needed,\n         through one narrow :deep rule below, not a global selector. -->\n    <SomeChildLibrary class=\"lib\" />\n  </article>\n</template>\n\n<style scoped>\n/* ✅ The compiler adds a data-v-hash attribute to these elements and scopes\n   these selectors to it, so the rules cannot leak into other components. */\n.card {\n  padding: var(--space-4, 16px);          /* ✅ reads the global design token */\n  border-radius: var(--radius-2, 8px);\n  background: var(--surface, #fff);\n  animation: slide-in 160ms ease-out;     /* ✅ keyframes are scoped too */\n}\n.card--accent {\n  background: v-bind('toneColour');       /* ✅ reactive value exposed to CSS */\n}\n.title {\n  font-size: 1.125rem;\n  color: var(--text-strong, #222);\n}\n.content {\n  color: var(--text-muted, #555);\n}\n\n/* ✅ One narrow escape hatch: `:deep` targets the child library's root,\n   which inherits this component's scope attribute, and only inside it. */\n:deep(.lib .lib-title) {\n  margin: 0;\n  font-weight: 600;\n}\n\n/* ✅ Slot content belongs to the parent, so it needs :slotted to be styled. */\n:slotted(strong) {\n  color: var(--text-strong, #222);\n}\n\n@keyframes slide-in {\n  from { opacity: 0; transform: translateY(4px); }\n  to { opacity: 1; transform: translateY(0); }\n}\n</style>\n\n<!-- ✅ Global concerns stay global on purpose: design tokens and resets live\n     in one theme file with :global or an unscoped stylesheet, not here. -->\n<!-- <style>:root { --space-4: 16px; --radius-2: 8px; ... }</style> -->"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does scoped CSS in a Vue single-file component actually keep styles local?",
+      "contextIntro": "A mechanics question that reveals whether the candidate thinks scoped means Shadow DOM or understands the compiler and attribute rewrite.",
+      "detailedAnswer": "The SFC compiler gives each component a scope id derived from the file, and the renderer stamps a data-v-hash attribute on every element the component's template creates. The style block marked scoped goes through a post-processor that appends the scope attribute selector to the rightmost compound selector of each rule, so .title becomes .title[data-v-hash]. The rule then matches only elements stamped with that component's id, which is why it cannot leak to another component and cannot be matched by another component's scoped rule. It is not Shadow DOM: nothing is encapsulated at the DOM level, so inherited properties such as colour and font, CSS custom properties, global keyframes and any :global rules still cross component boundaries. :deep() removes the scope requirement from part of a selector so a component can style a child's internals, :slotted() targets content passed into slots, and :global() opts a whole rule out.",
+      "trapWarning": "The junior answer is that scoped styles use Shadow DOM, when there is only a data attribute and a rewritten selector. The second trap is expecting a scoped rule to style a child component's internal elements, when only :deep reaches inside. The third is writing a child combinator chain to style library internals instead of a narrow :deep rule, which breaks whenever the library changes its DOM."
+    },
+    {
+      "question": "Why does a parent's scoped style apply to a child component's root element, and when does a style not apply at all?",
+      "contextIntro": "A precise question about how scope belongs to the template that wrote the element rather than to the component that renders it.",
+      "detailedAnswer": "A child component's root element is rendered as part of the parent's template, so it receives the parent's scope attribute as well as the child's own; that is why a parent can set a margin or width on a child's root from its scoped CSS while the child's internals remain out of reach. Styles do not apply at all when the element was not created by the component's own template: HTML inserted with v-html has no scope attribute, so it needs :deep or an unscoped rule; content passed through a slot belongs to the parent template and is matched by the parent's scoped CSS, which is what :slotted targets from the child's side; and anything inside a child's own elements carries only the child's scope, so only the child's rules or a parent's :deep selector can style it. Multiple root elements (fragments) all receive the component's scope attribute, while a root that comes from another component behaves like the child root case.",
+      "trapWarning": "The junior answer is that a parent's scoped CSS cannot affect a child at all, which misses the root element case. The second trap is styling v-html content with a scoped class and wondering why nothing matches. The third is confusing :slotted, which is written in the child to style parent-provided slot content, with :deep, which is written to reach into a child's internals from the parent."
+    },
+    {
+      "question": "What are :deep, :slotted and :global for, and when should each appear in a codebase?",
+      "contextIntro": "The escape hatches question, which separates careful CSS escape hatches from the ones that erode encapsulation.",
+      "detailedAnswer": "Scoped styles can only match the component's own elements, so each escape hatch names a deliberate exception. :deep matters when the component has to style a child component's internals, most often a third-party library whose DOM cannot be changed through props; it should be narrow, targeting the library's documented classes rather than positional tag selectors. :slotted is written inside a component that accepts slot content and needs to style something the parent provided, because that content does not carry the component's own scope id. :global opts a rule out of scoping and should be rare — theme tokens, resets and page-level styles belong in a dedicated global stylesheet rather than :global blocks scattered through components. The old deep syntaxes, /deep/ and ::v-deep, are deprecated in Vue 3 in favour of :deep(), and the same idea in Angular is ::ng-deep, also deprecated in favour of a global style scoped by a component-level class. Reviewers should treat each use as a claim that the component has to own another component's look and demand a reason.",
+      "trapWarning": "The junior answer is that :deep makes a rule apply everywhere, when it only relaxes the scope requirement inside the part it wraps. The second trap is using :global for ordinary component rules because :deep did not seem to work, which removes encapsulation entirely. The third is writing positional selectors such as :deep(div > span) instead of a named class in the child, which breaks at the next library update."
+    },
+    {
+      "question": "How does v-bind() in CSS and style module work, and what should stay global?",
+      "contextIntro": "A modern-SFC question about the styling options a .vue file offers beyond scoped CSS, and about which concerns deliberately stay global.",
+      "detailedAnswer": "A CSS value wrapped in v-bind() is compiled so that a reactive expression from the component is written to a CSS custom property on the component's root before each update, and the CSS rule reads that custom property with var(). It is a small, clean way to let a computed colour or width drive a style without inline style attributes, but it is best kept for a few genuinely dynamic values rather than turning CSS into a template for all styling. A style block marked module runs class names through CSS Modules, so selectors become hashed identifiers and components read them from a class map, which is useful when names must be guaranteed unique without the scope attribute or when classes are passed around as strings. What should stay global is the shared layer: design tokens as custom properties on :root, resets, typography and base element styles, and any third-party CSS that is meant to apply app-wide. In a Vite build the template compiler can mark what can change in the template and the scoped rewrite runs in the same CSS pipeline as every other stylesheet, so the styling choice is design rather than a build-mode workaround.",
+      "trapWarning": "The junior answer is that v-bind in CSS is evaluated by the browser at paint time, when it is compiled to a custom property set at runtime by a hook. The second trap is putting presentational state into dozens of v-bind expressions and keeping the real styling in JavaScript. The third is scoping the design tokens to one component so that every other component loses the theme, when tokens are exactly the layer that should be global."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "How does Vue implement scoped styles for a component?",
+      "options": [
+        "It wraps each component in a Shadow DOM",
+        "The compiler stamps a data-v-hash attribute on the component's elements and rewrites its selectors to include that attribute",
+        "It moves the CSS into inline style attributes on each element",
+        "It loads the stylesheet inside the component's script"
+      ],
+      "correctIndex": 1,
+      "explanation": "Scoped CSS is a compiler and attribute mechanism: every element from the template gets the component's scope id, and each selector in the scoped style block is rewritten to require that attribute. There is no Shadow DOM, no inline-style conversion, and the CSS stays a normal stylesheet processed through the build."
+    },
+    {
+      "question": "A component renders user HTML with v-html and has a scoped style for .prose. Why does it not apply?",
+      "options": [
+        "Because scoped styles require a class selector",
+        "Because the injected HTML was not created by the template and has no scope attribute",
+        "Because v-html replaces the whole component",
+        "Because scoped styles never apply to paragraphs"
+      ],
+      "correctIndex": 1,
+      "explanation": "The scope attribute is stamped on elements the render function creates from the component's template, and v-html inserts raw nodes without it, so the rewritten selector .prose[data-v-hash] does not match. Use :deep with a wrapper element, or an unscoped rule for that content."
+    },
+    {
+      "question": "You need to change the layout inside a third-party component used in your template. What is the best approach with scoped styles?",
+      "options": [
+        "Write an unscoped global override with !important",
+        "Use a narrow :deep() rule targeting the library's documented class inside a wrapper class of your component",
+        "Move the library's styles into your style block",
+        "Use :slotted() on the library component"
+      ],
+      "correctIndex": 1,
+      "explanation": "A scoped rule cannot match the child's internal elements unless :deep relaxes the scope requirement for that part of the selector; keeping it narrow on the library's documented class limits the breakage when the library changes. :slotted is for content the parent passed into this component's slots, not for a child component's internals."
+    }
+  ]
+}
