@@ -2353,5 +2353,20 @@
     "term": "Headless Components",
     "eli5": "Logic-only components/hooks/composables that implement behaviour and accessibility (focus trap, combobox, menu) while rendering nothing or accepting a render callback, so presentation is composed separately — the backbone of themable design systems.",
     "relatedTopic": "/frontend/architecture/component-composition-vs-inheritance-in-react-angular-vue"
+  },
+  "container-component": {
+    "term": "Container Component (Smart Component)",
+    "eli5": "The screen-level component that knows where data comes from: it reads the route, fetches through hooks/loaders/services, owns loading/error policy and passes data and callbacks down to presentational children. Rarely reused; with hooks the 'container' is often just the page calling a custom hook.",
+    "relatedTopic": "/frontend/architecture/container-vs-presentational-components-and-hooks-headless"
+  },
+  "presentational-component": {
+    "term": "Presentational Component (Dumb/UI Component)",
+    "eli5": "A component that renders only from props (data + callbacks) — no fetching, no route/store access, at most local UI state like open or draft text. Reusable across screens and cheap to test or put in Storybook with fake props.",
+    "relatedTopic": "/frontend/architecture/container-vs-presentational-components-and-hooks-headless"
+  },
+  "usequery": {
+    "term": "useQuery (TanStack Query)",
+    "eli5": "A hook that subscribes a component to an external query cache: returns cached data, loading and error state, triggers/dedupes fetches by query key, and survives ownership changes — the modern home for server state that replaces hand-rolled container fetching.",
+    "relatedTopic": "/frontend/architecture/container-vs-presentational-components-and-hooks-headless"
   }
 }
