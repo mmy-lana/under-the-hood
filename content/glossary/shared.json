@@ -1758,5 +1758,25 @@
     "term": "Service Worker",
     "eli5": "A programmable proxy layer running on its own thread between the page and the network: it intercepts fetch events, can serve from the Cache Storage API, enable offline support and background sync, and controls its update lifecycle (install, activate, waiting).",
     "relatedTopic": "/frontend/browser/service-worker-lifecycle-fetch-interception"
+  },
+  "bundle-size": {
+    "term": "Bundle Size",
+    "eli5": "The JavaScript (and CSS) a route ships to the browser. Transfer cost is compressed size (gzip/Brotli), CPU cost is parse/compile/execute time that scales with raw source — which is why initial-route JS matters for LCP and INP.",
+    "relatedTopic": "/frontend/performance/bundle-size-analysis-and-reducing-it"
+  },
+  "bundle-analyzer": {
+    "term": "Bundle Analyzer",
+    "eli5": "A tool that maps the size of output chunks back to packages and files as a treemap: rollup-plugin-visualizer / vite-bundle-visualizer, webpack-bundle-analyzer, or source-map-explorer for byte attribution from real source maps. Use it before optimising anything.",
+    "relatedTopic": "/frontend/performance/bundle-size-analysis-and-reducing-it"
+  },
+  "brotli": {
+    "term": "Brotli",
+    "eli5": "A modern compression format for HTTP responses; typically 15–20% smaller than gzip for text like JavaScript, so the CDN should negotiate it. Compression happens on the wire, on top of minification — it does not reduce parse or execute cost.",
+    "relatedTopic": "/frontend/performance/bundle-size-analysis-and-reducing-it"
+  },
+  "size-budget": {
+    "term": "Size Budget",
+    "eli5": "A CI-enforced ceiling on an entry's or route's compressed size, e.g. with size-limit or bundlewatch plus the framework's First Load JS report. A PR that crosses the budget fails until it is justified or reduced, stopping drift.",
+    "relatedTopic": "/frontend/performance/bundle-size-analysis-and-reducing-it"
   }
 }
