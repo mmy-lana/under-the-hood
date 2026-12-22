@@ -1663,5 +1663,30 @@
     "term": "Changesets",
     "eli5": "A release tool that records a human-chosen change type (major, minor, patch) per package as part of a pull request, then generates version bumps, changelogs and publish commands, including updates to dependents and peer ranges in a monorepo.",
     "relatedTopic": "/frontend/tooling/semantic-versioning-why-it-matters-for-libraries"
+  },
+  "core-web-vitals": {
+    "term": "Core Web Vitals",
+    "eli5": "Google's three user-experience metrics that feed ranking signals and Lighthouse: LCP for loading, INP for responsiveness, CLS for visual stability. Each has 'good' thresholds (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1) measured at the 75th percentile in the field.",
+    "relatedTopic": "/frontend/browser/core-web-vitals-lcp-and-cls"
+  },
+  "lcp": {
+    "term": "LCP (Largest Contentful Paint)",
+    "eli5": "The time until the largest text block or image in the viewport finishes rendering — a perceived-load-speed metric with a 2.5 s good threshold. It breaks into TTFB, load delay, load duration and render delay, so slow fonts, images or render-blocking JS show up there.",
+    "relatedTopic": "/frontend/browser/core-web-vitals-lcp-and-cls"
+  },
+  "cls": {
+    "term": "CLS (Cumulative Layout Shift)",
+    "eli5": "Visual stability: how much visible content moves unexpectedly during the page's life, scored from shift impact and distance (good ≤ 0.1). Missing image dimensions, injected banners, web fonts swapping and late ads are the usual causes.",
+    "relatedTopic": "/frontend/browser/core-web-vitals-lcp-and-cls"
+  },
+  "inp": {
+    "term": "INP (Interaction to Next Paint)",
+    "eli5": "Responsiveness: the worst interaction latency across the page's life (good ≤ 200 ms), replacing First Input Delay. It sums input delay, event-handler processing and the presentation delay until the next painted frame — long tasks and heavy handlers push it up.",
+    "relatedTopic": "/frontend/browser/core-web-vitals-inp-under-the-hood"
+  },
+  "ttfb": {
+    "term": "TTFB (Time to First Byte)",
+    "eli5": "The time from a navigation request until the first byte of the HTML response arrives. It is the first component of LCP, so slow servers, cold caches or redirects show up in both.",
+    "relatedTopic": "/frontend/browser/core-web-vitals-lcp-and-cls"
   }
 }
