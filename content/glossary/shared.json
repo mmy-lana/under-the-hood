@@ -2868,5 +2868,30 @@
     "term": "Endpoint Filter (Minimal API)",
     "eli5": "`AddEndpointFilter` wraps a minimal API handler (or route group) with typed access to its arguments and HttpContext, running before/after the handler and able to short-circuit with an IResult — the Minimal API counterpart of MVC action filters, used for validation, tenancy, auditing and logging after routing.",
     "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
+  },
+  "dependency-injection": {
+    "term": "Dependency Injection (DI)",
+    "eli5": "Supplying an object's dependencies from outside instead of having it create them: constructor parameters receive interfaces/abstractions, so code is decoupled and testable with fakes. In .NET the DI container builds the graph from registrations; Spring/NestJS containers do the same with scanning/decorators.",
+    "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
+  },
+  "service-collection": {
+    "term": "IServiceCollection",
+    "eli5": "The registration list in .NET DI: you add ServiceDescriptors (AddSingleton/AddScoped/AddTransient, instances, factories, open generics, keyed services, TryAdd) in Program.cs/feature extension methods; `BuildServiceProvider()` turns it into the container. Registration is explicit — no classpath assembly scanning by default (Scrutor adds it).",
+    "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
+  },
+  "service-provider": {
+    "term": "IServiceProvider",
+    "eli5": "The built container used to resolve services (`GetRequiredService<T>()`/`GetService<T>()`), normally only inside the framework or factories — application code gets dependencies through constructor injection, never by injecting IServiceProvider (the service-locator anti-pattern). Scopes (`CreateScope`/`CreateAsyncScope`) isolate scoped services per request/work item.",
+    "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
+  },
+  "service-lifetime": {
+    "term": "Service Lifetimes (Singleton / Scoped / Transient)",
+    "eli5": "Singleton: one instance for the whole app (must be thread-safe, e.g. IClock, caches). Scoped: one per IServiceScope — one per HTTP request in ASP.NET Core (DbContext, repositories). Transient: new on every resolution (cheap stateless helpers). A service may only depend on services at least as long-lived as itself.",
+    "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
+  },
+  "captive-dependency": {
+    "term": "Captive Dependency",
+    "eli5": "A long-lived service (singleton) holding a shorter-lived one (scoped) — typically a DbContext captured by a singleton or BackgroundService, shared across requests (concurrency exceptions, data leaks). Enable ValidateScopes and ValidateOnBuild at startup to fail fast; background workers create a scope per job via IServiceScopeFactory.",
+    "relatedTopic": "/backend/dotnet/net-s-dependency-injection-container"
   }
 }
