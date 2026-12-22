@@ -493,5 +493,15 @@
     "term": "Children as Props",
     "eli5": "Passing an expensive subtree as children from a component above the one that holds frequently changing state, so the state changes never rebuild that element. It is the structural fix that makes memo unnecessary for the expensive part.",
     "relatedTopic": "/frontend/react/react-memo-and-when-memoizing-a-component-backfires"
+  },
+  "react-lazy": {
+    "term": "React.lazy",
+    "eli5": "A wrapper that turns a dynamic import into a component type: the chunk is fetched on first render and React suspends to the nearest Suspense fallback until it arrives. The import must resolve to a default export, and the lazy type must be created once at module scope.",
+    "equivalents": {
+      "angular": "loadComponent routes and @defer trigger blocks",
+      "vue": "defineAsyncComponent with loader and error options",
+      "svelte": "an awaited import rendered in {#await}"
+    },
+    "relatedTopic": "/frontend/react/code-splitting-with-react-lazy-suspense"
   }
 }

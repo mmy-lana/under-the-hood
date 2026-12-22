@@ -1146,5 +1146,22 @@
     "term": "Long Task",
     "eli5": "A task that occupies the main thread for more than about fifty milliseconds, long enough that the browser cannot update the page or answer input in between. It is what hurts responsiveness metrics and why heavy work moves to a worker.",
     "relatedTopic": "/frontend/browser/web-worker-off-main-thread-architecture"
+  },
+  "code-splitting": {
+    "term": "Code Splitting",
+    "eli5": "Splitting a JavaScript bundle into smaller chunks that are downloaded on demand instead of all at once. The page starts with only the code it needs and fetches the rest when the feature is actually used.",
+    "equivalents": {
+      "vanilla": "dynamic import() plus a bundler's chunk output",
+      "react": "lazy routes and lazy heavy components with Suspense",
+      "angular": "lazy routes and @defer blocks",
+      "vue": "defineAsyncComponent and lazy routes",
+      "svelte": "SvelteKit's per-route and per-component import() chunks"
+    },
+    "relatedTopic": "/frontend/react/code-splitting-with-react-lazy-suspense"
+  },
+  "chunk-preload": {
+    "term": "Chunk Preload (prefetch)",
+    "eli5": "Starting the download of a split chunk before it is needed — on hover, on focus, when it scrolls near the viewport — so the lazy component has no visible wait when it finally renders.",
+    "relatedTopic": "/frontend/react/code-splitting-with-react-lazy-suspense"
   }
 }

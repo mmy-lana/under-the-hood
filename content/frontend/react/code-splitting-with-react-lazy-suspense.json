@@ -1,0 +1,117 @@
+{
+  "id": "code-splitting-with-react-lazy-suspense",
+  "title": "Code splitting with React.lazy + Suspense",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (lazy, Suspense, use, preload hints)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "react-lazy",
+    "code-splitting",
+    "suspense",
+    "dynamic-import",
+    "bundle-size",
+    "lazy-loading"
+  ],
+  "prerequisites": [
+    "Dynamic import(): import('./module') returns a promise for a module and lets a bundler split a chunk",
+    "Suspense: a boundary shows a fallback while a subtree is pending",
+    "Error boundaries: a lazy import that fails rejects and needs a catcher"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture a huge tool chest that would take two people to carry if you brought it all to every job. So instead you pack your tools into labelled boxes and take only the box you need. Code splitting is that: the page loads with one small box, and the heavy box marked editor is fetched the first time someone actually opens the editor. React.lazy is the label on the box: when the editor is first rendered, go and fetch the box. Suspense is the note the customer sees while the box is on its way: the marker that says loading, and it is replaced by the real content once the box arrives. If the box turns out to be missing or damaged, the error boundary is the supervisor who gets called in; the loading note never catches that.",
+    "junior": "[[code-splitting|Code splitting]] breaks a bundle into smaller chunks that are downloaded on demand; [[react-lazy|React.lazy]] makes a component load from one of those chunks. You write const Editor = lazy(() => import('./Editor')) at module top level, then render <Editor /> inside a Suspense boundary with a fallback, as in <Suspense fallback={<Spinner />}><Editor /></Suspense>. The dynamic import must resolve to a module with a default export that is the component, or be adapted with .then((module) => ({ default: module.Editor })) for a named export. The first time the lazy component renders, React sees the chunk is not loaded, suspends the subtree, shows the nearest Suspense fallback and fetches the chunk; when it arrives, React re-renders the subtree with the real component. If the import promise rejects — a network failure or a deploy that removed an old hashed chunk — the lazy component throws during render, so it needs an error boundary, not a Suspense boundary, around it. Three habits follow. Define the lazy component once at module level, never inside another component's render, because a new lazy type is a different component and remounts its tree. Render the chunk early enough to hide the wait, for example prefetching it with import('./Editor') on hover or on route intent. And do not split above the fold: a lazy hero or navigation component is a chunk request before the page can paint, which hurts the first impression rather than helping.",
+    "senior": "Code splitting is a bundle strategy, and React.lazy is only the last mile of it. The biggest wins come at the route boundary: a route owns a screen, so splitting by route keeps the initial payload to the shell and whatever is on the first screen. The second win is heavy, interaction-gated features: a code editor, a charting library, a rich text toolbar, an uploader, a map. Splitting a 2 KB helper into its own chunk is a loss, because a chunk costs a request and a waterfall position more than it saves. The hard part is the loading experience rather than the mechanism: a Suspense fallback must reserve the space so the page does not jump, must appear quickly enough to reassure, and should be avoided entirely above the fold where the user would see a spinner where a headline should be. Navigation is the other trap: clicking a lazy route renders a fallback, then the content replaces it for a moment; wrapping the navigation in a transition lets React keep the old screen until the new chunk is ready, which is what startTransition is for. Failure handling matters more than most teams expect: a rejected chunk import throws into the nearest error boundary, and after a deploy the old chunk URL can genuinely 404; the robust answer is an error boundary that retries the import once and then offers a reload, plus a build setup that keeps old assets around for a grace period. On the server side React.lazy is not supported by plain server rendering; frameworks either render routes on the server and split only client-side components, or provide their own dynamic APIs with server support. Finally, [[chunk-preload|preloading]] is what turns splitting from a delay into an optimisation: fetch on hover, on viewport entrance, or from the route loader, so the chunk is already cached by the time the component mounts.",
+    "underTheHood": "React.lazy(callback) returns a lazy component type rather than a normal render function: it remembers the callback and an internal payload with a status. On first render React calls the callback once, which runs import() and returns a promise; React tracks that promise and suspends the subtree, so the work loop unwinds to the nearest Suspense boundary, shows its fallback and registers a listener to wake the boundary when the promise settles. When the module resolves, the lazy payload moves to a resolved state holding the module's default export, and React schedules a retry of that subtree at the lane it was already working on; the retry renders the real component and the boundary removes the fallback. If the import rejects, the lazy payload becomes rejected and React throws the error during the retry render, which unwinds to the nearest error boundary instead of a Suspense boundary. Because the lazy type is compared by identity during reconciliation, creating it inside a component body makes a new type on every render and remounts the subtree on every change, which is why it belongs at module scope. On the bundler side, import() is the signal to create a separate chunk; the chunk request is a normal network fetch, cached by the browser's module map, so a second mount of the same lazy component does not fetch again, while a missing hashed chunk after a deploy produces exactly the rejected import that an error boundary must handle. React 19's newer resource and thenable handling means a rejected lazy import surfaces like any other thrown thenable error, and the Suspense boundary still only handles the pending state."
+  },
+  "rosettaStone": {
+    "react": "React.lazy wraps a dynamic import into a component type and Suspense shows the fallback while the chunk loads; errors from a failed chunk go to an error boundary. Framework routers usually wrap the same thing with loaders and transitions to keep the previous screen during navigation.",
+    "angular": "Route-level lazy loading with loadComponent or loadChildren and the @defer block in templates cover the same ground: a deferred block renders a placeholder, then loads its dependencies when its trigger fires (viewport, interaction, idle) and can show a loading template and an error template.",
+    "vue": "defineAsyncComponent(() => import('./Chart.vue')) creates an async component with loading and error component options, and pairs with Suspense in the template; Vue Router lazy routes are just dynamic import functions in the route config.",
+    "svelte": "SvelteKit splits by route and component through import(), so the bundler emits chunks automatically; a component loaded on demand is usually an import awaited in a load function or an {#await} in the template with a local fallback."
+  },
+  "codeComparison": {
+    "title": "One bundle shipping an editor to every visitor vs lazy chunks with real fallbacks and retry",
+    "summary": "The first version statically imports a heavy editor and a chart library, so every visitor downloads and parses them before the page can be interactive. The second splits the routes and lazy-loads the editor and chart on demand, shows stable fallbacks, prefetches on hover, and catches a failed chunk load with an error boundary.",
+    "legacyOrBad": {
+      "label": "Heavy libraries in the initial bundle, with no fallback or error path",
+      "snippet": "import { Editor } from 'heavy-editor';   // ❌ ships to every visitor\nimport { Chart } from 'huge-charts';     // ❌ even if only opened by 2% of users\n<Editor /> // ❌ no Suspense and no error path",
+      "fullFile": {
+        "filename": "report-page-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: every visitor downloads the editor and the chart library just\n// to read the report, and the heavy parts are statically imported.\nimport { Editor } from 'heavy-editor'; // ❌ hundreds of KB for a rare action\nimport { Chart } from 'huge-charts'; // ❌ loaded even before it is visible\n\nfunction ReportPage({ report, canEdit }: { report: Report; canEdit: boolean }) {\n  const [editing, setEditing] = useState(false);\n\n  return (\n    <article>\n      <h1>{report.title}</h1>\n      {/* ❌ The chart is above the fold and blocks the first paint with a huge\n          synchronous bundle, with no placeholder and no failure path. */}\n      <Chart series={report.series} />\n      {canEdit && (\n        <button onClick={() => setEditing(true)}>edit</button>\n      )}\n      {/* ❌ The editor is statically bundled and mounted even when not editing. */}\n      {editing && <Editor initial={report.body} />}\n    </article>\n  );\n}\n\ninterface Report { title: string; series: number[]; body: string }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Routes and heavy features split, prefetched, with Suspense and an error boundary",
+      "snippet": "const Editor = lazy(() => import('./Editor')); // ✅ fetched on first use\nconst prefetchEditor = () => import('./Editor'); // ✅ on hover\n<ErrorBoundary fallback={<ChunkFailed onRetry={...} />}>\n  <Suspense fallback={<EditorSkeleton />}><Editor initial={body} /></Suspense>\n</ErrorBoundary>",
+      "fullFile": {
+        "filename": "report-page-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: heavy features move to their own chunks, fetched when the user\n// shows intent, with a stable fallback and a retryable error boundary.\nconst Editor = lazy(() =>\n  // ✅ A named export is adapted to the default the lazy contract expects.\n  import('./Editor').then((module) => ({ default: module.Editor }))\n);\nconst Chart = lazy(() => import('huge-charts').then((m) => ({ default: m.Chart })));\n\n// ✅ Prefetch: download the chunk before it is needed, not after.\nconst prefetchEditor = () => { void import('./Editor'); };\nconst prefetchChart = () => { void import('huge-charts'); };\n\nfunction ReportPage({ report, canEdit }: { report: Report; canEdit: boolean }) {\n  const [editing, setEditing] = useState(false);\n\n  return (\n    <article>\n      <h1>{report.title}</h1>\n\n      {/* ✅ Split below the fold-ish content with a sized skeleton so nothing\n          jumps when the chunk arrives; retry covers a failed chunk load. */}\n      <ChunkBoundary name=\"chart\">\n        <Suspense fallback={<ChartSkeleton height={280} />}>\n          <Chart series={report.series} />\n        </Suspense>\n      </ChunkBoundary>\n\n      {canEdit && (\n        <button onMouseEnter={prefetchEditor} onFocus={prefetchEditor} onClick={() => setEditing(true)}>\n          edit\n        </button>\n      )}\n\n      {/* ✅ The editor chunk is fetched only when editing starts; before the\n          chunk arrives the skeleton holds the layout and a spinner shows. */}\n      {editing && (\n        <ChunkBoundary name=\"editor\">\n          <Suspense fallback={<EditorSkeleton />}>\n            <Editor initial={report.body} />\n          </Suspense>\n        </ChunkBoundary>\n      )}\n    </article>\n  );\n}\n\n// ✅ A small error boundary around a lazy subtree: a rejected chunk import\n// throws during render and lands here, where the user can retry or reload.\nclass ChunkBoundary extends React.Component<\n  { name: string; children: React.ReactNode },\n  { failed: boolean }\n> {\n  state = { failed: false };\n  static getDerivedStateFromError() {\n    return { failed: true };\n  }\n  componentDidCatch(error: Error) {\n    console.error('chunk failed: ' + this.props.name, error);\n  }\n  render() {\n    if (this.state.failed) {\n      return (\n        <div role=\"alert\">\n          <p>Could not load this part.</p>\n          <button onClick={() => window.location.reload()}>reload</button>\n        </div>\n      );\n    }\n    return this.props.children;\n  }\n}\n\ndeclare function ChartSkeleton(props: { height: number }): JSX.Element;\ndeclare function EditorSkeleton(): JSX.Element;\ninterface Report { title: string; series: number[]; body: string }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does React.lazy work, and what must the dynamic import resolve to?",
+      "contextIntro": "The mechanics question, and the strong answer covers the default-export contract, the single lazy type and the Suspense requirement.",
+      "detailedAnswer": "React.lazy takes a callback returning a promise, which is normally a dynamic import, and returns a component type. The promise must resolve to a module whose default export is the component to render; if the module only has named exports, adapt it with .then((module) => ({ default: module.Chart })). The first render of the lazy component calls the callback, suspends the subtree and shows the nearest Suspense fallback while the promise is pending, then re-renders when it resolves. The lazy wrapper must be created once at module scope: creating one inside a component's render produces a new component type every render, which remounts its subtree and re-runs the import. A failed import rejects the promise, and that rejection surfaces during render to an error boundary, not to Suspense.",
+      "trapWarning": "The junior answer is that lazy accepts any import, including named exports, when it only looks at the default export. The second trap is defining lazy inside the component body and wondering why state resets on every render. The third is forgetting the Suspense boundary, which makes React throw when the lazy component first suspends."
+    },
+    {
+      "question": "A user gets a blank screen after a new deploy and the console shows a chunk load error. What happened and how do you handle it?",
+      "contextIntro": "A production incident question, and the strong answer names the hashed-chunk mismatch and the error boundary retry strategy.",
+      "detailedAnswer": "When an import fails — a deploy removed or renamed an old hashed chunk, a CDN purged it, or the network dropped — the dynamic import rejects. The lazy component then throws that error during render, which unwinds to the nearest error boundary rather than to Suspense, and without a boundary the whole subtree is unmounted. The practical answer is threefold: wrap lazy boundaries in an error boundary whose fallback offers a reload, because reloading fetches the new manifest with the correct chunk URLs; keep old assets available for a grace period around deploys so tabs that stayed open still resolve; and, where the failure is transient, retry the import once by changing a key on the boundary or re-running the loader. A reload is often the honest recovery, since the running page's chunk map is stale by definition after a deploy.",
+      "trapWarning": "The junior answer is that React retries the import automatically or that Suspense catches it. The second trap is catching it as a rejected promise in a .catch around import() and rendering nothing, which hides the error without showing anything. The third is assuming the bug is in the component's render when the chunk never arrived at all."
+    },
+    {
+      "question": "When does code splitting hurt rather than help?",
+      "contextIntro": "The judgement question, separating people who lazy-load everything from those who understand the critical path and request waterfalls.",
+      "detailedAnswer": "Splitting costs a request and a little CPU per chunk, both of which are on the critical path if the chunk is needed to paint. A lazy hero, navigation bar or above-the-fold content turns an immediate render into fetch, wait and fallback, which can hurt LCP and leave a visible spinner where a headline should be. Splitting too finely creates a waterfall of small chunks, each waiting on the previous render to discover the next, and tiny components are cheaper in the main bundle than in their own request. The other cost is the fallback experience: a spinner that shifts layout, or a fallback flash on every navigation, is worse than a slightly larger bundle. Split at the route boundary, split large and optional features such as editors, charts and uploaders, prefetch on intent, and measure with a bundle analyser and Core Web Vitals instead of assuming every split is a win.",
+      "trapWarning": "The junior answer is that lazy-loading more things is always better because the bundle gets smaller. The second trap is splitting a component that is always rendered for every user, which only adds a round trip. The third is ignoring the fallback and its layout shift, when the visual cost can outweigh the byte saving."
+    },
+    {
+      "question": "Does React.lazy work in server rendering? How do frameworks deal with code splitting?",
+      "contextIntro": "An SSR question that checks whether the candidate knows where React.lazy ends and framework tooling begins.",
+      "detailedAnswer": "Plain server rendering with ReactDOMServer does not support React.lazy, so a lazy component rendered on the server is not resolved and streaming or a framework's loader has to take over. Frameworks solve it in their own way: Next.js offers dynamic() with explicit server-rendering options, route-level splitting is the default, and server components let heavy client components be loaded only where needed; Angular uses lazy routes and @defer; Vue has defineAsyncComponent with loading and error options paired with Suspense; SvelteKit splits by route and component automatically through its build. The implication for application code is that React.lazy is for client-side features that are safe to fetch on demand, while anything the server must render is either rendered on the server as a normal component or handled by the framework's dynamic API with its explicit server behaviour.",
+      "trapWarning": "The junior answer is that lazy works everywhere because it is a React feature, missing that server rendering has no browser network to fetch in during the render pass. The second trap is putting a lazy component on a route the server is supposed to pre-render, which causes a fallback in the initial HTML. The third is forgetting that a client-only heavy library is often better split with the framework's dynamic API so its server rendering is explicitly disabled rather than discovered at runtime."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const Chart = lazy(() => import('./Chart')); — what must './Chart' provide?",
+      "options": [
+        "Any named export called Chart",
+        "A default export that is the component to render, or an adapter that maps a named export to default",
+        "A plain object of functions with no default export",
+        "A promise resolving to a string"
+      ],
+      "correctIndex": 1,
+      "explanation": "React.lazy reads the resolved module's default export as the component, so a component exported as default works directly and a named export must be adapted with .then((m) => ({ default: m.Chart })). The lazy component must also be created at module scope, not inside a render, or the type changes every render."
+    },
+    {
+      "question": "Where does a failed chunk import (a rejected dynamic import) go when the lazy component renders?",
+      "options": [
+        "It is swallowed silently by Suspense and the fallback stays forever",
+        "It throws during render and is caught by the nearest error boundary, not by Suspense",
+        "It retries the import automatically up to three times",
+        "It logs a warning and renders the fallback as the result"
+      ],
+      "correctIndex": 1,
+      "explanation": "When the promise rejects, the lazy payload becomes rejected and React throws the error during the retry render, which unwinds to the nearest error boundary. Suspense only handles pending work; without a boundary the subtree unmounts and the app shows nothing, which is why lazy features need a boundary with a reload or retry path."
+    },
+    {
+      "question": "Which change best reduces the initial bundle for a report page where a heavy chart is shown only after a button is clicked?",
+      "options": [
+        "Put the page and the chart in two routes",
+        "Statically import the chart but render it conditionally",
+        "Lazy-load the chart and prefetch it when the user hovers or focuses the button, with a sized fallback",
+        "Wrap the chart in React.memo so it renders fewer times"
+      ],
+      "correctIndex": 2,
+      "explanation": "The chart is heavy and not needed for the first paint, so a dynamic import in its own chunk keeps it out of the initial bundle, and prefetching on intent hides the wait. Conditional rendering alone does not remove it from the bundle, and memo affects re-renders rather than bytes downloaded."
+    }
+  ]
+}
