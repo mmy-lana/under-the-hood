@@ -1983,5 +1983,30 @@
     "term": "subgrid",
     "eli5": "A CSS Grid Level 2 value letting a nested grid adopt the parent's tracks for rows, columns or both, so items across nested grids align on the same lines (e.g. card titles across a card wall).",
     "relatedTopic": "/frontend/css/flexbox-vs-grid-when-each-is-the-right-tool"
+  },
+  "bem": {
+    "term": "BEM",
+    "eli5": "A naming convention for global CSS — Block, Element, Modifier: .card, .card__title, .card--featured. Every rule is one flat class at low specificity; the price is naming discipline and manual dead-code removal.",
+    "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
+  },
+  "utility-first": {
+    "term": "Utility-First (Tailwind)",
+    "eli5": "Composing small single-purpose classes from design tokens directly in markup: flex items-center gap-2 rounded bg-blue-600. Only used classes are generated, variants are inline, naming disappears — at the cost of verbose markup and class names needing to be statically discoverable.",
+    "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
+  },
+  "tailwind": {
+    "term": "Tailwind CSS",
+    "eli5": "The dominant utility-first framework: scans source files for class names, generates only the used rules from a token scale (theme), compiles hover:/md:/dark: variants, and emits one static CSS file with layer ordering. v4 uses CSS-first configuration and automatic content detection.",
+    "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
+  },
+  "css-in-js": {
+    "term": "CSS-in-JS",
+    "eli5": "Writing styles in JavaScript/TypeScript next to components (styled-components, Emotion), with hashed class names, props/theme-driven values and runtime style injection. Costs a runtime, SSR extraction and Server Component friction; zero-runtime variants (vanilla-extract, Linaria, StyleX) compile to static CSS instead.",
+    "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
+  },
+  "css-modules": {
+    "term": "CSS Modules",
+    "eli5": "Normal CSS files whose class names are locally scoped and hashed at build time, imported as an object of class names. Static extraction, single-class specificity, no runtime — the middle ground between BEM and CSS-in-JS.",
+    "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
   }
 }
