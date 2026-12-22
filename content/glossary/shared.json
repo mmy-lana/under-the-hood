@@ -1326,5 +1326,30 @@
     "term": "Idempotency Key",
     "eli5": "A unique value attached to one user intent and sent with a request, so a server can recognise a retry of that same intent and apply it only once. It makes retried POST requests safe from duplicating the change.",
     "relatedTopic": "/frontend/state-management/optimistic-ui-updates"
+  },
+  "unit-test": {
+    "term": "Unit Test",
+    "eli5": "A test of one small piece in isolation — a pure function, reducer, validation rule or hook — running in milliseconds with its dependencies mocked or absent. It pinpoints a failure but cannot prove the parts work together.",
+    "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
+  },
+  "integration-test": {
+    "term": "Integration Test",
+    "eli5": "A test of several parts working together — a form with its real store and validation and only the network mocked at the HTTP layer — catching wiring and contract bugs a unit test cannot see. In frontend code, component tests with Testing Library usually count as integration tests.",
+    "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
+  },
+  "e2e-test": {
+    "term": "E2E Test",
+    "eli5": "An end-to-end test that drives the real application in a real browser against a real or staging backend, following a user journey like sign-in or checkout. It is the most realistic and the slowest, flakiest and most expensive layer, so only critical journeys get one.",
+    "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
+  },
+  "testing-pyramid": {
+    "term": "Testing Pyramid",
+    "eli5": "The heuristic that a suite should have many fast unit tests, fewer integration tests and a handful of E2E tests, because cost and flakiness rise with realism while failure signals get less precise. Frontend teams often bend it into a testing trophy weighted toward integration.",
+    "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
+  },
+  "flaky-test": {
+    "term": "Flaky Test",
+    "eli5": "A test that passes and fails without the code changing, usually because of timing, shared data or external services. It should be fixed or deleted, not retried until green, because a suite that is red by accident gets ignored.",
+    "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
   }
 }
