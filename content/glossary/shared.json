@@ -1011,5 +1011,30 @@
     "term": "Type Widening",
     "eli5": "TypeScript relaxing a literal type into its broader type — let kind = 'circle' becomes string rather than the literal. Annotating the variable, or using as const, keeps the literal and keeps narrowing working.",
     "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
+  },
+  "strict-null-checks": {
+    "term": "strictNullChecks",
+    "eli5": "A TypeScript flag that stops null and undefined being accepted everywhere. A value that might be missing has to be declared as possibly missing and handled before use, instead of being assumed present.",
+    "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
+  },
+  "no-implicit-any": {
+    "term": "noImplicitAny",
+    "eli5": "A TypeScript flag that reports any value the compiler would have to quietly type as any — usually an unannotated parameter or variable. It forces you to write the type, or at least to be explicit about not knowing it.",
+    "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
+  },
+  "unknown-type": {
+    "term": "unknown Type",
+    "eli5": "The safe alternative to any: a value of type unknown can be anything, so you must narrow it before doing anything with it. It is what a value from the network or a catch clause should be typed as before it is checked.",
+    "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
+  },
+  "non-null-assertion": {
+    "term": "Non-null Assertion (!)",
+    "eli5": "A postfix exclamation mark that tells the compiler a value is not null or undefined without checking. It is a promise the compiler cannot verify, so if the promise is wrong the code throws at runtime — the opposite of a check.",
+    "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
+  },
+  "tsconfig-strict": {
+    "term": "tsconfig strict",
+    "eli5": "The single tsconfig option that switches on the family of strict checks — null safety, typed parameters, this in objects, initialised class fields and unknown catch variables. It is a compile-time setting and changes nothing in the JavaScript output.",
+    "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
   }
 }

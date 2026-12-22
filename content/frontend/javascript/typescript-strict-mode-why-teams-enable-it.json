@@ -1,0 +1,117 @@
+{
+  "id": "typescript-strict-mode-why-teams-enable-it",
+  "title": "TypeScript strict mode & why teams enable it",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x (strict defaults in tsc --init; strictNullChecks, noImplicitAny)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "strict-mode",
+    "strict-null-checks",
+    "no-implicit-any",
+    "unknown-type",
+    "migration",
+    "compiler-flags"
+  ],
+  "prerequisites": [
+    "TypeScript types are erased: the compiler checks your code, the runtime does not",
+    "Structural typing: shapes determine compatibility",
+    "TypeScript 5.x basics: interfaces and type aliases, generics, unions and narrowing"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a teacher who checks homework at the door. The relaxed teacher glances at your page, sees a blank where a name should be, and assumes you meant it — fine, move on. The strict teacher stops you at the door: this blank has no name, write it or write nothing-at-all on purpose, and if you write down a number where a word belongs she sends you back. It is more work the day she starts, and fewer red marks on the exam, because the mistakes were caught while they were still cheap to fix. That is what the strict flags are: a teacher who refuses to guess what you meant.",
+    "junior": "Turning on [[tsconfig-strict|strict]] in tsconfig is not one rule — it is a group of flags switched on together: [[no-implicit-any|noImplicitAny]] refuses unannotated parameters that would silently become any; [[strict-null-checks|strictNullChecks]] stops null and undefined being assignable to every type, so a value that may be missing must be checked or declared; strictFunctionTypes checks function parameters in the correct direction; strictBindCallApply checks call and apply; strictPropertyInitialization requires class fields to be initialised; noImplicitThis stops this being any; alwaysStrict emits 'use strict'; and useUnknownInCatchVariables makes a catch variable [[unknown-type|unknown]], so you narrow it before using its message. In day-to-day code the two that change how you write are noImplicitAny and strictNullChecks: every function parameter gets a type, and every possibly-missing value gets a check such as if (user), optional chaining user?.name, a default value, or an early return. The [[non-null-assertion|non-null assertion]] value! and a cast as string tell the compiler you are certain — they are promises you make, not checks it performs. Teams enable strict because every one of those errors corresponds to a real bug class: reading a property of null, forgetting to handle an API failure, or passing the wrong argument because the parameter was quietly any. Strict is entirely a compile-time setting: it changes no JavaScript at runtime, so validation of real data still needs a runtime guard or a schema.",
+    "senior": "The flag that matters most is strictNullChecks, because without it TypeScript's types lie: null and undefined are assignable to everything, so a function that declares string can still return undefined in practice and the compiler will not warn, and optional properties are pointless because reading them is never flagged. Enabling it turns every possible missing value into something the code has to state, which is where discriminated unions, optional chaining and the unknown boundary type start to earn their keep. The realistic strategy for a large codebase is incremental rather than all at once: enable strictNullChecks first in tsconfig, run the compiler to get the error list, and work through it module by module — the migration tools and editors support this because the change is local to each expression. noImplicitAny often goes next, because once parameters are annotated, inference gets better across the codebase. Resist the two shortcuts that make the numbers look green: a blanket any or a non-null assertion is the type system being told to be quiet, and a scattering of ts-ignore comments is debt without a due date. A team can set a rule that new code is strict while old files are listed as exceptions and burn the list down, which is more honest than lowering the bar for everybody. Finally, strict typing is not runtime validation: an API response typed as User is still untrusted until parsed, and the best pairing is strict compile-time checks plus unknown at every external boundary fed into a schema validator.",
+    "underTheHood": "At the compiler level strict is a set of independent diagnostics mostly about assignability and inference rather than one algorithm. strictNullChecks adds null and undefined as their own types in the type lattice and makes them assignable only where declared, and the compiler's control-flow analysis then narrows them out of an if branch, after an early return or behind optional chaining. strictFunctionTypes changes the direction in which function types are compared — parameters are checked contravariantly for function-typed properties, while method syntax keeps bivariant comparison for compatibility with older code, which is why two almost identical declarations can be accepted or rejected depending on whether they use property or method syntax. noImplicitAny is a diagnostic that fires when an expression would get the any type rather than an inferred one, including parameters, variables with no initialiser and object literals, while useUnknownInCatchVariables types a catch clause's binding as unknown instead of any, forcing narrowing before reading message. None of it reaches the emitted JavaScript: the flags only decide what the checker reports during compilation, and the same output runs with or without strict. The checker's baseline errors on strict are why tools such as per-directory tsconfig files and plugins exist: they let one project compile some files under different flags while a migration is in progress."
+  },
+  "rosettaStone": {
+    "react": "React event handlers are where strict is felt first: onChange receives a typed event such as ChangeEvent<HTMLInputElement>, and callback parameters cannot be untyped. Value types such as undefined from useState<T | undefined> must be handled instead of assumed, and children has a declared type rather than any.",
+    "angular": "The Angular CLI has generated strict projects by default since v12, and the compiler options also include strict templates, which type-checks template bindings. Lifecycle inputs that are set after construction usually become signals or required inputs because strictPropertyInitialization stops a field that might still be undefined.",
+    "vue": "A strict tsconfig checks setup functions and composables as ordinary TypeScript, while vue-tsc or the template checker adds type checking to template expressions. Props with defaults are typed so the default accounts for optionality, and refs to values that may not exist yet are typed as null rather than omitted.",
+    "svelte": "svelte-check runs the TypeScript checker over Svelte components, so strict applies to script blocks and template bindings together. Props without defaults are typed as possibly undefined until checked, and event handler payloads carry their types through to the template."
+  },
+  "codeComparison": {
+    "title": "Loose strict settings that hide bugs vs strict flags that force the check",
+    "summary": "With strict off, an untyped parameter silently becomes any and a possibly-missing value is assumed present, so the code compiles until it crashes. Turning strict on proves the type of every boundary and makes the compiler ask what happens when a value is missing.",
+    "legacyOrBad": {
+      "label": "Loose settings: any and assumed-present values",
+      "snippet": "function saveUser(user) {            // ❌ parameter is any, no error\n  api.post(user.address.city);       // ❌ crashes if address is missing\n}",
+      "fullFile": {
+        "filename": "user-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: strict is off, so parameters are silently any and a\"\n// possibly-missing value is assumed to be present.\n\n// (tsconfig: { \"strict\": false })\n\ndeclare const api: { post(url: string, body: unknown): Promise<void> };\n\ninterface User {\n  name: string;\n  address?: { city: string };\n}\n\nfunction saveUser(user) {                      // ❌ noImplicitAny off: user is any\n  api.post('/users', user);                    // ❌ a typo in the URL is not checked\n}\n\nfunction cityOf(user: User) {\n  // ❌ strictNullChecks off: address may be undefined, but reading through it\n  //    is not an error. This crashes the moment a user has no address.\n  return user.address.city;\n}\n\ntry {\n  saveUser({ name: 'Ada' });\n}\ncatch (e) {\n  // ❌ catch variable is any, so e.mesage compiles and logs undefined.\n  console.log(e.mesage);\n}\n\n// ❌ An API response is typed by trust alone:\nconst user: User = await (await fetch('/api/me')).json();\nconsole.log(user.address.city);"
+      }
+    },
+    "modernOrGood": {
+      "label": "Strict settings, explicit types and safe boundaries",
+      "snippet": "function saveUser(user: unknown): Promise<void> {\n  const parsed = parseUser(user);              // ✅ checked before use\n}",
+      "fullFile": {
+        "filename": "user-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: with strict on, every boundary has a type, every possibly\n// missing value is checked, and catch variables must be narrowed.\n// (tsconfig: { \"strict\": true })\n\ndeclare const api: { post(url: string, body: unknown): Promise<void> };\n\ninterface User {\n  name: string;\n  address?: { city: string };\n}\n\n// ✅ A runtime check turns unknown input into a User. Types are erased;\n//    this function is the guard that makes the annotation honest.\nfunction isUser(value: unknown): value is User {\n  return (\n    typeof value === 'object' && value !== null &&\n    'name' in value && typeof (value as User).name === 'string'\n  );\n}\n\nasync function loadUser(id: string): Promise<User> {\n  const response = await fetch('/api/users/' + id);\n  const data: unknown = await response.json(); // ✅ unknown, not User\n  if (!isUser(data)) throw new Error('unexpected payload');\n  return data; // ✅ narrowed to User\n}\n\n// ✅ The missing address is handled, not assumed away.\nfunction cityOf(user: User): string {\n  return user.address?.city ?? 'unknown'; // ✅ optional chaining + default\n}\n\n// ✅ A catch variable is unknown under strict, so it is narrowed before use.\ntry {\n  await loadUser('u1');\n}\ncatch (error) {\n  if (error instanceof Error) {\n    console.error(error.message); // ✅ only after narrowing\n  }\n}\n\n// ✅ The function's parameter is typed, so a typo is caught at the call site.\nfunction saveUser(user: User): Promise<void> {\n  return api.post('/users', user);\n}\n"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does strict actually enable, and does it change what runs in the browser?",
+      "contextIntro": "The half of the question that catches people who think strict is a runtime safety mode rather than a group of compiler checks.",
+      "detailedAnswer": "strict is a shorthand that turns on a family of compiler options: noImplicitAny, strictNullChecks, strictFunctionTypes, strictBindCallApply, strictPropertyInitialization, noImplicitThis, alwaysStrict and useUnknownInCatchVariables. Each is a rule the checker applies while compiling: parameters must be typed, null and undefined are only assignable where allowed, function parameters are checked in the contravariant direction, class fields must be initialised, catch variables are unknown, and this can be implicit only in ordinary objects. None of that reaches the JavaScript: the emitted code is the same with strict on or off, so validation of real input from a network or a form still needs a runtime guard or a schema.",
+      "trapWarning": "The junior answer is that strict mode validates data or adds runtime null checks, which TypeScript never does. The second trap is thinking strict is the same keyword as JavaScript's use strict directive, when they are separate ideas. The third is believing turning strict on is a compiler performance change, when it is a diagnostic change only."
+    },
+    {
+      "question": "Why does stricter null checking change how you write React and TypeScript code so much, and what is wrong with using the ! assertion?",
+      "contextIntro": "This tests whether the candidate understands that null and undefined are part of the type system and that the assertion is a promise, not a check.",
+      "detailedAnswer": "With strictNullChecks, null and undefined are part of the type and only assignable where a type declares them, so a value that may be missing must be handled: checked with if, read with optional chaining, given a default with ??, or removed by an early return. That forces every optional value to be decided where it can still be handled, which changes component props, state initialisation, and event payloads. The [[non-null-assertion|non-null assertion]] value! tells the compiler to treat the value as present without checking, so it compiles even when the value can be undefined at runtime, and the failure appears later as a property read of undefined. It is occasionally needed when you know something the compiler does not, but as a habit it hides exactly the bugs strictNullChecks was enabled to find; a type guard or a defensive branch keeps the proof in the code.",
+      "trapWarning": "The junior answer is that the exclamation mark is a safe way to silence the error. The second trap is adding a cast as User, which is the same promise with a more general form. The third is believing optional chaining is a fix everywhere rather than a way to keep the undefined handled."
+    },
+    {
+      "question": "How would you migrate a large existing codebase to strict without halting feature work?",
+      "contextIntro": "Interviewers ask for a plan rather than a list of flags, and the strong answer orders the work by value and keeps the build green.",
+      "detailedAnswer": "Turn the flags on incrementally and in value order. strictNullChecks first, because it eliminates the biggest class of runtime crashes and makes every optional value explicit; noImplicitAny next, because typed parameters sharpen inference across the codebase; then the remaining flags with their own local fixes. Exclude failing files rather than reverting the config: a list of files under an exception tsconfig, a plugin, or temporary inline suppression with a tracked burn-down keeps the build green while old code is migrated module by module. Each file is a small local diff, so the migration can be spread across sprints and merged alongside feature work. Do not let the migration create new debt: no blanket any, no non-null assertions to silence the checker and no ts-ignore without a date and an owner. Measure progress by the exception list shrinking and by the type checker running in CI on every change.",
+      "trapWarning": "The junior answer is to turn strict on and fix everything in one branch, which blocks on the biggest file and becomes unmergeable. The second trap is switching on noImplicitAny first and drowning in errors before the more valuable flag. The third is using a project-wide ts-nocheck which makes the setting meaningless."
+    },
+    {
+      "question": "Under strict, what type is a catch clause variable, and why was it changed?",
+      "contextIntro": "A precise question that reveals whether the candidate has read the release notes and understands the boundary with unknown.",
+      "detailedAnswer": "With useUnknownInCatchVariables, part of strict since TypeScript 4.4, a catch variable is [[unknown-type|unknown]] rather than any. Anything can be thrown in JavaScript: an Error, a string, a rejected plain object, or a value that is not an object at all, so assuming error is an Error and reading message lets a throw of 'oops' produce undefined at runtime. unknown forces a check: an instanceof Error or a typeof test before reading message, or a helper that normalises any caught value into an Error. Outside catch the same reasoning applies with unknown at every external boundary, from JSON and message events to environment variables.",
+      "trapWarning": "The junior answer is that the catch variable is an Error automatically, when it is only typed that way in the most optimistic code. The second trap is writing error as Error without a check, which is the cast that strict is trying to eliminate. The third is forgetting that anything at all can be thrown, including strings and plain objects."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "interface P { name: string } — with strict on, which line reports a compile error?",
+      "options": [
+        "const p: P = { name: 'Ada' };",
+        "let label: string = null;",
+        "function greet(name: string) { return 'hi ' + name; }",
+        "const n: number = 1;"
+      ],
+      "correctIndex": 1,
+      "explanation": "With strictNullChecks on, null is not assignable to string, so initialising a non-nullable string with null is a compile error. The other lines are valid, and passing a non-null value where a null is declared would only be a problem if the type allowed null, which it does not."
+    },
+    {
+      "question": "function saveUser(user) { return api.post('/users', user); } — with strict on, why does this fail, and how do you fix it?",
+      "options": [
+        "Because api.post returns a Promise; add async",
+        "Because the parameter has an implicit any; annotate it, for example user: User",
+        "Because function declarations cannot call APIs",
+        "Because strict requires default parameter values"
+      ],
+      "correctIndex": 1,
+      "explanation": "noImplicitAny errors on a parameter with no type and no way to infer one, so user is implicitly any. Adding an annotation such as user: User fixes it and also gives the body type checking. async is not needed because returning a promise from a non-async function is valid."
+    },
+    {
+      "question": "Under strict, what happens when the API returns a string instead of the expected user? const user = (await res.json()) as User; console.log(user.address.city);",
+      "options": [
+        "Nothing — the cast validates the value at runtime",
+        "A compile error, because the cast is unsafe",
+        "It throws a TypeError at runtime, because the cast was only a claim and strict is erased",
+        "It logs undefined and continues safely"
+      ],
+      "correctIndex": 2,
+      "explanation": "A cast tells the compiler to trust the shape and disappears from the emitted code, so at runtime user is the string. Reading address on it throws. Strict checks happen only while compiling, which is why the boundary needs unknown plus a runtime guard such as a type predicate."
+    }
+  ]
+}
