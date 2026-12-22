@@ -241,5 +241,31 @@
     "term": "runOutsideAngular",
     "eli5": "Running code outside Angular's zone so the async tasks it creates do not trigger change detection. It is how timers, measurements and third-party callbacks that update nothing on screen avoid wasted passes.",
     "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
+  },
+  "pure-pipe": {
+    "term": "Pure Pipe",
+    "eli5": "An Angular pipe that runs its transform only when its input or arguments change by identity, reusing the cached result in between. It is the default and the cheap choice for formatting.",
+    "relatedTopic": "/frontend/angular/angular-pipes-and-performance-implications"
+  },
+  "impure-pipe": {
+    "term": "Impure Pipe",
+    "eli5": "A pipe marked pure: false, which runs transform on every change-detection pass. It is needed when a value must be observed, as with the async pipe, and it is expensive when used for sorting or filtering a mutated list.",
+    "relatedTopic": "/frontend/angular/angular-pipes-and-performance-implications"
+  },
+  "async-pipe": {
+    "term": "Async Pipe",
+    "eli5": "Angular's built-in impure pipe: it subscribes to an observable or promise in the template, renders each emitted value, unsubscribes when the view is destroyed and marks the view for checking when a value arrives. It handles the subscription lifecycle for you.",
+    "equivalents": {
+      "vanilla": "an event listener you remember to unsubscribe",
+      "react": "an effect that subscribes and returns a cleanup",
+      "vue": "a watcher or computed over a subscription",
+      "svelte": "a store auto-subscribed with $"
+    },
+    "relatedTopic": "/frontend/angular/angular-pipes-and-performance-implications"
+  },
+  "pipe-transform": {
+    "term": "PipeTransform",
+    "eli5": "The interface an Angular pipe implements: one transform(value, ...args) method that takes the template value and returns the text or value to display. It is expected to behave as a pure function of its inputs.",
+    "relatedTopic": "/frontend/angular/angular-pipes-and-performance-implications"
   }
 }

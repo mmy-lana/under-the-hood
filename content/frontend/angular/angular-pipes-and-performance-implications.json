@@ -1,0 +1,118 @@
+{
+  "id": "angular-pipes-and-performance-implications",
+  "title": "Angular pipes (pure vs impure) and performance implications",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 17+ (standalone pipes; computed signals as the derivation alternative)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "pipes",
+    "pure-pipes",
+    "impure-pipes",
+    "performance",
+    "templates",
+    "async-pipe",
+    "memoization"
+  ],
+  "prerequisites": [
+    "Template syntax and expression bindings evaluated during change detection",
+    "Pure functions and memoisation: the same inputs give the same output",
+    "Change detection passes run far more often than a component renders"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A pipe is a small translator sitting between a value and the page: the price goes in one side, \"$12.50\" comes out the other. A pure pipe is a translator with a good memory — if the same thing is passed in again, she hands back the same translation without thinking, because the input did not change. An impure pipe is a translator who re-translates every sentence every time somebody walks past, even when it is the same sentence — fine if translation is a glance, ruinous if she has to fetch a dictionary each time. The other trap is the value she was handed: if someone edits the paper underneath her without handing her a new sheet, the pure translator's memory says \"same paper, same translation\" and she never notices the change.",
+    "junior": "An Angular pipe is a class with a [[pipe-transform|transform method]] and an @Pipe decorator, used in a template with the pipe symbol, as in {{ price | currency }} or {{ items | slice:0:5 }}. Pipes are [[pure-pipe|pure]] by default: Angular calls transform when the input value or one of the arguments changes by identity, and between changes it reuses the last result instead of calling transform again on every change-detection pass. Setting pure: false makes the pipe [[impure-pipe|impure]], so transform runs on every change-detection pass of the view, which is which Angular's own [[async-pipe|async pipe]] does — it has to subscribe to an observable and mark the view when a value arrives. Use pure pipes for formatting and stable transformations: currency, date, uppercase, a custom label lookup, a slice of an array that is replaced rather than mutated. Do not use pipes for filtering or sorting data that is mutated in place: a pure pipe will not see the change, and an impure pipe will sort the whole list on every change-detection pass, which is the classic cause of a table freezing. Put derived data into a computed signal or a field, and keep the pipe for turning a final value into display text.",
+    "senior": "The performance rule behind pipes is the same one behind React's memo: a value that is cached by identity is only as good as the identity you feed it. A pure pipe receives its arguments compared by value or reference, so passing a fresh object literal or array literal as a pipe argument makes it recompute every time and quietly loses the caching; a pure pipe given a mutated array keeps returning the old result because the reference never changed. That leaves two legitimate patterns: pure pipes for display concerns — formatting, translation, a tiny lookup — where inputs are stable and the calculation is cheap; and an impure pipe only where the pipe must observe something the template cannot express by binding, with the async pipe as the canonical example and usually the only one you should write. Everything expensive derived from state belongs in a computed signal or in the component, where it runs when the source changes and can be tested; duplicating that through an impure pipe spends the work on every change-detection pass of every view that uses it. A pipe is also a pure function by convention: it runs during rendering, including server rendering, so it must not fetch, read the clock, write to storage or depend on local state, and it must be deterministic and locale-safe enough that the server and browser produce the same text or hydration will mismatch. When writing one, keep it stateless, name it in camelCase with a separate type, make it standalone in modern Angular, and test transform as a plain function. Where change detection is a concern, pair pure pipes with OnPush and immutable data rather than with impure pipes — the combination is what keeps a large template cheap.",
+    "underTheHood": "When the compiler compiles a template, a pipe binding is turned into a call that carries the pipe instance and the last values of its inputs. On each change-detection pass Angular checks whether the bound inputs changed from the previous check; for a pure pipe it compares the value and every argument and only calls transform when something differs, caching the result in the view's binding slots, so a pure pipe with no changing inputs costs a comparison rather than a call. For an impure pipe it skips the comparison and calls transform on every check of the view — and change detection runs on every event, timer, HTTP response or signal notification in a Zone.js application, which is why an impure pipe sorting a list turns every user interaction into a full sort. The async pipe is impure because it holds a subscription: transform subscribes on the first call, unsubscribes on change or destroy, calls markForCheck when a new value or error arrives since it may run outside the change-detection context, and returns the latest value for display. Pipes are shared per view through the pipe instance cache, so their fields persist between checks — which is why a stateful pipe is a subtle bug source and why a pure pipe that remembered a mutable input would be wrong. Server rendering runs transform too, so any browser-only API or time dependency inside a pipe produces markup the client cannot match during hydration."
+  },
+  "rosettaStone": {
+    "react": "There are no pipes: values are formatted inside render with plain helpers or Intl formatters, and derived lists are computed in the component or memoised with useMemo. Recomputation is controlled by where the code lives and by dependency arrays rather than by a pure flag on a template construct.",
+    "angular": "Pipes sit in templates with | and cache by input identity when pure; impure pipes run on every change-detection pass, and the async pipe is the built-in impure one because it manages a subscription. Derived data belongs in computed signals, not in impure filtering pipes.",
+    "vue": "Vue 3 removed template filters entirely, so formatting is done with a method, a computed property or a global helper. Computed properties are cached on the reactive values they read, which is the same job Angular's pure pipes and computed signals do.",
+    "svelte": "There is no pipe syntax: formatting is plain expressions or helper functions inside {…}, and derived values are $derived expressions that recompute only when the values they read change. Memoisation comes from the compiler tracking dependencies, not from a pure flag."
+  },
+  "codeComparison": {
+    "title": "An impure pipe sorting a list on every pass vs a computed value and a pure formatting pipe",
+    "summary": "The first version hides filtering and sorting inside a pipe marked impure so it notices mutations, which means it re-sorts on every change-detection pass of every interaction. The second derives the visible list in a computed, so it recomputes only when its state changes, and keeps a pure pipe for what pipes are good at: turning a finished value into display text.",
+    "legacyOrBad": {
+      "label": "Impure filtering pipe plus template method calls",
+      "snippet": "@Pipe({ name: 'sortBy', pure: false }) // ❌ runs on every CD pass\nclass SortPipe { transform(items: Item[]) { return [...items].sort(byPrice); } }\n{{ sortBy(items) | sortBy }} // ❌ a sort per pass, per row",
+      "fullFile": {
+        "filename": "orders-bad.component.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: an impure pipe hides logic that changes with state, so every\n// change-detection pass sorts and filters the list again.\n@Pipe({ name: 'filterPaid', pure: false }) // ❌ runs on every pass, not on change\nexport class FilterPaidPipe implements PipeTransform {\n  transform(items: Item[], paidOnly: boolean): Item[] {\n    // ❌ new array every call: even change detection copies and compares it\n    return paidOnly ? items.filter((item) => item.paid) : [...items];\n  }\n}\n\n@Pipe({ name: 'sortByPrice', pure: false }) // ❌ second impure pipe, second pass\nexport class SortByPricePipe implements PipeTransform {\n  transform(items: Item[]): Item[] {\n    return [...items].sort((a, b) => b.price - a.price); // ❌ sorts every pass\n  }\n}\n\n@Component({\n  selector: 'app-orders',\n  imports: [FilterPaidPipe, SortByPricePipe],\n  template: `\n    <!-- ❌ Two impure pipes: every mouse move sorts and filters the whole list. -->\n    <li *ngFor=\"let item of items | filterPaid:paidOnly | sortByPrice\">\n      {{ item.name }} — {{ formatTotal(item) }}\n      <!-- ❌ A method call in the template also runs on every pass. -->\n    </li>\n  `\n})\nexport class OrdersBadComponent {\n  items: Item[] = [];\n  paidOnly = false;\n  formatTotal(item: Item): string {\n    // ❌ Runs once per row per change-detection pass.\n    return (item.price * 1.11).toFixed(2) + ' EUR';\n  }\n}\n\ninterface Item { name: string; price: number; paid: boolean }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Computed list in the component and a pure pipe for formatting",
+      "snippet": "readonly visible = computed(() => {\n  const list = this.items().filter((i) => !this.paidOnly() || i.paid);\n  return [...list].sort((a, b) => b.price - a.price); // ✅ only when a source changes\n});\n{{ item.price | vat:0.11 | currency }} // ✅ pure pipe caches by input",
+      "fullFile": {
+        "filename": "orders-good.component.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the derived list is computed once per state change, not once per\n// change-detection pass, and pipes stay pure display formatters.\n@Component({\n  selector: 'app-orders',\n  imports: [CurrencyPipe],\n  template: `\n    <!-- ✅ computed re-runs only when items or paidOnly changes; there is no\n         pipe in the loop and no method call in the template. -->\n    <li *ngFor=\"let item of visible(); track item.id\">\n      {{ item.name }} — {{ item.price | vat | currency }}\n    </li>\n    <button (click)=\"paidOnly.set(!paidOnly())\">toggle</button>\n  `\n})\nexport class OrdersGoodComponent {\n  readonly items = signal<Item[]>([]);\n  readonly paidOnly = signal(false);\n\n  // ✅ Derived state belongs in the component, where it is testable and tied\n  // to real changes. Two filtered views? Two computeds.\n  readonly visible = computed(() => {\n    const list = this.paidOnly()\n      ? this.items().filter((item) => item.paid)\n      : this.items();\n    return [...list].sort((a, b) => b.price - a.price);\n  });\n}\n\n// ✅ A PURE pipe for a pure display transformation: deterministic, stateless,\n// no clock, no I/O, so it can be cached by identity and run on the server.\n@Pipe({ name: 'vat', standalone: true, pure: true })\nexport class VatPipe implements PipeTransform {\n  transform(price: number, rate = 0.11): number {\n    return Math.round(price * (1 + rate) * 100) / 100;\n  }\n}\n\n// ✅ Mutation note: `visible` reads the signal, so replacing the array makes\n// it recompute; pushing into the same array does not, which is why state is\n// replaced rather than mutated. A pure pipe would behave the same way.\n\ninterface Item { id: string; name: string; price: number; paid: boolean }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between a pure and an impure Angular pipe, and when do you use each?",
+      "contextIntro": "The definition question, and the strong answer is about when transform is called and the cost of that difference.",
+      "detailedAnswer": "A pure pipe, the default, has its transform called when Angular first sees the binding and then only when the input value or an argument changes by value or reference; otherwise it reuses the last result from the view's cached binding. An impure pipe, pure: false, is called on every change-detection pass of the view, so its transform runs on every event, timer, HTTP response and signal notification, not only when its input changed. Pure is the right choice for formatting and transformations whose inputs are replaced rather than mutated: currency, date, a lookup, a pure function of a string or number. An impure pipe is for a case where the pipe must observe something the template cannot express as a bound input — the built-in async pipe is the main example, since it must subscribe and unsubscribe and call markForCheck when a value arrives. Putting filtering or sorting over a mutated list into an impure pipe is the classic anti-pattern because it repeats the whole computation on every pass.",
+      "trapWarning": "The junior answer is that pure and impure are about side effects, when Angular's pure flag is about caching by input identity. The second trap is marking a pipe impure to make it notice mutations, which fixes correctness by turning every pass into a full recomputation. The third is marking it pure and still mutating the input array in place, so it never updates and the bug is blamed on Angular."
+    },
+    {
+      "question": "A pure pipe over an array does not update when the array is pushed to. Why, and what are the fixes?",
+      "contextIntro": "The mutation trap, which reveals whether the candidate knows pipes compare by reference and how Angular's caching is keyed.",
+      "detailedAnswer": "Pure pipe bindings are cached by comparing the input and arguments from the previous check with the current ones, using reference equality for objects and arrays. Pushing into the same array leaves the reference unchanged, so Angular concludes the input did not change and returns the cached result without calling transform. The fixes are to create a new array at the point of change — using spread, filter, map or toSorted — which changes the reference and triggers the pipe, or better, to derive the data in a computed signal so the derivation is tied to real state and stays out of the template's per-pass work. For a wrap that must notice in-place mutation, a getter or an impure pipe will see it, but both run on every pass and are the expensive alternative. The same rule applies to object arguments and to arrays passed through change detection with OnPush, which is why immutable updates are the convention across Angular's template caching.",
+      "trapWarning": "The junior answer is that pipes run on every change detection so they should see the push, which is exactly what a pure pipe avoids. The second trap is setting pure: false as the fix without measuring the cost. The third is reassigning a new array in the component but passing the old one through a template expression that reads the old reference."
+    },
+    {
+      "question": "Why are method calls in a template considered a performance problem, and how do pure pipes differ?",
+      "contextIntro": "A comparison question about the two common ways of formatting in Angular templates and the caching each gets.",
+      "detailedAnswer": "Angular re-evaluates every template expression on every change-detection pass of that view, and a method call in a template is just an expression: it is invoked on every pass, with whatever arguments the template supplies, and there is no caching by arguments. That makes a per-row method that formats or filters quietly expensive on a long list. A pure pipe looks similar in the template but Angular compares the binding's inputs and skips transform when they match the previous check, so formatting pipes gain a cache keyed on identity. Neither is a good place for derived data such as filtering or sorting: a computed signal is evaluated only when a source changes, is testable in isolation and can be shared by several templates. The remaining pitfalls are that an inline object or array argument defeats the pure pipe cache, and that a pure pipe over a rapidly changing value recomputes as often as the value changes — so keep the transform cheap.",
+      "trapWarning": "The junior answer is that pipes are compiled and methods are interpreted, so pipes are faster, which misses that pure pipes are cached and methods are not. The second trap is replacing an expensive method with a pure pipe around the same expensive work over a fresh object argument, which recomputes every time anyway. The third is putting a getter on the component to filter a list, which runs on every pass just like the method."
+    },
+    {
+      "question": "Should a pipe fetch data, read the clock or hold state? What happens with server rendering?",
+      "contextIntro": "A design question that checks whether the candidate treats pipes as pure functions of their inputs and thinks about SSR determinism.",
+      "detailedAnswer": "A pipe is a template function that runs during rendering, on the server as well as in the browser, so it should be deterministic and stateless: no fetch, no timers, no reading storage or the clock, no mutating shared state. A pipe that fetches would fire a request on every change-detection pass if impure, or never refresh if pure, and it would fire again for every consumer rather than sharing one request; data belongs in a component, a service or a resource, and the pipe receives the value. A pipe that reads the current time or the user's locale makes server rendering produce different output from the browser, causing hydration mismatches and flashes; pass such values in as arguments from a source that both environments agree on, or compute them once in the component. If a pipe genuinely needs a service — translation, formatting — inject it and keep the call deterministic and cheap, and test transform as a plain function.",
+      "trapWarning": "The junior answer is that fetching in a pipe keeps the template clean, ignoring that the pipe runs far more often than a component's setup. The second trap is calling Date.now or new Intl.DateTimeFormat().format inside a pipe that runs during server rendering and getting a different string on the client. The third is storing per-row intermediate state on the pipe instance, which is shared for the view and leaks between rows."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A component mutates its array in place with push and the template shows it through a pure pipe. What happens?",
+      "options": [
+        "The pipe transform runs again on the next pass because the array changed inside",
+        "Nothing updates, because the pure pipe compares the array reference and it is unchanged",
+        "Angular throws because a pure pipe cannot receive arrays",
+        "The pipe runs only once at first render and never again under any circumstance"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pure pipes are cached by comparing their inputs with the previous check: for an array that means the reference, which a push does not change. Replacing the array with a new one updates the view, and the better design is a computed value that reads state instead of a pipe filtering it."
+    },
+    {
+      "question": "You want to filter a list of a few thousand rows by state that changes often. What is the right approach?",
+      "options": [
+        "An impure pipe that filters the list so it always notices changes",
+        "A pure pipe over the array, since pure pipes memoise",
+        "A computed value that reads the list and the filter state, with the template binding the result",
+        "A method called from the template for each row"
+      ],
+      "correctIndex": 2,
+      "explanation": "Derived data that depends on changing state belongs in a computed, which recalculates only when a source changes and is testable and reusable. An impure pipe runs on every change-detection pass, a pure pipe would ignore in-place mutation, and a template method runs for each row on every pass."
+    },
+    {
+      "question": "Which pipe is intentionally impure?",
+      "options": [
+        "The built-in CurrencyPipe for formatting numbers",
+        "The built-in AsyncPipe, because it subscribes to an observable and notifies on new values",
+        "The built-in DatePipe when given a timezone",
+        "A custom uppercase pipe"
+      ],
+      "correctIndex": 1,
+      "explanation": "The async pipe must subscribe, unsubscribe and call markForCheck when a value arrives, none of which can be cached from its inputs, so Angular ships it as impure. Formatting pipes such as currency and date are pure, deterministic transforms of their inputs. Writing a new impure pipe should be as deliberate as that one."
+    }
+  ]
+}
