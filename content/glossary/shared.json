@@ -1863,5 +1863,30 @@
     "term": "aria-hidden",
     "eli5": "Removes an element from the accessibility tree — decorative icons and repeated content — but not from the tab order or the DOM. Putting it on something focusable creates an invisible tab stop, so pair it with focus management or hide the real element.",
     "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "focus-management": {
+    "term": "Focus Management",
+    "eli5": "Deliberately controlling where keyboard focus goes: move it into a dialog when it opens, to the new heading after a route change, to the next row after a deletion, and back to the trigger on close — so keyboard and screen reader users are never dropped at the top of the page.",
+    "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
+  },
+  "tabindex": {
+    "term": "tabindex",
+    "eli5": "The attribute controlling focus order: 0 puts an element in natural Tab order at its DOM position; -1 allows programmatic focus without being a Tab stop; positive values (1, 2, ...) pull elements ahead of everything else and are almost always a bug.",
+    "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
+  },
+  "focus-visible": {
+    "term": ":focus-visible",
+    "eli5": "A CSS pseudo-class that matches when focus should be visibly indicated — keyboard navigation, text inputs — but not for most mouse clicks. Use it for the focus ring (outline with offset), never remove the ring without a visible replacement.",
+    "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
+  },
+  "focus-trap": {
+    "term": "Focus Trap",
+    "eli5": "Containing Tab and Shift+Tab inside a modal dialog so focus wraps between its first and last focusable elements instead of wandering into the inert background, with Escape to close and focus restored to the opener. Native <dialog>.showModal does this for free.",
+    "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
+  },
+  "roving-tabindex": {
+    "term": "Roving tabindex",
+    "eli5": "A keyboard pattern for composite widgets: only the active item in a group has tabindex=\"0\" (one Tab stop for the whole widget) and the others have -1, while Arrow/Home/End keys move real DOM focus between items. It is how menus, tabs, toolbars and grids stay one stop in the page's Tab order.",
+    "relatedTopic": "/frontend/accessibility/keyboard-navigation-focus-management"
   }
 }
