@@ -2393,5 +2393,30 @@
     "term": "Feature-Sliced Design (FSD)",
     "eli5": "A formal layered architecture: app → pages → widgets → features → entities → shared, each slice split into ui/api/model/lib, with imports allowed only downward and public APIs per slice. Adopt the layers you use rather than the whole bureaucracy.",
     "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
+  },
+  "design-system": {
+    "term": "Design System",
+    "eli5": "The shared product for building UI consistently: tokens, headless behaviour primitives, styled components, documentation/examples and governance. A component library is only one package inside it.",
+    "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
+  },
+  "component-library": {
+    "term": "Component Library",
+    "eli5": "The packaged set of styled UI components (Button, Input, Dialog) built on tokens and behaviour primitives, versioned and consumed by product apps — the delivery layer of a design system, not the whole system.",
+    "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
+  },
+  "storybook": {
+    "term": "Storybook",
+    "eli5": "A component workshop that renders every component in isolated stories (states, variants), gives live docs/controls, and doubles as a test kitchen — interaction tests, axe accessibility checks and visual regression snapshots run from stories in CI.",
+    "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
+  },
+  "headless-primitives": {
+    "term": "Headless Primitives",
+    "eli5": "Behaviour-and-accessibility component/hook libraries with no styling: menus, dialogs, comboboxes, tooltips that handle focus traps, keyboard maps, ARIA props and positioning (React Aria, Radix, CDK, Reka UI, Bits/Melt). You supply markup, tokens and visuals.",
+    "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
+  },
+  "wrapper-component": {
+    "term": "Wrapper / Adapter Component",
+    "eli5": "A thin component around a library component that fixes product conventions (defaults, analytics, fixed variants, theme mapping) without forking the library — the preferred way to customize third-party UI.",
+    "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
   }
 }
