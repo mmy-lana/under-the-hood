@@ -2568,5 +2568,30 @@
     "term": "Interceptor (NestJS)",
     "eli5": "AOP wrapper around the handler: receives a CallHandler whose handle() returns an RxJS Observable, so it can run before and after the handler — measuring latency, logging, transforming/caching responses, mapping errors, short-circuiting. Global, controller- or route-scoped and DI-aware.",
     "relatedTopic": "/backend/nodejs/middleware-pattern-in-node-frameworks"
+  },
+  "stream": {
+    "term": "Node.js Stream",
+    "eli5": "An abstraction for processing data incrementally in chunks instead of holding it all in memory: a Readable (fs.createReadStream, http request), a Writable (fs.createWriteStream, response), a Duplex or a Transform. Data flows with backpressure, so a 4 GB file uses bounded memory while it is processed.",
+    "relatedTopic": "/backend/nodejs/stream-pipeline-transform-streams"
+  },
+  "readable-stream": {
+    "term": "Readable Stream",
+    "eli5": "A source of chunks: emits 'data' in flowing mode or yields via read()/async iteration in paused mode, buffering up to highWaterMark and pausing the producer when the consumer is slow (backpressure). Examples: fs.createReadStream, fs.createReadStream, http.IncomingMessage, process.stdin.",
+    "relatedTopic": "/backend/nodejs/buffer-vs-streams"
+  },
+  "writable-stream": {
+    "term": "Writable Stream",
+    "eli5": "A sink for chunks: write(chunk) returns false when its internal buffer is full (the backpressure signal), 'drain' fires when it is safe to write again; end() flushes and finishes. Examples: fs.createWriteStream, http.ServerResponse, process.stdout.",
+    "relatedTopic": "/backend/nodejs/buffer-vs-streams"
+  },
+  "backpressure": {
+    "term": "Backpressure",
+    "eli5": "The flow-control mechanism that stops a fast producer from overwhelming a slow consumer: when a stream's internal buffer passes highWaterMark, write() returns false and the source pauses until 'drain' — so memory stays bounded instead of queueing unbounded data.",
+    "relatedTopic": "/backend/nodejs/stream-pipeline-transform-streams"
+  },
+  "highwatermark": {
+    "term": "highWaterMark",
+    "eli5": "The per-stream buffer threshold (bytes or objects) at which backpressure engages: a readable buffers up to it before telling the producer to pause, a writable returns false from write() past it until the consumer drains. Defaults ~16 KB–64 KB depending on stream type.",
+    "relatedTopic": "/backend/nodejs/buffer-vs-streams"
   }
 }
