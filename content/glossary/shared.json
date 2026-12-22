@@ -2493,5 +2493,30 @@
     "term": "worker_threads",
     "eli5": "Node's in-process isolation threads for CPU-heavy work: separate V8 isolates with their own event loops, communicating via MessagePort/structured clone or SharedArrayBuffer — the right tool for CPU-bound tasks instead of enlarging the libuv pool.",
     "relatedTopic": "/backend/nodejs/worker-threads-sharedarraybuffer"
+  },
+  "express": {
+    "term": "Express",
+    "eli5": "The minimal, unopinionated Node.js web framework: route handlers plus a middleware chain (req, res, next), the largest middleware ecosystem, and no built-in validation, serialisation or architecture — Express 5 forwards async handler rejections to error middleware.",
+    "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
+  },
+  "fastify": {
+    "term": "Fastify",
+    "eli5": "The schema-first, performance-focused Node framework: per-route JSON Schema compiles to ajv validation and fast-json-stringify serialisation, plugins are encapsulated scopes, hooks cover the lifecycle, pino logging is built in, and type providers give typed requests from Zod/TypeBox.",
+    "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
+  },
+  "nestjs": {
+    "term": "NestJS",
+    "eli5": "The opinionated, Angular-inspired enterprise framework: modules, controllers, providers with a DI container, and a request pipeline of guards, interceptors, pipes and exception filters; official GraphQL/WebSocket/microservice drivers; runs on Express or the Fastify adapter.",
+    "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
+  },
+  "hono": {
+    "term": "Hono",
+    "eli5": "A tiny, edge-first web framework built on Web-standard Request/Response that runs on Node, Bun, Deno, Cloudflare Workers and Lambda — middleware plus Zod validators, no DI/architecture layer. A lightweight alternative when runtime portability and cold-start size matter.",
+    "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
+  },
+  "json-schema": {
+    "term": "JSON Schema (route validation)",
+    "eli5": "A declarative JSON document describing a payload's shape. Fastify compiles per-route schemas with ajv for high-speed validation (with coercion) and uses them for response serialisation (fast-json-stringify, stripping undeclared fields) and OpenAPI generation.",
+    "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
   }
 }
