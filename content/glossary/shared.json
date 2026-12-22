@@ -3143,5 +3143,30 @@
     "term": "Move Semantics",
     "eli5": "In Rust, assigning or passing by value moves ownership by default: the source binding becomes invalid and the value is not copied (no shallow-copy/use-after-free bugs). `Copy` types (integers, bools, references? no: primitives and Copy-derived structs) copy instead; `Clone` is an explicit `.clone()`. Related: Box<T> heap allocation is a nullable-owned pointer with move semantics; Rc/Arc share via refcounting.",
     "relatedTopic": "/backend/rust/smart-pointers-box-rc-arc"
+  },
+  "rust": {
+    "term": "Rust",
+    "eli5": "Mozilla-originated systems language (2010, 1.0 in 2015): statically typed, compiled to native code with no garbage collector, memory- and thread-safe via ownership/borrowing/lifetimes and Send/Sync; enums + exhaustive match, Option/Result + `?`, traits + generics (zero-cost), async/await with Tokio, cargo toolchain, editions. Consistently tops Stack Overflow's most-admired list.",
+    "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
+  },
+  "cargo": {
+    "term": "Cargo",
+    "eli5": "Rust's single build tool and package manager: resolves dependencies/features with Cargo.lock checksums, builds (profiles: dev/release with LTO, codegen-units, panic=abort, strip), runs tests (unit/integration + doctests), benchmarks, docs, examples, workspaces; plus `cargo fmt`, `clippy`, `add/tree/metadata/fix`, `--timings`, and registry publishing to crates.io. `cargo check` type-checks fast.",
+    "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
+  },
+  "rust-analyzer": {
+    "term": "rust-analyzer",
+    "eli5": "The Rust LSP server/IDE engine: incremental crate-graph analysis, type inference, completion, go-to-definition, inlay hints, rename, refactors, macro awareness — based on a lossless syntax tree and memoized query database. One of the most-cited reasons Rust's editor experience is praised; powers VS Code/Neovim/IntelliJ/Helix.",
+    "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
+  },
+  "clippy": {
+    "term": "Clippy",
+    "eli5": "Rust's official linter (cargo clippy): 300+ lints in correctness/suspicious/complexity/perf/style groups with machine-applicable suggestions; run with `-D warnings` in CI. Catches bugs and non-idiomatic code beyond rustc's diagnostics.",
+    "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
+  },
+  "rustfmt": {
+    "term": "rustfmt",
+    "eli5": "Rust's canonical formatter (`cargo fmt`): deterministic, configurable, one standard style for all code — ends formatting debates in reviews; `cargo fmt --check` in CI.",
+    "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
   }
 }
