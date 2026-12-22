@@ -2743,5 +2743,30 @@
     "term": "Spring Boot Starter",
     "eli5": "A curated dependency bundle (spring-boot-starter-web, -data-jpa, -security, -actuator, -validation, -test) that puts the right libraries on the classpath; auto-configuration classes then react to those classes with defaults that back off when you define your own beans or properties.",
     "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
+  },
+  "jvm": {
+    "term": "JVM (Java Virtual Machine)",
+    "eli5": "The abstract machine that executes Java bytecode: a class loader brings classes in, an interpreter + tiered JIT compiler (C1/C2, Graal) runs them, a garbage collector manages the heap, and per-thread stacks hold frames. Its portability (same class file anywhere) and managed memory are its defining features.",
+    "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
+  },
+  "class-loader": {
+    "term": "ClassLoader",
+    "eli5": "The JVM component that finds and defines classes: it reads class bytes, verifies them, links and initialises the class once. Parent delegation asks Bootstrap → Platform → App → custom first; class identity is (name + defining loader), so the same class from two loaders is two distinct types.",
+    "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
+  },
+  "garbage-collection": {
+    "term": "Garbage Collection (JVM)",
+    "eli5": "Automatic memory reclamation: the GC traces objects reachable from roots (stack locals, statics, JNI handles) and frees the rest. Generational heap (young Eden/Survivor copy collection, old-gen mixed/full GC) with collectors G1 (default), ZGC/Shenandoah (low pauses), Parallel (throughput) and Serial (tiny heaps).",
+    "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
+  },
+  "hotspot": {
+    "term": "HotSpot JVM",
+    "eli5": "The default OpenJDK JVM implementation: template interpreter, tiered JIT (C1 with profiling → C2 speculative optimisations with deoptimisation), G1/ZGC/Shenandoah/Parallel GCs, TLAB allocation, safepoint-based stop-the-world, class unloading by loader.",
+    "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
+  },
+  "metaspace": {
+    "term": "Metaspace",
+    "eli5": "Native memory area holding class metadata (klasses, method data, constant pools) — replaces the old PermGen. Grows as classes load; freed only when the defining ClassLoader is garbage-collected, so Metaspace OOM usually means a class-loader leak. Capped by -XX:MaxMetaspaceSize.",
+    "relatedTopic": "/backend/java/jvm-basics-bytecode-garbage-collection-the-class-loader"
   }
 }
