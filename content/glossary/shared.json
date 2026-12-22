@@ -3473,5 +3473,30 @@
     "term": "Write Skew",
     "eli5": "A concurrency anomaly under Snapshot Isolation/Repeatable Read: two transactions each read overlapping rows, check a cross-row invariant (e.g. ≥2 doctors on call), and each updates its own row — both commit with consistent snapshots yet break the invariant together. Prevent with SERIALIZABLE isolation (+ 40001 retry), `SELECT ... FOR UPDATE` on the rows read (consistent order), a materialized/lockable counter row or constraint (CHECK/unique/exclusion, e.g. EXCLUDE USING gist for overlapping bookings).",
     "relatedTopic": "/backend/system-design/database-transactions-acid-properties"
+  },
+  "dataloader": {
+    "term": "DataLoader",
+    "eli5": "Per-request batching/caching loader (Facebook's library, common in GraphQL): resolver calls `loader.load(id)` synchronously; all `.load()` calls in the same tick are queued and one `batchFn(keys)` runs → one `WHERE id IN (...)` query; results cached as Promises per key for the request (duplicate ids hit cache). Must be created per request (in context), not module-global (stale data/leaks); call `.load()` before awaiting so batching works; `maxBatchSize`, error isolation per key. REST equivalent: batched IN loading / `?include=` expansion.",
+    "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
+  },
+  "projection": {
+    "term": "Projection (DTO / Column Selection)",
+    "eli5": "Selecting only the columns you need and mapping straight into a DTO/record instead of hydrating full ORM entities: Prisma `select`, EF `Select(o => new Dto)`, JPQL constructor/interface projections, Django `values()/values_list()/only()/defer()`, SQLAlchemy `load_only()`, Rails `select`/`pluck`. Cuts payload, skips entity tracking/serializer lazy-load traps, gives explicit API shapes; best for list/read endpoints; trade-off: less domain-object reuse and duplicated mapping code.",
+    "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
+  },
+  "batch-fetch": {
+    "term": "Batch Fetching / IN-Loading",
+    "eli5": "Collecting keys from a page of parents and fetching related rows in one `WHERE fk IN (ids)` query, then mapping them in memory (two queries per relation, no row multiplication). ORM mechanisms: Eloquent `with()`/`loadMissing`, Django `prefetch_related`, SQLAlchemy `selectinload`, Hibernate `@BatchSize`/`hibernate.default_batch_fetch_size`, EF `AsSplitQuery`, Rails `preload`/`includes`, manual `WHERE id IN`; needs an index on the FK (Postgres doesn't auto-index referencing FKs) and chunking for bind-parameter limits; compare JOIN eager loading (one round trip but row multiplication/cartesian explosion/pagination pitfalls).",
+    "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
+  },
+  "identity-map": {
+    "term": "Identity Map (ORM Session Cache)",
+    "eli5": "An ORM's per-session/context dictionary of loaded entities keyed by identity: Hibernate Session first-level cache, EF Core change tracker, SQLAlchemy Session identity map. Prevents re-querying the same row id within one session/transaction and enables dirty tracking/relationship fixup — but it does NOT prevent N+1 (different ids per row each trigger a query) and only dedupes repeated ids within the same session; across requests use per-request DataLoader/app caches.",
+    "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
+  },
+  "query-count": {
+    "term": "Query Counting / Budgets",
+    "eli5": "Measuring SQL round trips per request to detect N+1: ORM logs/hooks (Prisma `$on('query')`, SQLAlchemy `before_cursor_execute`, Hibernate statistics, EF interceptors, Django `assertNumQueries`, Laravel `DB::listen`), APM span counts, `pg_stat_statements` calls, queries-per-request ratio. CI guardrail: seed 30-50 parents and assert a small fixed budget (e.g. <= 6 queries per list endpoint) plus fail-fast lazy-loading checks; slow-query logs miss N+1 because each query is individually fast.",
+    "relatedTopic": "/backend/system-design/n-1-query-problem-and-how-orms-cause-it"
   }
 }
