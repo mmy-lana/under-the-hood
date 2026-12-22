@@ -226,5 +226,20 @@
     "term": "FormArray",
     "eli5": "A reactive-form control that holds an array of child controls rather than named fields. It is how dynamic lists of fields — repeated rows, tags, line items — are added, validated and removed together.",
     "relatedTopic": "/frontend/angular/reactive-forms-vs-template-driven-forms"
+  },
+  "change-detector-ref": {
+    "term": "ChangeDetectorRef",
+    "eli5": "A handle to the change-detection state of a component: markForCheck marks the view and its ancestors dirty for the next check, detectChanges checks this view immediately, and detach detaches it from the tree. It is the manual nudge used when Angular was not told about a change.",
+    "relatedTopic": "/frontend/angular/zoneless-change-detection"
+  },
+  "detect-changes": {
+    "term": "detectChanges",
+    "eli5": "The ChangeDetectorRef call that runs change detection on this view and its children right now, instead of waiting for the next scheduled pass. It is a local, synchronous check — an escape hatch used sparingly.",
+    "relatedTopic": "/frontend/angular/zoneless-change-detection"
+  },
+  "run-outside-angular": {
+    "term": "runOutsideAngular",
+    "eli5": "Running code outside Angular's zone so the async tasks it creates do not trigger change detection. It is how timers, measurements and third-party callbacks that update nothing on screen avoid wasted passes.",
+    "relatedTopic": "/frontend/angular/angular-change-detection-vs-react-re-renders"
   }
 }
