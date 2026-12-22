@@ -42,5 +42,27 @@
       "svelte": "an effect closure reading a value captured before an update"
     },
     "relatedTopic": "/frontend/react/use-effect-dom-cycle"
+  },
+  "use-memo": {
+    "term": "useMemo / useCallback",
+    "eli5": "React's per-render memoization: keep a computed value (or a function identity) between renders until one of the dependencies changes. The comparison is by reference, so inline objects and arrows fail it every time.",
+    "equivalents": {
+      "vanilla": "a closure cache outside the component",
+      "angular": "computed signal",
+      "vue": "computed property",
+      "svelte": "$derived"
+    },
+    "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "react-memo": {
+    "term": "React.memo",
+    "eli5": "A wrapper that skips re-rendering a component when its props are shallowly equal to the previous ones. It only helps when a parent re-renders with the same props, and one inline function or object prop defeats it.",
+    "equivalents": {
+      "vanilla": "calling the render only when inputs changed",
+      "angular": "OnPush change detection with input references",
+      "vue": "v-memo and computed",
+      "svelte": "no wrapper needed — updates compile to precise changes"
+    },
+    "relatedTopic": "/frontend/javascript/memoization"
   }
 }

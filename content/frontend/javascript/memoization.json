@@ -1,0 +1,118 @@
+{
+  "id": "memoization",
+  "title": "Memoization (manual, lodash, framework-level)",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (Map, WeakMap); lodash memoize; React 19 cache()",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "memoization",
+    "caching",
+    "performance",
+    "weakmap",
+    "lru-cache",
+    "react-memo",
+    "use-memo",
+    "pure-functions"
+  ],
+  "prerequisites": [
+    "Pure functions: the same arguments must always give the same result",
+    "Closures: a cached result has to live somewhere a returned function can reach",
+    "Map and WeakMap: key equality and what a WeakMap will not keep alive"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a small shop where the owner keeps a notepad behind the counter. When you ask for something, he writes the request and the answer on the pad, so the next customer who asks for exactly the same thing gets the answer straight from the pad without anyone walking to the back room. Two things make this work: the answer must always be the same for the same request, otherwise the pad lies to the next customer; and the pad cannot grow forever, or the shop fills with paper nobody will ever read again. A memoized function is that counter, and the pad is its cache.",
+    "junior": "[[memoization|Memoization]] means remembering the result of a pure function for a given set of arguments so a repeat call returns it instead of doing the work again. The classic manual form is a closure holding a Map: look up the key, return the cached value if there is one, otherwise compute, store, and return. Two requirements follow immediately. The function must be pure, because the cache is keyed only by the arguments — reading the clock or a global in there makes every repeated call wrong after the first. And the keys must identify the arguments: primitives work directly, objects are checked by [[referential-equality|reference]], so a fresh object literal every call never hits, and building a key with JSON.stringify works only for flat, order-stable data. Choose the container for the lifetime you want: a Map for primitives, a WeakMap when the arguments are objects and the cache may grow with them, and an unbounded Map plus eviction when the input set is large. The lodash library provides memoize with a custom resolver for the key, and most apps reach for it instead of writing the helper again. At the framework level the same idea wears different names: React has [[use-memo|useMemo and useCallback]] to remember a value between renders and [[react-memo|React.memo]] to skip re-rendering a component when its props are unchanged, Vue has computed properties, Angular has computed signals and pure pipes, and Svelte has $derived — all of them memoize a derived value rather than a generic function call, and all of them decide when to recompute by comparing dependencies or inputs.",
+    "senior": "Memoization is always an optimisation that must be invisible: same inputs, same outputs, so nothing observable may change. That single rule excludes impure functions, and it makes [[cache-invalidation|cache invalidation]] the real design problem. A memo whose inputs can change behind its back needs a version, a timestamp or an explicit invalidation call, and however careful the code is, an invalidated cache that is not keyed well leaks memory as fast as it saves work. Three costs deserve measuring before the cache goes in: the key computation itself, which for JSON.stringify on every call can exceed the work being saved; the memory of the entries, which in a long-lived page or a server process is a leak if the key space is unbounded; and the behaviour change under mutation, because code that used to return a fresh object now returns the same object, so a caller who mutates it corrupts every later result. Bounded caches such as an [[lru-cache|LRU]] avoid the unbounded growth, WeakMap keeps the lifetime tied to a key you can let go, and a plain fixed-size ring is enough for many hot loops. Framework-level memoisation is a different contract: React explicitly does not promise that useMemo keeps a value, so it may be used for performance but never for correctness, and React.memo is a shallow props comparison that only helps when the props are the problem. Server-side code adds one more axis — the request. A module-level cache shared between requests can serve one user's data to another, which is why React offers cache() scoped to a request rather than a global. The mature position is the opposite of the internet's: reach for memoisation after measuring or when the work is obviously expensive and the input space is small, and prefer clear, bounded caches over clever ones.",
+    "underTheHood": "A memoized function is a closure over a cache, and the cache's identity rule decides what counts as a repeated call. Map and WeakMap compare keys with [[same-value-zero|SameValueZero]], so NaN equals NaN and +0 equals -0, which makes a guard for a missing numeric key a Map rather than a plain object whose keys are strings; objects, arrays and functions are compared by reference, so two structurally identical objects are two keys. A WeakMap stores entries weakly, meaning an entry does not keep its key object alive, so it is the right cache when the argument is an object whose lifetime you do not control, and it is also why a WeakMap cannot be iterated or cleared. A Map keeps its keys alive, which is what you want for primitives but a trap for objects, and an unbounded Map is the common memory leak in memoization. An LRU cache is a Map that would exceed its size limit only after an insert, at which point it deletes the oldest entry, relying on Map's insertion order. Framework memoisation hooks the same idea into a render: React stores the memoized value on the component instance's hook list and compares the dependency array element-wise with Object.is, so a dependency that is a freshly created object or inline arrow fails the comparison every time; React.memo compares props shallowly with the same identity test. Vue's computed and Angular's computed, by contrast, do not compare a dependency array at all — they record which reactive reads happened and mark themselves dirty when one of those signals changes, so they behave like per-value cache invalidation rather than per-argument caching."
+  },
+  "rosettaStone": {
+    "react": "useMemo and useCallback remember one value per component instance until a dependency changes, and React.memo skips rendering a component whose props compare shallowly equal. React intentionally guarantees nothing about when those caches are dropped, so they are for speed only, never for correctness, and the React Compiler can insert the same memoisation automatically. React.cache is the server-side variant: a memo whose lifetime is one request.",
+    "angular": "A computed signal is the closest thing to an automatic memo: it recalculates only when one of the signals read inside it changes and caches the value in between. Pure pipes are the template equivalent, rerunning only when their input reference changes, and RxJS shareReplay caches a stream's last value for subscribers.",
+    "vue": "A computed property is a memoized derivation that Vue invalidates when any reactive dependency it read changes. Vue also exposes computed getter/setter pairs and shallowRef for large objects, and a plain watchEffect callback that computes a value should usually be a computed instead.",
+    "svelte": "A $derived expression is recomputed when the values it reads change and reused in between, and a $derived.by block covers multi-step derivations. Svelte does not memoize arbitrary function calls, so expensive helpers that take non-reactive inputs are memoized manually."
+  },
+  "codeComparison": {
+    "title": "Recomputing on every render vs a memoized module-level function",
+    "summary": "Recalculating a heavy pure function on every render, keyed by inline objects that never match, is the version that looks memoized and still does all the work. Memoizing at the module level with a key that actually repeats, and bounding what is stored, is the version that pays off.",
+    "legacyOrBad": {
+      "label": "A cache keyed by a fresh object each time",
+      "snippet": "const memo = new Map();\nfunction priceFor(order) {\n  const key = JSON.stringify(order);        // ❌ built on every call\n  if (!memo.has(key)) memo.set(key, compute(order)); // ❌ key never repeats\n}",
+      "fullFile": {
+        "filename": "pricing-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: a cache that spends more time building keys than computing.\nconst cache = new Map();\n\nexport function priceFor(order) {\n  // ❌ 1. The key is serialised on every call, and for a large order that\n  //    stringify is more expensive than the tiny calculation it replaces.\n  const key = JSON.stringify(order);\n  if (cache.has(key)) return cache.get(key);\n\n  // ❌ 2. `order` carries a timestamp that changes every render, so the key\n  //    is new every time and the cache never hits — it only grows.\n  const total = order.lines.reduce((sum, l) => sum + l.qty * l.price, 0);\n  cache.set(key, total);\n  return total;\n}\n\n// ❌ 3. React side: an inline object dependency is new on every render, so\n//    useMemo recomputes even though the data is identical.\n// function Summary({ order }) {\n//   const total = useMemo(() => priceFor({ ...order }), [{ ...order }]);\n//   return <div>{total}</div>;\n// }\n\n// ❌ 4. The Map is module-level and unbounded: in a long-running process\n//    nothing is ever evicted.\nfunction compute(order) {\n  return order.lines.reduce((sum, l) => sum + l.qty * l.price, 0);\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "A stable key, a bounded cache, and useMemo only around the render",
+      "snippet": "const memo = new Map(); // ✅ bounded below\nfunction priceFor(orderId, lines) {\n  if (memo.has(orderId)) return memo.get(orderId); // ✅ key is a primitive id\n  /* … */ if (memo.size > 500) evictOldest();\n}",
+      "fullFile": {
+        "filename": "pricing-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the cache is keyed by a stable primitive, lives at the module\n// level, and is bounded so it cannot grow without end.\nconst cache = new Map();\nconst LIMIT = 500;\n\nexport function priceFor(orderId, lines) {\n  if (cache.has(orderId)) {\n    // ✅ One Map lookup for a repeated id instead of a stringify per call.\n    return cache.get(orderId);\n  }\n  const total = lines.reduce((sum, line) => sum + line.qty * line.price, 0);\n  cache.set(orderId, total);\n  // ✅ Evict the oldest entry (Map keeps insertion order) to bound memory.\n  if (cache.size > LIMIT) cache.delete(cache.keys().next().value);\n  return total;\n}\n\n// ✅ NEW: memoize only what is pure, and let the key be what the function\n// actually depends on — not the object that happened to carry it.\nexport function memoize(fn, keyOf = (...args) => args.join('|')) {\n  const memo = new Map();\n  return function memoized(...args) {\n    const key = keyOf(...args);\n    if (memo.has(key)) return memo.get(key);\n    const value = fn.apply(this, args);\n    memo.set(key, value);\n    return value;\n  };\n}\n\n// ✅ NEW: frameworks' memoisation is about the render, not the data.\n//   const total = useMemo(() => priceFor(order.id, order.lines), [order.id, order.lines]);\n//   The dependency array holds the primitive id and the reference that matters,\n//   so a new wrapper object elsewhere does not cause a recompute.\n//   Memoizing a component is React.memo(Summary), which compares props shallowly.\n\n// ✅ And the object-argument case: a WeakMap lets entries disappear when the\n//    argument itself is garbage collected — no eviction code needed.\nconst byOrder = new WeakMap();\nexport function totalOf(order) {\n  if (byOrder.has(order)) return byOrder.get(order);\n  const total = order.lines.reduce((sum, l) => sum + l.qty * l.price, 0);\n  byOrder.set(order, total);\n  return total;\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does memoization require, and what happens if the memoized function is not pure?",
+      "contextIntro": "The definition question, with the impurity edge that interviewers listen for because it separates the optimisation from the correctness guarantee.",
+      "detailedAnswer": "Memoization caches the result keyed by the arguments, so it is only valid when the function is pure: the same arguments must always produce the same result and nothing else may change. If the function reads the clock, a random number, or mutable module state, caching freezes the first answer and hands it out for every later call, so the function keeps returning stale results while looking faster. If the function has side effects, such as sending a request or logging, memoizing it silently drops the repeated side effects, which may or may not be what the caller wanted. Impure work should be memoized at the level of its inputs or not at all; the clock and the request belong outside the cached calculation.",
+      "trapWarning": "The junior answer is that memoization makes any function faster, missing the purity requirement. The second trap is memoizing a function that returns a fresh object and then letting callers mutate it, so one caller corrupts the cache for everybody. The third is believing the cache is guaranteed to be used, when a memo may drop entries and only promises performance."
+    },
+    {
+      "question": "You wrote a memoize helper but it never hits when the arguments are objects. Why?",
+      "contextIntro": "A concrete debugging question, and the answer tests whether the candidate knows how Map keys compare.",
+      "detailedAnswer": "Map and WeakMap compare object keys by reference, not by contents. A fresh object literal passed to each call is a different object every time, so it is a new key, so every lookup misses and every miss adds an entry to the cache, which grows without limit. For objects the options are to key by a stable primitive such as an id, to key by a serialised representation only when the data is flat and stable, to add a custom key resolver to the memoization helper, or to use a WeakMap when the object itself is the natural key and its lifetime should decide the cache's. Structural equality as a cache key is expensive and easy to get wrong, which is why most designs move identity to a primitive.",
+      "trapWarning": "The junior answer is that JSON.stringify was used so it should hit, without checking whether the object's content is stable between calls. The second trap is adding a deep-equality library to the cache key and hiding the cost inside every call. The third is keeping the entries forever after they stop matching, which turns a missed cache into a memory leak."
+    },
+    {
+      "question": "Is useMemo the same thing as memoization, and what is it safe to rely on it for?",
+      "contextIntro": "This distinguishes someone who knows React's documented contract from someone who treats useMemo like a general cache.",
+      "detailedAnswer": "Conceptually it is memoization scoped to one component instance: a value recomputed only when the dependency array changes, compared element by element with Object.is. Mechanically it is per render, per component, and React explicitly does not promise to keep the cached value, because it may discard it or recreate the component state, so relying on it for correctness is a bug. For correctness the derivation has to be cheap enough to rerun or the state has to live somewhere that is guaranteed to persist. The common failure is dependency identity: an inline object, array or arrow created in render is new on every render, so the comparison fails every time and the memo runs anyway. React.memo has the same issue at the props level, since it compares the props object shallowly.",
+      "trapWarning": "The junior answer is that useMemo keeps the value forever until the page reloads. The second trap is using useMemo for side effects, which belong in useEffect. The third is memoizing a component with an inline function prop and wondering why React.memo never helps."
+    },
+    {
+      "question": "How do you stop a memoization cache from leaking memory, and what do you need to know about server rendering?",
+      "contextIntro": "The question that separates an optimisation from an outage, especially in server components and long-lived Node processes.",
+      "detailedAnswer": "Two properties of the cache decide its lifetime. An unbounded Map keeps every key and result alive until the page unloads, so in a long-lived process its size is effectively a leak whenever the input space is large or unbounded; bounding it with an LRU or a size limit with eviction keeps memory proportional to the limit. A WeakMap solves a different case: when the key is an object whose lifetime you do not control, entries disappear once nothing else references the key, so no eviction code is needed, at the cost of not being enumerable. On the server, a module-level cache is shared across every request, so caching per-user data there serves one user's result to the next; that is why request-scoped memoisation exists, such as React.cache inside a server render, and why module-level caches are reserved for data that is genuinely identical for every visitor.",
+      "trapWarning": "The junior answer is that garbage collection handles the cache automatically, which is true only for WeakMap, not for Map. The second trap is adding an LRU but keeping a second unbounded index of the objects it stored. The third is forgetting that a server process lives for days, so a cache that is harmless in the browser is a leak in production."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "You memoize a function that returns Date.now() + argument. What is wrong?",
+      "options": [
+        "Nothing, memoizing any function is safe",
+        "It will crash on the second call",
+        "The function is impure, so caching freezes the first timestamp and returns it for later calls",
+        "Memoization only works for string arguments"
+      ],
+      "correctIndex": 2,
+      "explanation": "The cached result is meant to be valid for every call with the same arguments, but the clock is a hidden input that changes between calls. Memoising freezes the first value and hands it out later, so the function is no longer what it claimed to be. Time belongs outside the memoized calculation, passed in as an argument."
+    },
+    {
+      "question": "const memo = (fn) => { const c = new Map(); return (x) => c.has(x) ? c.get(x) : (c.set(x, fn(x)), c.get(x)); }; let calls = 0; const double = memo((x) => { calls += 1; return x * 2; }); double(3); double(3); double(3); — what is calls?",
+      "options": [
+        "3 — every call runs the function",
+        "0 — the function is never called",
+        "1 — the first call computes and the next two hit the cache",
+        "2 — only equal adjacent calls hit"
+      ],
+      "correctIndex": 2,
+      "explanation": "The closure keeps the Map alive between calls; the first 3 computes and stores 6, and the next two return the stored value without calling fn again. Memoization only remembers what has already been computed, so the total work is the number of distinct argument sets."
+    },
+    {
+      "question": "A cache is a WeakMap keyed by an object argument. When do its entries go away?",
+      "options": [
+        "When the cache exceeds a size limit",
+        "When the page reloads",
+        "Never, the entries stay for the life of the page",
+        "When the key object becomes unreachable and is garbage collected"
+      ],
+      "correctIndex": 3,
+      "explanation": "A WeakMap entry is not kept alive by the key alone, so the entry disappears once nothing else references it. That is the natural cache when the object is the key. The trade is that a WeakMap cannot be enumerated, so it cannot be cleared or inspected, unlike a Map with a size limit."
+    }
+  ]
+}

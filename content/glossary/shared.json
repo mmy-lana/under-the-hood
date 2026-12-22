@@ -708,5 +708,32 @@
     "term": "Point-Free Style",
     "eli5": "Writing code that composes functions without ever naming the value being passed along. It reads elegantly for short pipelines and stops being readable as soon as you have to reconstruct what the middle function receives.",
     "relatedTopic": "/frontend/javascript/higher-order-functions-and-currying"
+  },
+  "memoization": {
+    "term": "Memoization",
+    "eli5": "Remembering the result of a pure function for each set of arguments, so a repeated call hands back the stored answer instead of doing the work again. It is only valid when the same arguments always mean the same result.",
+    "equivalents": {
+      "vanilla": "a closure over a Map or WeakMap",
+      "react": "useMemo/useCallback for a component's derived values, React.memo for its props",
+      "angular": "computed signals and pure pipes",
+      "vue": "computed properties",
+      "svelte": "$derived expressions"
+    },
+    "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "cache-invalidation": {
+    "term": "Cache Invalidation",
+    "eli5": "Deciding when a remembered answer is no longer true and must be thrown away. Unlike recomputation it cannot be derived from the function — the cache has to be told, or it hands out stale results that look fresh.",
+    "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "lru-cache": {
+    "term": "LRU Cache",
+    "eli5": "A cache with a size limit that throws out the least recently used entry when it is full. It keeps memory bounded when the inputs are unpredictable, using a Map's insertion order to find the oldest one.",
+    "relatedTopic": "/frontend/javascript/memoization"
+  },
+  "referential-equality": {
+    "term": "Referential Equality",
+    "eli5": "Asking whether two values are literally the same thing in memory, rather than whether they look alike. Map keys, React's prop comparison and memo dependency arrays all use it, which is why a fresh object never matches the previous one.",
+    "relatedTopic": "/frontend/javascript/memoization"
   }
 }

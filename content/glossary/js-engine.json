@@ -172,5 +172,10 @@
     "term": "Throwaway Promise",
     "eli5": "A hidden extra promise that await creates around the value it is waiting for, purely to hook the resume code onto it. You never see it, but it is one more object and one more microtask step per await.",
     "relatedTopic": "/frontend/javascript/async-await-state-machine"
+  },
+  "same-value-zero": {
+    "term": "SameValueZero",
+    "eli5": "The equality rule Map and Set use for keys: NaN equals NaN, plus zero equals minus zero, and objects match only when they are the same object. A cache key repeated or not is decided by this rule.",
+    "relatedTopic": "/frontend/javascript/memoization"
   }
 }
