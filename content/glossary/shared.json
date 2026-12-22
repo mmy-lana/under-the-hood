@@ -2643,5 +2643,30 @@
     "term": "Hypercorn",
     "eli5": "An ASGI server supporting HTTP/1.1, HTTP/2 and HTTP/3 with asyncio/trio event loops and WebSockets — the alternative to Uvicorn when you want HTTP/2 (or multiple loops) on the same port; run as `hypercorn app:app --workers N`.",
     "relatedTopic": "/backend/python/wsgi-vs-asgi"
+  },
+  "gil": {
+    "term": "GIL (Global Interpreter Lock)",
+    "eli5": "CPython's per-interpreter mutex that lets only one thread execute Python bytecode at a time. Threads interleave (~5 ms switch) but never run Python code in parallel on multiple cores — so threading accelerates I/O-bound work (locks released during blocking calls) but not CPU-bound work; use processes, C extensions that release the GIL, or free-threaded builds.",
+    "relatedTopic": "/backend/python/gil-and-asyncio"
+  },
+  "cpython": {
+    "term": "CPython",
+    "eli5": "The reference Python implementation in C: compiles source to bytecode and executes it in an eval loop under the GIL. Implementations without a GIL (Jython, IronPython) or with per-object locking (free-threaded CPython 3.13+ experimental) differ in threading behaviour.",
+    "relatedTopic": "/backend/python/gil-and-asyncio"
+  },
+  "free-threaded-python": {
+    "term": "Free-Threaded Python (PEP 703)",
+    "eli5": "The experimental CPython build (--disable-gil, Python 3.13+) that removes the GIL: threads run Python bytecode in parallel across cores, paid for with per-object locking/biased refcounting, immortal objects and slower single-thread performance; incremental rollout across Python releases.",
+    "relatedTopic": "/backend/python/gil-and-asyncio"
+  },
+  "gil-release": {
+    "term": "GIL Release",
+    "eli5": "CPython drops the GIL around blocking C/system calls (file/network I/O, time.sleep, locks) and inside C extensions that explicitly release it (NumPy, lzma, hashlib, compression, zlib, threadpool work) — that is why threads overlap I/O waits and some numeric libraries parallelise, while pure-Python CPU loops do not.",
+    "relatedTopic": "/backend/python/gil-and-asyncio"
+  },
+  "bytecode-gil-switch": {
+    "term": "GIL Switch Interval",
+    "eli5": "The time-slice (default 5 ms, sys.setswitchinterval) after which a thread holding the GIL is asked to hand it over, so threads interleave fairly; a thread that blocks or calls into C code that releases the lock gives it up sooner. It keeps timings fair, not parallel.",
+    "relatedTopic": "/backend/python/gil-and-asyncio"
   }
 }
