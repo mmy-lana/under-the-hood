@@ -2843,5 +2843,30 @@
     "term": "Bridge Method (synthetic)",
     "eli5": "A compiler-generated synthetic method with the erased signature so an override of a generic supertype still dispatches polymorphically — StringBox implementing Comparable<StringBox> gets a hidden `compareTo(Object)` that casts and delegates. Visible via reflection `isBridge()`, javap, and in stack traces.",
     "relatedTopic": "/backend/java/java-generics-type-erasure"
+  },
+  "aspnet-core": {
+    "term": "ASP.NET Core",
+    "eli5": "Microsoft's cross-platform web framework on .NET: the same Kestrel server, middleware pipeline, endpoint routing, DI container, configuration, auth, logging and OpenAPI support underpin both MVC controllers and Minimal APIs; choose the endpoint style per app or mix them.",
+    "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
+  },
+  "minimal-apis": {
+    "term": "Minimal APIs",
+    "eli5": "ASP.NET Core endpoints declared as delegates: `app.MapGet(\"/orders/{id}\", (int id, OrderService svc) => ...)`. Parameters bind from route/query/body/DI by name/type; results are TypedResults/Results; route groups carry prefixes/metadata; endpoint filters wrap handlers; RequestDelegateFactory compiles binders and it is Native AOT friendly. Validation is not automatic on .NET 8/9 (add an endpoint filter/FluentValidation).",
+    "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
+  },
+  "mvc-controllers": {
+    "term": "MVC Controllers (@ApiController)",
+    "eli5": "Controller classes with attribute-routed actions (`[HttpGet(\"{id}\")]`): model binding conventions, automatic DataAnnotations validation → 400 ProblemDetails from ModelStateInvalidFilter, a five-stage filter pipeline (authorization/resource/action/exception/result), [ProducesResponseType], Razor views; mature for large apps and view-based sites, but reflection-heavy and not Native AOT compatible.",
+    "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
+  },
+  "model-binding": {
+    "term": "Model Binding (ASP.NET Core)",
+    "eli5": "Mapping HTTP data into handler/action parameters: MVC binds from route/query/form/header/body via value providers and IModelBinder, with [ApiController] inference and ModelState; Minimal APIs bind by name from route/query, one complex/DTO parameter from the JSON body (System.Text.Json), [FromServices]/[FromKeyedServices] for DI, plus special types (HttpContext, ClaimsPrincipal, CancellationToken).",
+    "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
+  },
+  "endpoint-filter": {
+    "term": "Endpoint Filter (Minimal API)",
+    "eli5": "`AddEndpointFilter` wraps a minimal API handler (or route group) with typed access to its arguments and HttpContext, running before/after the handler and able to short-circuit with an IResult — the Minimal API counterpart of MVC action filters, used for validation, tenancy, auditing and logging after routing.",
+    "relatedTopic": "/backend/dotnet/asp-net-core-minimal-apis-vs-mvc-controllers"
   }
 }
