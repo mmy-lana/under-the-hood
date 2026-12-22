@@ -2943,5 +2943,30 @@
     "term": ".NET Thread Pool",
     "eli5": "A pool of reusable worker threads that run CPU work (Task.Run) and resume continuations when I/O completes; blocking threads (.Result/.Wait) removes workers and starves the pool (slow injection ~1 thread/500ms). Contrast with JS's single thread + event loop (concurrency via I/O callbacks, not parallel JS).",
     "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
+  },
+  "laravel": {
+    "term": "Laravel",
+    "eli5": "The PHP web framework: one front controller (public/index.php), a service container + service providers for wiring, an expressive router with middleware groups and route-model binding, facades for container access, Eloquent ORM, Blade templates, queued jobs and Octane for long-lived workers.",
+    "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
+  },
+  "service-container": {
+    "term": "Laravel Service Container",
+    "eli5": "Laravel's IoC container (Application implements it): auto-wires constructor/method dependencies via reflection; bindings in service providers — bind (new each time), singleton (one per app/worker), scoped (one per request/job, reset by Octane), instance; contextual bindings, extend decorators, resolving callbacks. `app()`/`make()` resolve; facades proxy it statically.",
+    "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
+  },
+  "facade": {
+    "term": "Laravel Facade",
+    "eli5": "A static proxy to a container binding: `Cache::get()`, `DB::table()`, `Auth::user()` resolve their accessor key from the container on first use (cached), so they read like static helpers. Convenient at boundaries, but hidden dependencies and harder tests (use Facade::swap/shouldReceive or inject the service instead).",
+    "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
+  },
+  "request-lifecycle": {
+    "term": "Laravel Request Lifecycle",
+    "eli5": "index.php → bootstrap/app.php builds the Application → handleRequest binds the Request, runs bootstrappers (env, config, exceptions, facades) and registers then boots providers → kernel pipeline (global middleware → router matches route → route/group middleware by priority → SubstituteBindings model binding → controller/closure with container-injected dependencies) → Response prepared → terminate() callbacks. Octane runs the same per-request steps on a long-lived worker.",
+    "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
+  },
+  "octane": {
+    "term": "Laravel Octane",
+    "eli5": "Long-lived workers (Swoole/RoadRunner/FrankenPHP) that keep the bootstrapped application in memory and handle many requests, cutting boot cost. Per-request state must use scoped() bindings/Context store; singletons and statics persist between requests (data-leak bug if request data is stored there); `octane:reload` after deploys, `php artisan optimize` for classic PHP-FPM.",
+    "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
   }
 }
