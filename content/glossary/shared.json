@@ -1068,5 +1068,44 @@
     "term": "Injection Key",
     "eli5": "A symbol-like key that identifies something at runtime and carries its type in the type system, so two provides of the same value type never mix. Vue's InjectionKey and Svelte's createContext both use this idea, and Angular's class tokens are the rougher version of it.",
     "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
+  },
+  "symbol": {
+    "term": "Symbol",
+    "eli5": "A primitive value that is unique on creation: two symbols with the same description are still different. It is used as a property key that can never collide with another library's key, and it is not private — it is simply hard to stumble on.",
+    "equivalents": {
+      "vanilla": "Symbol() / Symbol.for() / well-known symbols",
+      "react": "metadata keys on components for libraries",
+      "angular": "framework metadata keys",
+      "vue": "symbol-keyed InjectionKey",
+      "svelte": "symbol-typed context keys"
+    },
+    "relatedTopic": "/frontend/javascript/symbols-and-iterators-generators"
+  },
+  "well-known-symbol": {
+    "term": "Well-known Symbol",
+    "eli5": "One of the fixed symbols the language itself looks up to let an object customise a core operation: Symbol.iterator for looping, Symbol.toPrimitive for coercion, Symbol.hasInstance for instanceof, Symbol.toStringTag for the printed name.",
+    "relatedTopic": "/frontend/javascript/symbols-and-iterators-generators"
+  },
+  "iterator-protocol": {
+    "term": "Iterator Protocol",
+    "eli5": "The agreement that makes a value loopable: an object has a next method that returns { value, done }. When done becomes true the loop stops. Consumers such as for-of and spread only ever call this one method.",
+    "relatedTopic": "/frontend/javascript/symbols-and-iterators-generators"
+  },
+  "iterable": {
+    "term": "Iterable",
+    "eli5": "An object with a Symbol.iterator method that returns an iterator. Arrays, strings, Maps and Sets are iterable, and for-of, spread, destructuring and Array.from all consume any iterable without needing to know its type.",
+    "relatedTopic": "/frontend/javascript/symbols-and-iterators-generators"
+  },
+  "lazy-sequence": {
+    "term": "Lazy Sequence",
+    "eli5": "A sequence whose items are computed only as they are asked for, rather than all in advance. A generator or a piped iterator can describe an endless or enormous source while using constant memory, because nothing exists until the consumer requests it.",
+    "equivalents": {
+      "vanilla": "generators and iterator helpers",
+      "react": "streaming in an effect or a Suspense data flow",
+      "angular": "RxJS observables as the push-based cousin",
+      "vue": "async iterables consumed in a computed or component",
+      "svelte": "async iterables in an await block"
+    },
+    "relatedTopic": "/frontend/javascript/symbols-and-iterators-generators"
   }
 }

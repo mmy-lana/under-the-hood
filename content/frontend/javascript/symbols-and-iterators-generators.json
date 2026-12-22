@@ -1,0 +1,117 @@
+{
+  "id": "symbols-and-iterators-generators",
+  "title": "Symbols and iterators/generators",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (Symbol, iterators, generators); ES2018+ (async iteration)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "symbols",
+    "iterators",
+    "generators",
+    "well-known-symbols",
+    "for-of",
+    "lazy-evaluation",
+    "async-iteration"
+  ],
+  "prerequisites": [
+    "Objects and prototype lookup: a property is searched on the object and its prototype",
+    "for-of loops and spread: they call something to walk a collection",
+    "Functions and closures: a function value can carry state"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a library where every book is one of a kind, and the librarian stamps each new book with a secret mark only she can make again — no two stamps are ever the same, so nothing can be confused or overwritten, even if two books have the same title. That stamp is a symbol. Now imagine a special kind of book with a button on the cover that reads next page: press it and you get the next page and a note saying whether there are more, until it says you have reached the end. The button, not the pages, is what makes a thing readable; that mechanism is an iterator. And a generator is a book being written while you read it: it pauses after each page and continues from exactly the same place when you press again, which is how you can read forever without printing the whole thing.",
+    "junior": "A [[symbol|symbol]] is a new primitive type whose values are unique: two symbols with the same description are still different keys. That makes symbols useful as property keys that will never collide with another library's key, and they are how JavaScript lets an object customise built-in operations. [[well-known-symbol|Well-known symbols]] are special values for those operations — Symbol.iterator says how the object is walked, Symbol.asyncIterator how it is walked asynchronously, Symbol.toPrimitive how it turns into a number or string, Symbol.hasInstance how instanceof checks it, Symbol.toStringTag what Object.prototype.toString prints. Symbol.for(name) does the reverse of uniqueness and looks a name up in a shared global registry, which is how two iframes can cooperate on the same key. An [[iterable|iterable]] is any object with a method at Symbol.iterator that returns an iterator, and [[iterator-protocol|an iterator is an object with a next method]] returning an object with value and done. Arrays, strings, maps, sets and arguments are iterable, and for-of, spread, destructuring and Array.from all use that protocol, so your own collection becomes a first-class citizen by implementing one method. A [[generator|generator]], written function* and using yield, is a function that produces an iterator without writing next by hand: each yield returns a value and pauses, the next call resumes from that line, and the body does not run at all until the first next call. yield* delegates to another iterable, a generator that returns early runs its finally blocks, and async generators with for await...of do the same for streams of promises.",
+    "senior": "The two features are really one design decision each. Symbols give a language a way to extend objects without owning a namespace: library authors put hooks and metadata behind a symbol key, two libraries cannot collide, and well-known symbols let user objects participate in core language operations. They are not privacy: symbol keys are skipped by JSON stringify and Object.keys, which makes them feel hidden, but Object.getOwnPropertySymbols, Object.assign and object spread all see and copy own enumerable symbol properties, and a description is just a debugging label rather than an identity, so sensitive data belongs in a hash-prefixed private field or a WeakMap. The global registry is the other sword: Symbol.for is deliberately shared by name across realms, which is excellent for cross-frame protocol keys and a collision hazard when two packages pick the same name. On the iterator side the value is [[lazy-sequence|laziness]]: a generator computes the next item only when asked, so a pipeline over a large or infinite source can run in constant memory, and a custom collection can implement one method and immediately work with for-of, destructuring, Array.from and the rest of the language. The costs are easy to underestimate. Generators are single-use: an iterator exhausted once yields nothing after, which is surprising for a method that looks like it returns a collection, so a class that wants repeatable iteration returns a fresh generator from a method instead of returning a stored one. Early exit is the other side of laziness: when a for-of loop breaks or a spread stops, the runtime calls the iterator's return method, and a generator's finally blocks run only because of that, so hand-written iterators with resources to release must implement return themselves. And the protocol must stay honest: a Symbol.iterator method that performs requests, mutates shared state, or yields values depending on the current time turns an ordinary-looking loop into unpredictable behaviour, and the same applies to async generators where errors surface as rejected promises mid-loop. Use generators for pagination, parsing token streams and lazy transformations; use symbols for hooks, metadata keys and customising built-in operations; reach for plain arrays when the data is small and the index matters.",
+    "underTheHood": "A symbol is a unique primitive whose identity lives in the engine: each Symbol() call creates a value that no other value equals, and property lookup with a symbol key uses that identity rather than a string, which is why it can never be shadowed by a same-named string key. Symbol.for consults a document-wide registry in the specification, the only place symbols can be shared across realms by description, while well-known symbols are specified fixed values like Symbol.iterator held by every realm. The iteration protocol is just property lookup: for-of evaluates the expression, looks up Symbol.iterator on it through the prototype chain, calls it with no arguments to get the iterator, then calls next repeatedly, closing the iterator with return on an abrupt exit from the loop body. Spread and destructuring compile through the same steps, which is why a custom iterable works with all of them at once. A generator call does not run its body: it creates an iterator that owns a suspended execution context, with its local variables stored in a heap context rather than on the stack, and [[GeneratorState]] moving from suspended to executing to completed each time the caller asks for the next value; yield suspends the frame, sends a value out, and optionally receives one back as the result of the next call. This is the very mechanism async functions are built on: the state machine and the suspension point are the generator's, joined to promises. Async iteration adds a second protocol at Symbol.asyncIterator whose next returns a promise, which for-await...of awaits at each step, and yield* forwards next and return calls to the inner iterator so cleanup still reaches nested generators."
+  },
+  "rosettaStone": {
+    "react": "React neither renders iterables directly nor relies on Symbol.iterator: children are arrays handled by React's own traversal, a generator handed as children is not supported without Array.from, while a generator or async generator is common in a custom hook that produces a stream of values. Symbols mostly appear as library metadata keys on component types or props.",
+    "angular": "RxJS observables are the framework's stream of values over time, where a JavaScript iterable is its pull-based mirror, and for await...of can consume an async generator directly in an async method. The @for block walks arrays and iterables, and a custom iterable makes a domain collection usable in a template without copying.",
+    "vue": "v-for works over arrays, objects and numbers, and a custom iterable is rendered by converting it with Array.from in a computed when needed. provide and inject often use an InjectionKey, which is a symbol-based nominal key, and reactive lists are typically plain arrays rather than generators to keep reactivity tracking simple.",
+    "svelte": "An {#each} block walks arrays, and a custom iterable is usually turned into an array in a $derived before rendering. Runes and stores deal in values rather than iterators, while libraries that stream data expose async iterables and the template consumes them through an await block or a component."
+  },
+  "codeComparison": {
+    "title": "Eager traversal that builds an array vs a lazy generator",
+    "summary": "The first version walks the whole tree, copies every node into an array, and cannot stop early or handle an endless source. The generator version yields one result at a time, works with for-of and spread without a supporting API, and stops when the caller stops asking.",
+    "legacyOrBad": {
+      "label": "Walking everything into an array",
+      "snippet": "function ids(root) {\n  const out = [];\n  walk(root, (n) => out.push(n.id)); // ❌ whole tree, one array\n  return out;\n}",
+      "fullFile": {
+        "filename": "tree-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: the whole tree is visited and copied before the caller can use\n// the first result, and there is no way to stop early.\nfunction walk(node, visit) {\n  visit(node);\n  for (const child of node.children ?? []) {\n    walk(child, visit);\n  }\n}\n\nfunction treeIds(root) {\n  const ids = [];\n  // ❌ 1. Every node is copied into an array even if the caller needs one.\n  walk(root, function (node) {\n    ids.push(node.id);\n  });\n  return ids;\n}\n\n// ❌ 2. A search cannot stop early: the full copy is built first.\nconst firstMatch = treeIds(bigTree).find(function (id) {\n  return id === targetId;\n});\n\n// ❌ 3. There is no protocol to plug into: nothing about this collection\n//    works with for-of, spread or destructuring unless the array is built.\n// ❌ 4. And an endless source — a feed that keeps appending nodes, a\n//    paginated API — has nothing like this that can work at all.\n\n// ❌ 5. Recursion still limits how deep the tree may be.\nfunction walkDeep(node, visit) {\n  visit(node);\n  for (const child of node.children ?? []) walkDeep(child, visit);\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "A generator that yields, plus a custom iterable",
+      "snippet": "function* walk(node) {\n  yield node;\n  for (const child of node.children ?? []) yield* walk(child);\n}\nfor (const node of walk(root)) if (node.id === target) break; // ✅ lazy",
+      "fullFile": {
+        "filename": "tree-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: a generator yields one node at a time. Nothing runs until the\n// caller asks for the first value, and nothing is built in advance.\nfunction* walk(node) {\n  yield node; // ✅ pauses here until the next call to next()\n  for (const child of node.children ?? []) {\n    yield* walk(child); // ✅ delegates to the child's generator\n  }\n}\n\n// ✅ It works with every protocol consumer for free.\nconst root = { id: 1, children: [{ id: 2, children: [] }, { id: 3, children: [] }] };\n\nfor (const node of walk(root)) {\n  if (node.id === 2) break; // ✅ stops the walk; the remaining nodes are never\n  // visited, and the generator's finally blocks (if any) would run here.\n}\n\nconst ids = [...walk(root)].map((node) => node.id); // ✅ spread consumes a generator\nconst [first] = walk(root); // ✅ destructuring uses the iterator protocol\n\n// ✅ A class can be iterable with one method, and still be repeatable by\n// returning a fresh generator on each call.\nclass Tree {\n  constructor(root) {\n    this.root = root;\n  }\n  *[Symbol.iterator]() {\n    yield* walk(this.root);\n  }\n}\n\nconst tree = new Tree(root);\nfor (const node of tree) { /* … */ } // ✅ for-of only asks for Symbol.iterator\n\n// ✅ Lazy pipelines keep memory flat and can even be endless until the client\n// stops asking:\nfunction* take(count, source) {\n  let seen = 0;\n  for (const value of source) {\n    if (seen >= count) return;\n    seen += 1;\n    yield value;\n  }\n}\n\nconst firstTwo = [...take(2, walk(root))]; // ✅ only two nodes ever requested"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is a Symbol, and can it be used to make a property private?",
+      "contextIntro": "A question where the answer is a precise no, plus the exact reason, and it separates people who reach for symbols as privacy from people who know about serialization and enumeration.",
+      "detailedAnswer": "A symbol is a primitive value that is unique on creation: two calls with the same description produce different values, and a property keyed by a symbol can never collide with a string key or another library's symbol. It is not privacy. Symbol keys are hidden from JSON.stringify and from Object.keys, which makes them look private, but Object.getOwnPropertySymbols lists them, and Object.assign and object spread both copy own enumerable symbol properties, so anything that walks own properties sees them. The description passed to Symbol() is only a debugging label and does not affect identity, and Symbol.for shares a symbol by name in a global registry, which is the opposite of privacy. Real privacy needs hash-prefixed class fields or a WeakMap keyed by the object.",
+      "trapWarning": "The junior answer is that symbol properties are private because they do not show up in a loop. The second trap is expecting two symbols with the same description to be equal. The third is believing Symbol.for is a way to hide a key when it is a way to share one across realms."
+    },
+    {
+      "question": "What makes an object iterable in JavaScript, and how do for-of, spread and destructuring find that out?",
+      "contextIntro": "This checks the mechanics of the protocol rather than a loose sense that it has a next method.",
+      "detailedAnswer": "An object is iterable when it has a method at the symbol key Symbol.iterator that returns an iterator, and an iterator is an object with a next method returning { value, done }. for-of, spread, destructuring, Array.from and Promise combinators all look up Symbol.iterator on the value, through the prototype chain, call it with no arguments to get an iterator, then call next repeatedly until done is true; on an abrupt exit they call the iterator's return method if it exists. A class becomes iterable by defining a generator method at Symbol.iterator, and because the protocol is shared those consumers all work in the same way. Having a method called next is not enough without the symbol key: the lookup simply will not find it and the value will be treated as not iterable.",
+      "trapWarning": "The junior answer is that any object with a next method is an iterator, which is true of the iterator half but not enough to make it usable in a loop. The second trap is implementing Symbol.iterator but forgetting to return an object with next. The third is expect a plain object to be iterable by default, when a plain object has no Symbol.iterator and needs Object.keys or a values wrapper."
+    },
+    {
+      "question": "What is the difference between a generator function and a function that returns an array? When does the generator body run?",
+      "contextIntro": "This is the question that separates someone who has used yield from someone who knows a generator is a suspending function, not an array factory.",
+      "detailedAnswer": "A generator function returns an iterator immediately without running its body; the body starts only when the consumer calls next for the first time, and each yield suspends execution exactly there, returning the yielded value to the caller. The next call resumes after that yield, which is why a generator can produce an endless sequence lazily and why each value is computed only when the consumer asks for it. It is also single-use: once done, a generator will not restart, so a method that returns a fresh generator is the way to make a collection repeatable. A function that returns an array has run to completion before it returns, holds every element in memory, and cannot represent a source that is larger than memory or infinite.",
+      "trapWarning": "The junior answer is that the body runs when the generator is called, which loses the whole point of laziness. The second trap is treating a generator object as reusable, when the second loop over it yields nothing. The third is assuming a generator has no cost: each yield suspends and stores its frame in the heap, so a per-item yield in a very hot loop is more expensive than an index over an array."
+    },
+    {
+      "question": "When is an iterator's return method called, and why should a hand-written iterator implement it?",
+      "contextIntro": "A deeper protocol question that shows whether the candidate understands cleanup in loops that exit early.",
+      "detailedAnswer": "The consumer calls the iterator's return method when it exits early: a break or return or throw inside a for-of body, and some other consumers when they stop before done. In a generator, that resume runs finally blocks, so cleanup written in a finally inside a generator happens even when the caller stops early. A hand-written iterator with resources to release, such as a file handle, a lock or a subscription, should implement return to release them, because otherwise an early exit from a loop leaks them. The protocol makes return optional, which is why library code cannot assume it exists, and it is harmless to call only if it really does clean up rather than changing state.",
+      "trapWarning": "The junior answer is that iterators always clean up after themselves, which is only true when return or finally is implemented. The second trap is believing return runs only when the loop reaches the end, when it is exactly the early exit case. The third is implementing return in a generator by hand when a finally block already covers the same path."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const a = Symbol('id'); const b = Symbol('id'); a === b and Object.keys({ [a]: 1 }) — what is true?",
+      "options": [
+        "a === b is true, and the key appears in Object.keys",
+        "a === b is false, and the symbol key does not appear in Object.keys",
+        "a === b is true, and the key is hidden only in strict mode",
+        "a === b is false, and the symbol key appears in JSON.stringify"
+      ],
+      "correctIndex": 1,
+      "explanation": "Every Symbol() call creates a unique value regardless of its description, so two symbols are never equal. Symbol-keyed properties are skipped by Object.keys and JSON.stringify, which is why they are easy to mistake for private, though Object.getOwnPropertySymbols lists them."
+    },
+    {
+      "question": "class Range { constructor(n) { this.n = n; } } — what must Range define to work with for (const x of new Range(3))?",
+      "options": [
+        "a method named next returning values",
+        "a property called length and numeric indices",
+        "a method at Symbol.iterator returning an object with a next method",
+        "nothing, any object with numeric indices is iterable"
+      ],
+      "correctIndex": 2,
+      "explanation": "for-of looks up Symbol.iterator on the object, calls it to get an iterator, and reads { value, done } from each next() call. A generator method at that symbol key is the shortest way to satisfy it, and then spread, destructuring and Array.from work as well."
+    },
+    {
+      "question": "function* gen() { yield 1; yield 2; } const it = gen(); — what happens before the first next() call?",
+      "options": [
+        "The body has not run at all; nothing is yielded until next() is called",
+        "The body runs until the first yield and pauses there",
+        "The body runs to completion and the results are stored",
+        "It throws, because a generator can only be used once per line"
+      ],
+      "correctIndex": 0,
+      "explanation": "Calling a generator function creates a suspended iterator without running the body. The body starts on the first next(), pauses at the first yield, and resumes from that point on the next call — the laziness that lets a generator describe an endless sequence."
+    }
+  ]
+}
