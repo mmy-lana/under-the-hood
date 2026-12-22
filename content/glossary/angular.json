@@ -293,5 +293,42 @@
     "term": "ngTemplateOutlet",
     "eli5": "An Angular directive that renders an ng-template with a context object at a chosen place, which is how a component renders content that is conditional or repeated — Angular's equivalent of a render prop.",
     "relatedTopic": "/frontend/angular/content-projection-vs-react-children"
+  },
+  "router-guard": {
+    "term": "Router Guard",
+    "eli5": "A function the Angular router runs before activating or leaving a route, deciding whether the navigation may proceed. Returning true allows it, false cancels it, and a UrlTree redirects to another route. They are declared per route in the canActivate or canMatch lists.",
+    "equivalents": {
+      "react": "a route wrapper component that redirects",
+      "vue": "a beforeEach navigation guard",
+      "svelte": "a load function that throws a redirect",
+      "vanilla": "a check at the top of a route handler"
+    },
+    "relatedTopic": "/frontend/angular/router-functional-guards-resolvers"
+  },
+  "can-activate-fn": {
+    "term": "CanActivateFn",
+    "eli5": "The function type of a modern Angular route guard: it receives the route and state snapshots and returns a boolean, a UrlTree to redirect, or an observable/promise of those. Being a plain function, it uses inject() for dependencies.",
+    "relatedTopic": "/frontend/angular/router-functional-guards-resolvers"
+  },
+  "resolve-fn": {
+    "term": "ResolveFn",
+    "eli5": "The function type of a modern Angular route resolver. It runs before the route activates and puts its resolved value on the route's data, so the component gets data that is already loaded instead of an empty screen.",
+    "relatedTopic": "/frontend/angular/router-functional-guards-resolvers"
+  },
+  "url-tree": {
+    "term": "UrlTree",
+    "eli5": "The router's parsed representation of a navigation target. A guard returning one tells the router to cancel the current navigation and redirect to that target — which is different from returning false, which simply cancels.",
+    "relatedTopic": "/frontend/angular/router-functional-guards-resolvers"
+  },
+  "lazy-route": {
+    "term": "Lazy Route",
+    "eli5": "A route whose component or child routes are not imported until the user navigates to it. In modern Angular it uses loadComponent or loadChildren with a dynamic import, so the router fetches that chunk on demand and builds the rest of the route from it.",
+    "equivalents": {
+      "react": "React.lazy with a Suspense fallback",
+      "vue": "defineAsyncComponent or a lazy route import",
+      "svelte": "an awaited import in a load function",
+      "vanilla": "a dynamic import before rendering"
+    },
+    "relatedTopic": "/frontend/angular/standalone-component-module-tree"
   }
 }

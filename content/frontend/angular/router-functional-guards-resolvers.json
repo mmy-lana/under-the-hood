@@ -5,21 +5,11 @@
   "subcategory": "angular",
   "versionContext": "Angular 15+ (functional guards/resolvers)",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "angular",
-    "router",
-    "guards",
-    "resolvers",
-    "CanActivateFn",
-    "functional"
-  ],
-  "prerequisites": [
-    "Angular Router basics (routes, guards)",
-    "Understanding of inject() and DI"
-  ],
+  "tags": ["angular", "router", "guards", "resolvers", "CanActivateFn", "functional"],
+  "prerequisites": ["Angular Router basics (routes, guards)", "Understanding of inject() and DI"],
   "progressiveExplaining": {
     "eli5": "The old way to have a door check who can enter was to assign a dedicated employee to stand at that door. The new way is to write a simple instruction card that says 'check the badge, then let them in' and pin it to the door. The card is lighter, easier to copy to other doors, and can be thrown away when the door changes. No employee uniform, no training — just a note that can be read by any doorman.",
-    "junior": "Angular guards/resolvers can be plain functions now: export const authGuard: CanActivateFn = () => inject(AuthService).isLoggedIn();. Register them directly in the route: { path: 'admin', canActivate: [authGuard] }. Functional guards can return boolean, UrlTree, or Observable/Promise of those. Resolvers: const userResolver: ResolveFn<User> = () => inject(UserService).load();. They use inject() for DI, so no @Injectable class or constructor boilerplate. They compose better: canActivate: [authGuard, roleGuard] runs them in order.",
+    "junior": "Angular [[router-guard|guards/resolvers]] can be plain functions now: export const authGuard: [[can-activate-fn|CanActivateFn]] = () => inject(AuthService).isLoggedIn();. Register them directly in the route: { path: 'admin', canActivate: [authGuard] }. Functional guards can return boolean, [[url-tree|UrlTree]], or Observable/Promise of those. Resolvers: const userResolver: [[resolve-fn|ResolveFn]]<User> = () => inject(UserService).load();. They use inject() for DI, so no @Injectable class or constructor boilerplate. They compose better: canActivate: [authGuard, roleGuard] runs them in order.",
     "senior": "Architecturally, functional guards are just functions executed by the router's guards pipeline; they receive a route/state snapshot argument. They are tree-shakable (no class registration needed), work seamlessly with inject(), and make guard logic composable and testable as pure functions. The router resolves them at navigation time: for canActivate, the pipeline awaits the returned boolean/UrlTree/Observable/Promise, and a false or UrlTree blocks or redirects the navigation. Resolvers run before activation, and their returned values are stored in the ActivatedRouteSnapshot.data. The functional form is now the recommended pattern; class guards remain supported.",
     "underTheHood": "When navigating, the router builds an ActivationStart flow: it collects the guard functions from the matched route configs (canActivate/canActivateChild/canDeactivate/canLoad/resolve) and runs them in order, per level. For each guard, it calls the function with the ActivatedRouteSnapshot and RouterStateSnapshot, then handles the return type via a coercion utility: boolean → proceed/block, UrlTree → redirect (the router sets a navigation to that tree), Promise/Observable → subscribed/awaited. If any guard returns false or a UrlTree, the navigation is cancelled/redirected and the router emits NavigationCancel. Resolver results are assigned to snapshot.data after all guards pass, before the component is created."
   },
