@@ -3243,5 +3243,30 @@
     "term": "Ktor",
     "eli5": "JetBrains' Kotlin-first, coroutine-based web framework (no Spring container): `Application.module()` + `install(ContentNegotiation/StatusPages/CallLogging/CORS/Authentication/RateLimit)` + `routing { get(\"/orders/{id}\") { call.parameters; call.receive<T>(); call.respond(...) } }`; engines Netty/CIO; kotlinx.serialization DTOs; DI manual/Koin, DB Exposed/JOOQ/Hibernate; `testApplication`; Ktor client. Lightweight microservices/KMP/streaming, but lacks Spring Security/Data/Actuator/Batch equivalents.",
     "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
+  },
+  "elixir": {
+    "term": "Elixir",
+    "eli5": "Functional language on the Erlang VM (BEAM): immutable data, pattern matching, pipe operator, macros/DSLs, Mix build tool (Hex deps, `mix test`, `mix release`), Phoenix/Ecto/LiveView/Channels/Oban/Broadway ecosystem; millions of isolated lightweight processes with mailboxes, supervision trees, per-process GC and location-transparent clustering. Dynamic typing with `@spec`/Dialyzer + gradual set-theoretic types arriving (1.17+).",
+    "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
+  },
+  "beam": {
+    "term": "BEAM (Erlang VM)",
+    "eli5": "Erlang's bytecode VM executing Elixir and Erlang: user-space preemptive processes (reduction-based fairness, one scheduler per core + dirty schedulers), per-process generational GC (no global pauses), message mailboxes (terms copied; big refc binaries shared zero-copy), ETS off-heap tables, hot code loading, distribution protocol over TCP (epmd + cookie). No mainstream JIT; excellent for high-concurrency I/O and low tail latency, not raw CPU indices.",
+    "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
+  },
+  "actor-model": {
+    "term": "Actor Model",
+    "eli5": "Concurrency model where the unit is an isolated actor (BEAM process) with private state, a mailbox, and a PID; actors change state only in response to messages and communicate exclusively by sending immutable messages (no shared memory → no locks/data races), with links/monitors for failure signals and supervision hierarchies to restart crashed actors; location-transparent over nodes. Erlang/OTP and Akka are the canonical implementations.",
+    "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
+  },
+  "otp": {
+    "term": "OTP (Open Telecom Platform)",
+    "eli5": "Erlang's standard library + design patterns for fault-tolerant systems: behaviours (`GenServer` callbacks call/cast/info, `Supervisor`, `DynamicSupervisor`, `PartitionSupervisor`, `Task`, `Task.Supervisor`, `Agent`, `Registry`, `ETS`), supervision trees with strategies/restart intensities, location-transparent clustering, hot upgrades, `:observer`/`:telemetry`. Backbone of Phoenix, Oban, RabbitMQ; 'let it crash' works because OTP isolates and restarts.",
+    "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
+  },
+  "phoenix": {
+    "term": "Phoenix",
+    "eli5": "Elixir web framework on Cowboy/Bandit: Plug pipelines, router/controllers, Ecto DB (Postgres, explicit preloads, changesets, Multi transactions), HEEx templates, Channels (per-connection WebSocket processes + PubSub), Presence CRDT, and LiveView — server-rendered pages backed by a process per connected tab sending HEEx diffs over WebSocket (live dashboards/collab UIs without an SPA); one process per request/connection scales to huge fan-out; mix generators/phx.gen.auth; releases + libcluster.",
+    "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
   }
 }
