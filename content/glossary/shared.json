@@ -2418,5 +2418,30 @@
     "term": "Wrapper / Adapter Component",
     "eli5": "A thin component around a library component that fixes product conventions (defaults, analytics, fixed variants, theme mapping) without forking the library — the preferred way to customize third-party UI.",
     "relatedTopic": "/frontend/architecture/design-systems-and-component-libraries"
+  },
+  "micro-frontend": {
+    "term": "Micro-Frontend",
+    "eli5": "An independently developed, deployed and owned slice of a frontend (a business domain like checkout), composed with others at build time (monorepo package) or runtime (Module Federation, single-spa, multi-zones, iframes). An organisational trade-off: team autonomy for runtime/consistency overhead.",
+    "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
+  },
+  "module-federation": {
+    "term": "Module Federation",
+    "eli5": "Webpack 5/Rspack (and Vite plugin) runtime module sharing: a host consumes modules a remote exposes via remoteEntry.js, with shared dependencies negotiated by version range and singleton flags. Powerful but adds remote-entry waterfalls and version-skew pitfalls.",
+    "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
+  },
+  "single-spa": {
+    "term": "single-spa",
+    "eli5": "A route-level orchestrator: a root config registers independently built apps with activity functions and mount/unmount lifecycles, wrapped per framework (single-spa-react/vue/angular); apps load via import maps or federation and mount into the page for their URL prefix.",
+    "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
+  },
+  "multi-zones": {
+    "term": "Multi-Zones",
+    "eli5": "Server/proxy composition (e.g. Next.js multi-zones): independently deployed apps mapped to URL path prefixes by an edge/router with shared parent-domain cookies; navigation between zones is a full page load rather than shared client routing.",
+    "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
+  },
+  "strangle-pattern": {
+    "term": "Strangler Pattern",
+    "eli5": "Incrementally replacing a legacy app: a shell/router sends some paths to the old app and others to new slices, migrating one domain at a time with flags and rollback per route until the legacy paths are removed — safer than a big-bang rewrite.",
+    "relatedTopic": "/frontend/architecture/micro-frontends-when-they-help-and-when-they-hurt"
   }
 }
