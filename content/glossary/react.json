@@ -171,5 +171,37 @@
       "svelte": "$derived tracks its dependencies automatically"
     },
     "relatedTopic": "/frontend/react/usememo-vs-usecallback"
+  },
+  "use-reducer": {
+    "term": "useReducer",
+    "eli5": "A React hook that keeps state in one object and changes it only through a pure function from state and action to next state. Handlers call dispatch with an action, and the reducer decides what the new state is.",
+    "equivalents": {
+      "angular": "signal update plus a store pattern (NgRx, signal store)",
+      "vue": "a Pinia action mutating state (not pure)",
+      "svelte": "a $state class with methods",
+      "vanilla": "a plain reducer function called by hand"
+    },
+    "relatedTopic": "/frontend/react/usereducer-vs-usestate"
+  },
+  "dispatch": {
+    "term": "dispatch",
+    "eli5": "The function useReducer returns to request a change. It queues an action on the hook's update queue and returns undefined, and its identity never changes between renders, so it is safe to pass anywhere.",
+    "relatedTopic": "/frontend/react/usereducer-vs-usestate"
+  },
+  "reducer-action": {
+    "term": "Action (Reducer)",
+    "eli5": "The plain object describing what happened, usually a type string plus a payload: { type: 'add', text }. Because it is data, it can be logged, replayed, union-typed and tested without a component.",
+    "relatedTopic": "/frontend/react/usereducer-vs-usestate"
+  },
+  "lazy-initialiser": {
+    "term": "Lazy Initialiser",
+    "eli5": "The third argument to useReducer (and the function form of useState) that computes the starting state once on mount instead of on every render. Used for values built from props, local storage or other costly work.",
+    "equivalents": {
+      "react": "useState(() => value) and useReducer(reducer, arg, init)",
+      "angular": "a signal initial value computed in the constructor",
+      "vue": "ref(value) with a one-time setup call",
+      "svelte": "an initial $state value set once in the script"
+    },
+    "relatedTopic": "/frontend/react/usereducer-vs-usestate"
   }
 }
