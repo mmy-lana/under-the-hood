@@ -20,5 +20,26 @@
       "vue": "A scheduler queue flushing render effects"
     },
     "relatedTopic": "/frontend/svelte/svelte-compiler-ast-analysis"
+  },
+  "svelte-compiler": {
+    "term": "Svelte Compiler",
+    "eli5": "The build-time program that reads a .svelte file and emits plain JavaScript that creates the DOM and updates only the nodes whose inputs changed. It performs the dependency analysis a virtual DOM runtime would otherwise do on every update.",
+    "equivalents": {
+      "react": "no compiler-level template — the runtime reconciles; the React Compiler adds memoisation",
+      "vue": "template compiler produces a render function plus patch flags, but a runtime still patches a VNode tree",
+      "angular": "template compiler produces Ivy instructions, still walked by change detection",
+      "vanilla": "you write the update code by hand"
+    },
+    "relatedTopic": "/frontend/svelte/svelte-compiler-ast-analysis"
+  },
+  "compiled-update-block": {
+    "term": "Compiled Update Block",
+    "eli5": "The code the Svelte compiler emits for one reactive fragment of a template, so when a value changes it runs only the instructions for the nodes that read it. Svelte 4 used update functions per binding; Svelte 5 turns them into fine-grained signal effects.",
+    "relatedTopic": "/frontend/svelte/svelte-compiler-ast-analysis"
+  },
+  "dirty-flag": {
+    "term": "Dirty Flag",
+    "eli5": "A marker set on the component or signal that owns a value when it changes, telling the scheduler the update blocks that depend on it need to run. Vue marks effects dirty, Svelte marks fragments dirty, React relies on scheduled renders instead.",
+    "relatedTopic": "/frontend/svelte/no-virtual-dom"
   }
 }

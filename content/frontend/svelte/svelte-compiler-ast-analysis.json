@@ -5,21 +5,11 @@
   "subcategory": "svelte",
   "versionContext": "Svelte 5 (compiler)",
   "lastUpdated": "2026-08-31",
-  "tags": [
-    "svelte",
-    "compiler",
-    "ast",
-    "parser",
-    "lowering",
-    "codegen"
-  ],
-  "prerequisites": [
-    "Svelte component syntax",
-    "Understanding of compilers and ASTs"
-  ],
+  "tags": ["svelte", "compiler", "ast", "parser", "lowering", "codegen"],
+  "prerequisites": ["Svelte component syntax", "Understanding of compilers and ASTs"],
   "progressiveExplaining": {
     "eli5": "A translator takes a play written in stage directions and turns it into precise actor instructions. First they read the whole script and build a map of every scene, prop, and line (the parsing step). Then they rewrite the script into plain, executable instructions for the stagehands (the lowering step): every 'when the bell rings, the curtain rises' becomes a numbered cue. The map tells the translator which lines depend on which props, so the cues are exact. That map and rewriting is what this translation tool does for a Svelte play.",
-    "junior": "Svelte compiles your .svelte files into plain JavaScript at build time — there's no runtime framework interpreting your markup. The compiler: (1) parses the template into an AST, (2) analyzes which variables are reactive (read/written in the template), (3) transforms the component into JS that creates DOM nodes and updates them directly. The output includes a create function (initial DOM) and update functions per reactive binding. Svelte 5 also transforms runes ($state, $derived, $effect) into signal calls. You can inspect the output with the Svelte REPL's 'JS output' tab.",
+    "junior": "Svelte [[svelte-compiler|compiles your .svelte files]] into plain JavaScript at build time — there's no runtime framework interpreting your markup. The compiler: (1) parses the template into an AST, (2) analyzes which variables are reactive (read/written in the template), (3) transforms the component into JS that creates DOM nodes and updates them directly. The output includes a create function (initial DOM) and update functions per reactive binding. Svelte 5 also transforms runes ($state, $derived, $effect) into signal calls. You can inspect the output with the Svelte REPL's 'JS output' tab.",
     "senior": "Architecturally, the Svelte compiler is a multi-pass pipeline: parse → analyze → transform → generate. The parser produces an AST mixing HTML structure and JS expressions. The analyzer performs dependency analysis: it determines which top-level variables are referenced in the template and whether they're assigned (making them reactive). Code generation then emits minimal DOM instructions: template literals or createElement calls for the static skeleton, and targeted update statements for each reactive value (rather than a full re-render). This 'compile-time reactivity' is why Svelte has no Virtual DOM and no runtime diffing.",
     "underTheHood": "The compiler uses acorn to parse <script> content and a custom HTML/template parser (with re-parsing of attribute expressions) to build the template AST. In Svelte 5, runes analysis marks variable declarations: $state → signal(initial), $derived → derived(getter), $effect → effect(fn). The component's render is lowered to a createRoot + render effect that contains imperative DOM creation (using template element cloning in compiled output) and effect-based updates. Reactive assignments in Svelte 4 triggered whole-component invalidation with a dirty-check set; Svelte 5 runes produce granular signal dependencies. The generator prints the final JS with source maps and tree-shakeable imports."
   },
