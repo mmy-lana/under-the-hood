@@ -2818,5 +2818,30 @@
     "term": "DTO (Data Transfer Object)",
     "eli5": "Records that form the API contract: request DTOs declare only client-settable fields and carry Bean Validation constraints (prevents over-posting); response DTOs expose only public fields (no internal cost/version/flags). Mapped from entities in the service (static from() or MapStruct), never exposing JPA entities/lazy proxies to Jackson.",
     "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
+  },
+  "generics": {
+    "term": "Java Generics",
+    "eli5": "Type parameters on classes, interfaces and methods (Box<T>, List<String>, <T> T first(List<T>), bounds T extends Number) that give compile-time type safety for collections and reusable algorithms — checked by javac, then erased from bytecode. Wildcards (? extends/? super) make generic APIs flexible; generics are invariant, unlike arrays.",
+    "relatedTopic": "/backend/java/java-generics-type-erasure"
+  },
+  "wildcards": {
+    "term": "Wildcards (? extends / ? super)",
+    "eli5": "Type-argument placeholders in generic APIs: `? extends Number` reads Numbers from any List<Integer>/List<Double> (producer), `? super Integer` lets you write Integers into a List<Object>/List<Number> (consumer), `?` accepts any list but reads only Object. Rule: PECS — Producer Extends, Consumer Super; avoid wildcards in return types.",
+    "relatedTopic": "/backend/java/java-generics-type-erasure"
+  },
+  "pecs": {
+    "term": "PECS (Producer Extends, Consumer Super)",
+    "eli5": "The wildcard design rule: use `? extends T` for parameters you only read from (producers), `? super T` for parameters you only write to (consumers) — e.g. Collections.copy(List<? super T> dest, List<? extends T> src) and Comparable<? super T>. Use a named type parameter when the type appears multiple times or needs bounds.",
+    "relatedTopic": "/backend/java/java-generics-type-erasure"
+  },
+  "reified-generics": {
+    "term": "Reified vs Erased Generics",
+    "eli5": "Erased (Java/TypeScript): type arguments vanish at runtime (casts inserted, Signature attributes kept for reflection; needs Class<T>/TypeReference tokens). Reified (C#/.NET CLR): type arguments exist at runtime (typeof(List<string>), is List<string>, new T(); Kotlin's `inline reified` is call-site sugar on an erased JVM). Rust monomorphises instead.",
+    "relatedTopic": "/backend/java/java-generics-type-erasure"
+  },
+  "bridge-method": {
+    "term": "Bridge Method (synthetic)",
+    "eli5": "A compiler-generated synthetic method with the erased signature so an override of a generic supertype still dispatches polymorphically — StringBox implementing Comparable<StringBox> gets a hidden `compareTo(Object)` that casts and delegates. Visible via reflection `isBridge()`, javap, and in stack traces.",
+    "relatedTopic": "/backend/java/java-generics-type-erasure"
   }
 }
