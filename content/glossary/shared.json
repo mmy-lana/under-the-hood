@@ -2228,5 +2228,30 @@
     "term": "JWKS (JSON Web Key Set)",
     "eli5": "The endpoint where an issuer publishes the public keys used to verify its JWTs, keyed by `kid` so keys can rotate. Verifying services cache it (and refresh on unknown kid); the browser is not the verifier and never needs it for security.",
     "relatedTopic": "/frontend/browser/jwt-auth-flow-from-the-frontend-s-perspective"
+  },
+  "oauth2": {
+    "term": "OAuth 2.0",
+    "eli5": "A delegated authorization protocol: an app obtains an access token to call an API on the user's behalf without seeing the password. Roles: user, client app, authorization server/identity provider, resource server. It answers 'what may this app do', not 'who is the user'.",
+    "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
+  },
+  "oidc": {
+    "term": "OpenID Connect (OIDC)",
+    "eli5": "An authentication layer on OAuth 2.0: the identity provider issues a signed ID token (JWT) telling the client who the user is, alongside the access token. 'Sign in with Google' is OIDC over the Authorization Code + PKCE flow.",
+    "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
+  },
+  "authorization-code": {
+    "term": "Authorization Code",
+    "eli5": "A short-lived, single-use code the provider redirects back to the app after login; the app exchanges it at the token endpoint (with its client credentials and PKCE verifier) for tokens. Tokens stay out of the browser URL this way.",
+    "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
+  },
+  "pkce": {
+    "term": "PKCE",
+    "eli5": "Proof Key for Code Exchange: the client sends a hashed random challenge with the authorization request and the original verifier with the token exchange, binding the code to the client that started the flow so an intercepted code cannot be redeemed — essential for public clients (SPAs, mobile), recommended for all.",
+    "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
+  },
+  "id-token": {
+    "term": "ID Token",
+    "eli5": "An OIDC JWT identifying the user to the client: sub, iss, aud (your client_id), exp, nonce and profile claims, signed by the provider. The server verifies signature/issuer/audience/expiry/nonce before trusting it; it is not an API access token.",
+    "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
   }
 }
