@@ -1401,5 +1401,25 @@
     "term": "storageState",
     "eli5": "Playwright's saved snapshot of cookies and localStorage from an authenticated session that a test context can start with, so tests skip the UI login and run independently. Cypress does the same with cy.session.",
     "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
+  },
+  "snapshot-test": {
+    "term": "Snapshot Test",
+    "eli5": "A test that records the serialised output of code on the first run and fails when it later differs, offering an update flag to accept a new baseline. It asserts that output equals what was accepted before — it has no opinion about what is right.",
+    "relatedTopic": "/frontend/testing/snapshot-testing-when-it-helps-and-when-it-s-a-trap"
+  },
+  "inline-snapshot": {
+    "term": "Inline Snapshot",
+    "eli5": "A snapshot stored as a literal directly in the test file (toMatchInlineSnapshot) instead of a separate file. It shows up in the diff next to the test, so reviewers actually read it.",
+    "relatedTopic": "/frontend/testing/snapshot-testing-when-it-helps-and-when-it-s-a-trap"
+  },
+  "golden-master": {
+    "term": "Golden Master / Characterization Test",
+    "eli5": "A test that pins a system's current output as the reference — often for legacy or generated code with no specification. Snapshots and golden files are how it is recorded; the value is that any change becomes a reviewable diff.",
+    "relatedTopic": "/frontend/testing/snapshot-testing-when-it-helps-and-when-it-s-a-trap"
+  },
+  "visual-regression": {
+    "term": "Visual Regression Testing",
+    "eli5": "Screenshot diffing in a real browser against reviewed baseline images, catching layout, colour and responsive breakage that text snapshots cannot see. It is a separate tool from the test runner and needs stable fonts, data and disabled animations.",
+    "relatedTopic": "/frontend/testing/snapshot-testing-when-it-helps-and-when-it-s-a-trap"
   }
 }
