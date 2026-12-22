@@ -1,0 +1,116 @@
+{
+  "id": "pure-functions-and-immutability",
+  "title": "Pure functions and immutability",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (spread, Object.freeze); ES2022 Object.hasOwn",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "pure-functions",
+    "side-effects",
+    "immutability",
+    "referential-transparency",
+    "testing",
+    "structural-sharing"
+  ],
+  "prerequisites": [
+    "Functions as values: passing callbacks and returning functions",
+    "Objects and arrays: what assignment copies and what it shares",
+    "The difference between a value and a reference"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a vending machine versus a shared coffee pot. The vending machine is pure: press B4, get the same snack every single time, and nothing about the machine changes because of your press. The coffee pot is impure: pressing the button gives you less coffee for the next person, may overflow the tray if someone is already pouring, and behaves differently depending on what time of day it is. A pure function is the vending machine. Immutability is the rule that you never refill the machine while someone is reading the label — you build a fresh machine with the new contents instead, so anybody still holding the old one sees exactly what they had before.",
+    "junior": "A [[pure-function|pure function]] has two properties: the same arguments always produce the same result, and it changes nothing outside itself — no [[side-effect|side effect]]. That means no writing to its arguments, no touching globals or the DOM, no Date.now or Math.random, no network or storage. A function that pushes into an array it received is impure even though it also returns a value, because the caller's array changed too. [[immutability|Immutability]] is the companion habit: instead of changing data in place, return new data — [...list, item] instead of list.push(item), toSorted instead of sort, object spread instead of assigning a property. This is not merely etiquette: frameworks compare the previous and the next value by reference to decide whether to re-render, so mutating the state object keeps the same reference and looks like nothing changed. Local mutation is fine: a let inside a function that never escapes is invisible from outside, so the function can still be pure. And remember that const only freezes the name — the object a const points at can be mutated unless you actually freeze it, and Object.freeze is only one level deep.",
+    "senior": "Purity is a property of the boundary you choose, not a lifestyle. Real programs must do IO, so the useful design is a [[functional-core|functional core and an imperative shell]]: pure functions compute decisions from inputs, and a thin layer at the edge reads the clock, calls the network and writes results. Testing then targets the core with plain values, and the shell is small enough to verify once. Immutability makes that core cheaper to reason about, but it has real costs: every update allocates, deep structures need structural sharing to stay affordable, and copying at every level in a hot loop is slower than mutating a scratch buffer. Two enforcement choices matter. Conventions are free but unenforced; Object.freeze turns accidental writes into errors in strict mode, yet it is shallow, adds bookkeeping, and surprises teammates who expect to patch a result. Libraries such as Immer give ergonomic-looking mutation that produces new objects underneath, at the cost of a proxy layer on every update. The subtler skill is knowing which side effects are legitimate: logging and instrumentation make a function impure by definition, so they belong at the boundary or are accepted as a deliberate compromise. Impurity is not the enemy; hidden impurity is. A function named isAdult that also sends an analytics event is a bug waiting to be discovered by a test that counts network calls.",
+    "underTheHood": "The engine has no concept of purity in your functions: V8 does not memoise a pure function or infer that it has no side effects. What the engine does understand is object shape and frozen state. [[object-freeze|Object.freeze]] moves an object's internal integrity level to frozen, and a write to a frozen object fails in strict mode; frozen objects also cannot transition between hidden classes, which is why code that freezes everything can see slower property updates. const compiles to a binding that cannot be reassigned; it says nothing about the value, which lives wherever the reference points. Reference equality is what lets an immutable update work: a new array is a different object, so a comparison of old and new by identity takes a single pointer check, while checking contents would require walking the structure. That is the whole trick behind memoisation and cheap reconciliation. Copying costs what it copies: shallow spreading allocates one object and copies its properties, a deep copy walks the graph, and structural sharing reuses untouched subtrees so the total work stays proportional to the path that changed. Effects themselves are not tracked by the runtime: a side effect is an ordinary read or write to something outside the function, so purity is a property you enforce with discipline, types, lint rules and tests rather than with a runtime check."
+  },
+  "rosettaStone": {
+    "react": "A component is expected to be pure with respect to its props and state: same inputs, same output, no mutation of what it received. Strict Mode deliberately calls render twice in development to catch impure renders, and state updates must produce new objects rather than mutate them, because the re-render decision compares references.",
+    "angular": "Pipes are marked pure or impure and a pure pipe is re-run only when its input reference changes. Signals compare by reference, so a computed is the same idea as a pure derivation, while OnPush change detection depends on new references arriving rather than on objects being mutated.",
+    "vue": "A computed property is a pure function of the reactive values it reads, cached until those values change. Vue's reactivity wraps objects in proxies and traps mutation so in-place changes are tracked, which makes mutation idiomatic there in a way it is not in React, though functional updates still return new values.",
+    "svelte": "A $derived expression is a pure derivation of the values it reads, and components are pure functions of their props. Svelte signals changes by assignment, so copying data with a new reference is the idiomatic way to make an update visible."
+  },
+  "codeComparison": {
+    "title": "An impure function with hidden clock and mutation vs a pure core",
+    "summary": "The impure version reads the clock, mutates the array it was given and writes to the screen, so its result depends on when you call it and what else happened first. Splitting it into a pure decision function plus a small wrapper that passes the time in makes the logic trivially testable and the side effects visible.",
+    "legacyOrBad": {
+      "label": "Hidden clock, mutation and IO in one function",
+      "snippet": "export function addInvoice(invoices, invoice) {\n  invoice.total = invoice.amount * TAX_RATE; // ❌ mutates the argument\n  invoices.push(invoice);                   // ❌ mutates the caller's array\n  log('added', new Date().toISOString());   // ❌ clock, network\n}",
+      "fullFile": {
+        "filename": "invoices-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: three hidden inputs, two mutations and two side effects in one place.\nconst TAX_RATE = 0.11;\n\nexport function addInvoice(invoices, invoice) {\n  // ❌ 1. The result depends on hidden state: TAX_RATE from the module,\n  //    the current time, and whether someone else already pushed to invoices.\n  invoice.total = invoice.amount * TAX_RATE;\n\n  // ❌ 2. The caller's array is changed in place, so the previous value\n  //    can never be restored, compared, or handed to a memoised view.\n  invoices.push(invoice);\n\n  // ❌ 3. IO inside the calculation: a test cannot call this without\n  //    triggering logging, and a browser needs a logger at import time.\n  console.log('added at', new Date().toISOString(), invoice);\n\n  // ❌ 4. Reading Math.random means two calls with the same arguments\n  //    can return different values.\n  if (Math.random() < 0.01) throw new Error('flaky upload');\n\n  return invoice.total;\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Pure calculation plus a thin shell that owns the effects",
+      "snippet": "export const withTotal = (invoice, taxRate) =>\n  ({ ...invoice, total: invoice.amount * taxRate }); // ✅ no mutation, no clock\n// the shell does the clock, the log and the save",
+      "fullFile": {
+        "filename": "invoices-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the calculation is pure — same inputs, same output, and the\n//    arguments are never changed.\nexport const withTotal = (invoice, taxRate) => ({\n  ...invoice,\n  total: invoice.amount * taxRate\n});\n\n// ✅ Adding uses a copy, so the caller keeps the old list untouched.\nexport const addInvoice = (invoices, invoice, taxRate) => [\n  ...invoices,\n  withTotal(invoice, taxRate)\n];\n\n// ✅ The impure parts live at the edge, in one small shell that takes the\n//    clock and the logger as parameters instead of reaching for them.\nexport function saveInvoice(invoices, invoice, { now, log, save }) {\n  const next = addInvoice(invoices, invoice, 0.11);\n  const saved = next[next.length - 1];\n  log('added at', now().toISOString(), saved); // ✅ explicit dependency\n  save(next);                                  // ✅ the only effect\n  return next;\n}\n\n// ✅ Tests target the pure core with plain data, no mocking of time or IO:\n//   expect(withTotal({ amount: 100 }, 0.1)).toEqual({ amount: 100, total: 10 });\n// ✅ const freezes the binding, not the object — if you want a frozen value,\n//   say so explicitly (and remember it is shallow):\n//   const item = Object.freeze({ name: 'pen' }); item.name = 'x'; // throws in strict\n//   item.nested.value = 1; // still allowed — deep freeze is not automatic"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What makes a function pure, and is calling Array.prototype.push on an argument enough to break it?",
+      "contextIntro": "The definition is simple, but interviewers probe whether the candidate counts mutations and hidden inputs as side effects.",
+      "detailedAnswer": "A function is pure when it is a fixed mapping from arguments to its return value — [[referential-transparency|referential transparency]] — and it has no observable effects elsewhere. That means the same arguments always give the same result — so reading Date.now, Math.random or a mutable module variable breaks purity — and no side effects: not mutating the arguments, not writing to outer state, not touching IO. Pushing into an argument array is a classic impurity, because the caller's array changes; returning it afterwards does not undo that. A function that only reads its arguments and builds a new value, while using local mutation that never escapes, is still pure.",
+      "trapWarning": "The junior answer is that a pure function is one that returns a value instead of printing. The second trap is missing hidden inputs such as time, random, or module state that changed earlier. The third is thinking local mutation makes a function impure, when what matters is whether the change is observable from outside."
+    },
+    {
+      "question": "Is const the same as immutability?",
+      "contextIntro": "This comes up in every codebase, and the candidate who answers it precisely also knows what Object.freeze and modern immutability libraries actually change.",
+      "detailedAnswer": "No. const prevents reassignment of the name; it does nothing to the object the name points at. An object held by a const can still have its properties changed, and an array held by a const can still be pushed to and sorted. Immutability is a property of the value: to get a frozen object you call Object.freeze, which makes property changes fail, but even that is shallow, so a nested object is still mutable. Deep immutability needs deep freezing or a library such as Immer, which makes updates look like mutation but produce new objects instead.",
+      "trapWarning": "The junior answer is that const makes an object immutable, which is wrong half the time. The second trap is trusting Object.freeze for a value with nested objects. The third is assuming frozen objects are also deeply efficient, when freezing adds integrity tracking and prevents shape transitions, so freezing everything as a habit has a cost."
+    },
+    {
+      "question": "Why do frameworks care about purity and immutability in state?",
+      "contextIntro": "This connects the concept to the framework work candidates are applying for, and it separates a definition-only answer from someone who understands reference comparison.",
+      "detailedAnswer": "UI frameworks decide whether to re-render by comparing the previous state with the next one, usually by reference. An immutable update produces a new object or array, so the comparison is a cheap identity check and recognises the change; mutating in place keeps the same reference, so React and signal-based frameworks both read it as unchanged and skip the update. Purity makes render predictable: React's Strict Mode renders twice in development specifically to surface impure components that give different answers on the same props. Pure derivations also enable caching, because an unchanged input reference means the result can be reused, which is how memo and computed properties work.",
+      "trapWarning": "The junior answer is that mutation does not work in React because React forbids it, without knowing the reason is reference comparison. The second trap is spreading only the top level of state and mutating a nested object, which shares the nested reference and defeats the comparison. The third is thinking the rule applies to every local variable, when local mutation inside a function is invisible and fine."
+    },
+    {
+      "question": "Is calling Date.now() or Math.random() inside a function what makes it impure, and how do you make such a function pure without losing the feature?",
+      "contextIntro": "Tests whether the candidate can name hidden inputs and use dependency injection rather than simply banning the APIs.",
+      "detailedAnswer": "Yes, both are hidden inputs: the function's result then depends on something not in its arguments, so two calls with the same arguments can return different answers. The fix is to pass the source in — a now parameter for the clock, a random or nextId function for randomness — so the function becomes a pure mapping and the caller decides whether the real clock or a fake one is used. In tests this is exactly what lets you assert a timestamp without freezing global time; in production it is why passing a logger, a clock or a generator through a service makes it testable. IO itself is not banned, it is moved to the edge.",
+      "trapWarning": "The junior answer is to just not use Date.now at all, which is not possible in most products. The second trap is marking a function pure because it takes many arguments while it still calls fetch or console.log. The third is reaching for a global mock of Math.random in every test instead of parameterising the function once."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which of these functions is pure?",
+      "options": [
+        "const double = (xs) => xs.map((x) => x * 2)",
+        "const stamp = (xs) => xs.map((x) => ({ x, at: Date.now() }))",
+        "const lookup = (xs) => xs.filter((x) => cache.includes(x))",
+        "const sortCopy = (xs) => xs.sort((a, b) => a - b)"
+      ],
+      "correctIndex": 0,
+      "explanation": "double depends only on its argument and returns a new array, leaving the input untouched. stamp hides the clock, lookup reads mutable outside state, and sortCopy mutates the array it was given even though it looks like a copy. Purity is about inputs and side effects, not about using array methods."
+    },
+    {
+      "question": "const list = [3, 1, 2]; list.sort(); list.push(4); — what is list, and does this violate immutability by relying on const?",
+      "options": [
+        "[1, 2, 3, 4] — const did not prevent mutation, so list was changed in place",
+        "It throws, because a const array cannot be changed",
+        "[3, 1, 2, 4] — sort returns a new array so the original order stays",
+        "[1, 2, 3] — push fails because sort returned a copy"
+      ],
+      "correctIndex": 0,
+      "explanation": "const freezes the binding, not the array: sort reorders the same array in place and push adds to it, giving [1, 2, 3, 4]. Immutability would mean writing const next = list.toSorted().concat([4]) so the original stays intact."
+    },
+    {
+      "question": "A pure function needs a random id. What is the right way to keep it pure?",
+      "options": [
+        "Pass the generator in: nextId() => ... called as makeUser(name, nextId)",
+        "Call Math.random() inside it and round the result",
+        "Call Math.random() inside it and document that it is random",
+        "Make the function async so randomness happens later"
+      ],
+      "correctIndex": 0,
+      "explanation": "Purity requires every input to arrive as an argument, so the source of randomness is passed in. The function then returns the same result for the same arguments, and the caller chooses between the real generator and a deterministic test one."
+    }
+  ]
+}

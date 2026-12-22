@@ -603,5 +603,56 @@
     "term": "Intermediate Array",
     "eli5": "The temporary array a chained call creates and then throws away, as in map().filter().map(). It is invisible in the code but real in memory, which only matters inside very hot paths.",
     "relatedTopic": "/frontend/javascript/array-methods-map-filter-reduce-vs-for-loops"
+  },
+  "pure-function": {
+    "term": "Pure Function",
+    "eli5": "A function whose result depends only on its arguments and which changes nothing else in the world. Call it twice with the same inputs and you get the same answer, with no note left behind somewhere.",
+    "equivalents": {
+      "vanilla": "pure function / referentially transparent function",
+      "react": "a component body and its hooks that depend only on props and state",
+      "angular": "a pure pipe or a computed signal",
+      "vue": "a computed property or a plain helper",
+      "svelte": "a $derived expression or a plain helper"
+    },
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "side-effect": {
+    "term": "Side Effect",
+    "eli5": "Any change a function makes outside its return value: writing to an argument, touching a global, the DOM, the network, a file, or the clock. It is not evil — every real program needs it — it just has to be visible and intentional.",
+    "equivalents": {
+      "vanilla": "I/O, mutation of shared state, logging, timers",
+      "react": "DOM writes inside effects; Strict Mode surfaces hidden ones",
+      "angular": "service calls from components",
+      "vue": "watch callbacks performing requests",
+      "svelte": "$effect blocks that reach outside"
+    },
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "referential-transparency": {
+    "term": "Referential Transparency",
+    "eli5": "The property that an expression can be replaced by its result without changing what the program does. It is what makes a pure call safe to cache, to repeat, or to move to another line.",
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "immutability": {
+    "term": "Immutability",
+    "eli5": "The habit of never changing a value in place — building a new one with the change instead. Old references keep pointing at the old value, which is why comparisons and undo work.",
+    "equivalents": {
+      "vanilla": "spread, toSorted, slice, structuredClone",
+      "react": "every state update returns a new object",
+      "angular": "signals compare by reference; computed values default to new references",
+      "vue": "reactive proxies allow in-place mutation, but replacing values is the functional style",
+      "svelte": "assignment signals changes, so new references are idiomatic"
+    },
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "functional-core": {
+    "term": "Functional Core, Imperative Shell",
+    "eli5": "A design where the decisions live in pure functions and a thin outer layer does the awkward parts — reading the clock, the network, the screen. Tests hit the core with plain values, and the shell stays small enough to read in one go.",
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
+  },
+  "object-freeze": {
+    "term": "Object.freeze",
+    "eli5": "Makes an object refuse changes: in strict mode writing a property throws, and new properties cannot be added. It is shallow, so nested objects inside it stay mutable.",
+    "relatedTopic": "/frontend/javascript/pure-functions-and-immutability"
   }
 }
