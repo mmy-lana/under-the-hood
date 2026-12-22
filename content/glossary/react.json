@@ -664,5 +664,15 @@
     "term": "act()",
     "eli5": "React's helper that flushes pending state updates and effects inside a test so assertions see the resulting DOM. An update outside act (a late promise or timer) triggers the act warning and can leave a stale screen.",
     "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
+  },
+  "react-profiler": {
+    "term": "React Profiler (DevTools)",
+    "eli5": "The React DevTools Profiler records commits during an interaction, shows each component's render time as a flame graph or ranked chart, and with 'record why each component rendered' attributes the render to props, state, hooks or context. React.Profiler wraps a subtree with an onRender callback for the same numbers.",
+    "relatedTopic": "/frontend/performance/why-unnecessary-re-renders-happen-and-how-to-profile-them"
+  },
+  "why-did-you-render": {
+    "term": "why-did-you-render",
+    "eli5": "A development-only library that patches React to log a console warning whenever a component re-renders with the same props and state, pointing out unstable object or callback props. Useful in dev to spot identity-caused re-renders, never in production.",
+    "relatedTopic": "/frontend/performance/why-unnecessary-re-renders-happen-and-how-to-profile-them"
   }
 }

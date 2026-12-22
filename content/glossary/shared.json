@@ -1733,5 +1733,10 @@
     "term": "Infinite Scroll",
     "eli5": "Loading the next page of data when the user nears the end of a list instead of a pagination button. It pairs naturally with virtualization, but needs a controllable loading state and an alternative way to reach later pages (keyboard focus, empty search).",
     "relatedTopic": "/frontend/performance/virtualization-windowing-for-long-lists"
+  },
+  "re-render": {
+    "term": "Re-render",
+    "eli5": "A component function running again because its state, subscribed context or store changed, or because its parent rendered. It is not automatically a problem: what matters is the CPU cost of the subtree it touches and whether the user perceives a delay.",
+    "relatedTopic": "/frontend/performance/why-unnecessary-re-renders-happen-and-how-to-profile-them"
   }
 }
