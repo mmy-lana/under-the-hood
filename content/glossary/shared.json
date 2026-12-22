@@ -2153,5 +2153,30 @@
     "term": "N+1 Query",
     "eli5": "One query for a list plus one query per item — a classic GraphQL resolver (or ORM) problem. Server-side batching such as DataLoader collapses the per-item lookups; to the frontend it shows up as latency that grows with list size or timeouts on wide queries.",
     "relatedTopic": "/frontend/browser/rest-vs-graphql-vs-trpc-trade-offs-for-a-frontend-consumer"
+  },
+  "cors": {
+    "term": "CORS (Cross-Origin Resource Sharing)",
+    "eli5": "A browser-enforced protocol letting a server opt specific other origins into reading its responses: the browser sends Origin, the server replies with Access-Control-Allow-Origin (plus methods/headers/credentials rules), and if it does not match, JavaScript is blocked from the response — though the request still reached the server.",
+    "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
+  },
+  "same-origin-policy": {
+    "term": "Same-Origin Policy",
+    "eli5": "The browser security rule that scripts may only read responses from their own origin (scheme + host + port). It is why evil.com cannot read your bank API with your cookies; CORS is its sanctioned exception.",
+    "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
+  },
+  "preflight": {
+    "term": "Preflight Request",
+    "eli5": "The OPTIONS request a browser sends before a non-simple cross-origin request (PUT/PATCH/DELETE, JSON content type, custom headers like Authorization) to ask the server's permission. It carries no cookies, cannot follow redirects, and its answer can be cached with Access-Control-Max-Age.",
+    "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
+  },
+  "access-control-allow-origin": {
+    "term": "Access-Control-Allow-Origin",
+    "eli5": "The response header naming the origin allowed to read the response — an exact origin (required with credentials) or * for public unauthenticated APIs. A missing or mismatched value makes the browser block script access.",
+    "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
+  },
+  "cors-credentials": {
+    "term": "CORS Credentials",
+    "eli5": "Cross-origin requests with cookies/auth need the client to opt in (fetch credentials: 'include' or XHR withCredentials) and the server to send an exact Access-Control-Allow-Origin plus Access-Control-Allow-Credentials: true — never * with credentials. Preflights still carry no credentials.",
+    "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
   }
 }
