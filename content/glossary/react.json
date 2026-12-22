@@ -552,5 +552,37 @@
       "vanilla": "chunked transfer encoding and server-sent HTML"
     },
     "relatedTopic": "/frontend/nextjs/streaming-ssr-suspense"
+  },
+  "ssr": {
+    "term": "SSR (Server-Side Rendering)",
+    "eli5": "Building the HTML for a page on the server for every request, so the user and crawlers get complete content immediately; the page then hydrates into an interactive app. It costs a server render per request and cannot be shared in a CDN cache when the HTML is personalized.",
+    "equivalents": {
+      "react": "render on the server (renderToPipeableStream / Next.js dynamic rendering)",
+      "vue": "Nuxt SSR renders per request",
+      "angular": "Angular Universal / SSR renders per request",
+      "svelte": "SvelteKit server rendering per request",
+      "vanilla": "a server-side template rendered per request"
+    },
+    "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
+  },
+  "ssg": {
+    "term": "SSG (Static Site Generation)",
+    "eli5": "Pre-rendering every page's HTML at build time and serving the files from a CDN. It is the fastest and cheapest delivery, but content only changes when the site is rebuilt — right for marketing pages, docs and blogs.",
+    "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
+  },
+  "isr": {
+    "term": "ISR (Incremental Static Regeneration)",
+    "eli5": "Static pages that regenerate in the background after a revalidate window expires or an on-demand invalidation fires. Visitors get a cached static page instantly and may briefly see the previous version while the new one is prepared.",
+    "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
+  },
+  "csr": {
+    "term": "CSR (Client-Side Rendering)",
+    "eli5": "The server sends a minimal HTML shell and JavaScript builds the page in the browser after downloading the bundle and fetching data. Great for interactive, logged-in apps; weaker for SEO and first paint.",
+    "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
+  },
+  "stale-while-revalidate": {
+    "term": "Stale-While-Revalidate",
+    "eli5": "Serving the cached (possibly out-of-date) result immediately while a fresh one is computed in the background, so the next request gets the update. It is the semantics behind ISR and many CDN caches; it trades strict freshness for speed.",
+    "relatedTopic": "/frontend/nextjs/ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which"
   }
 }

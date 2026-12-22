@@ -1,0 +1,110 @@
+{
+  "id": "ssr-vs-ssg-vs-isr-vs-csr-when-to-use-which",
+  "title": "SSR vs SSG vs ISR vs CSR: when to use which",
+  "category": "frontend",
+  "subcategory": "nextjs",
+  "versionContext": "Next.js 15 App Router (fetch not cached by default; revalidate/revalidateTag); framework-agnostic concepts",
+  "lastUpdated": "2026-12-08",
+  "tags": ["nextjs", "rendering", "ssr", "ssg", "isr", "csr", "caching", "performance"],
+  "prerequisites": [
+    "HTTP requests, HTML responses and how a browser loads a page",
+    "Hydration: server HTML plus client JavaScript attaching to it",
+    "Server-side versus client-side execution and where secrets live",
+    "Caching: a reused response is fast and can be stale"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A restaurant with four ways to serve a menu. In the first, the guest gets an empty card and a waiter with a script: the guest builds their own menu at the table. In the second, the kitchen prints a fresh menu for every single guest when they walk in. In the third, the menu was printed in bulk before opening and copies are handed out all day. In the fourth, copies come from the same bulk stack, but whenever the kitchen changes a dish they quietly reprint the stack in the background and the next guest gets the new one. Every restaurant is a mix: the front door sign is bulk-printed, today's soup is printed per guest or reprinted when it changes, and the guest's own order is handled at the table.",
+    "junior": "Client-side rendering ([[csr|CSR]]) ships a nearly empty HTML shell and JavaScript that builds the page in the browser: the first paint waits for the bundle and for a data request from the browser, which is slower and weaker for search engines but fine for logged-in dashboards and highly interactive apps. Server-side rendering ([[ssr|SSR]]) sends the HTML for each request, so the user and crawlers get content immediately; it costs server work per request and the page still hydrates. Static site generation ([[ssg|SSG]]) renders the HTML once at build time and serves it from a CDN, which is the fastest and cheapest, but the content is stale until the next build — ideal for marketing pages, docs and blogs. Incremental static regeneration ([[isr|ISR]]) keeps the static delivery and re-renders a page in the background when a time window expires or when you call revalidatePath or revalidateTag, so the next visitor gets fresh HTML while the one who triggered it got the stale copy quickly. In the Next.js App Router, a route is static unless it uses a dynamic API like cookies, headers, searchParams or connection, or opts in with revalidate settings; exports like revalidate or generateStaticParams make static pages regenerate, and client components are the CSR part of the tree. The rule of thumb: same content for everyone and rarely changed goes static with ISR; personalized or real-time data goes dynamic SSR or client-side fetch; the interactive parts inside any of those stay CSR.",
+    "senior": "Choosing a rendering mode is a product decision about freshness and personalization, and a cost decision about which server does the work. SSR's strength is per-request content and first paint for crawlers, but per-request rendering is server CPU and TTFB, and a page whose HTML is personalized for each user cannot be shared in a CDN cache without splitting the cache key — the usual fix is to keep the page cacheable and move personalization into client components or small dynamic regions. SSG moves the render to build time, so every page view is a static file, and the cost moves to build duration and to content changes that must trigger a rebuild; when editors need changes to appear without rebuilding, that is ISR's job. ISR buys static delivery with bounded staleness: readers are served the current cached page instantly, someone triggers a regeneration in the background, and visitors may see the previous version until it completes — eventual consistency rather than fresh data, which is fine for deadlines like a 60-second window and not for a balance shown after a transfer; on-demand revalidation through a CMS webhook is usually better than guessing an interval. CSR is not the villain: apps behind a login where search engines and first paint matter less are better served by a small server-rendered shell and client rendering for the interactive core, because a truly blank CSR page is slow for users too. Next.js 15 makes the static default stricter with dynamic APIs (cookies, headers, searchParams, connection) switching a route to dynamic rendering, and fetch no longer cached by default, so marking staticness with revalidate, revalidateTag or a dynamic scope is deliberate. Partial prerendering composes the two: a static shell streams to the client immediately and dynamic holes fill in later.",
+    "underTheHood": "SSR goes through the framework's render pipeline on each request: Next.js runs the server components, serialises an RSC payload, renders HTML with streams and sends it with the client bundle; the browser paints the HTML and hydration then replays the component tree to attach listeners and attach state, which is where mismatch warnings come from. SSG runs the identical pipeline at build time, one output per route and per generateStaticParams entry, and the output files are served straight from the file system or a CDN with no server involvement. ISR stores the rendered output in a cache keyed by the page path (and any tags); when a request arrives and the cached entry is past its revalidate time, the stale entry is served immediately ([[stale-while-revalidate|stale-while-revalidate]]) and a regeneration runs in the background, storing a new entry for the next request, and revalidatePath or revalidateTag evict entries so the next visit regenerates — the response carries freshness information so a CDN can serve it while revalidation happens upstream. CSR is just a static shell whose JavaScript entry renders the whole tree on mount and fetches data afterwards; the HTML the server sent contains almost nothing. In Next.js the mode per route is resolved by what it reads: calling cookies, headers, searchParams or connection marks the render dynamic, a `revalidate` export or generateStaticParams keeps a route static with regeneration, and `dynamic = 'force-dynamic'` forces SSR while `dynamic = 'force-static'` forces SSG. Partial prerendering serves a static shell where dynamic holes are suspended and resumed as streams; streaming SSR works the same way, flushing HTML as Suspense boundaries resolve."
+  },
+  "rosettaStone": {
+    "react": "React code runs on both sides: SSR and SSG render the same components on the server (Next.js's server components and prerendered pages), CSR renders them in the browser, and streaming SSR uses Suspense boundaries to flush HTML in chunks. ISR revalidates prerendered output in the background.",
+    "angular": "Angular has a render pipeline for SSR and prerendering: prerender generates static routes at build time, server-side rendering runs on the server per request, hydration attaches client behaviour, and the incremental hydration blocks let parts of a page become interactive independently.",
+    "vue": "Nuxt maps the modes to options and route rules: SSR per request, SSG via static generation, hybrid rendering per route with caching rules, and ISR-style cache headers for prerendered pages; client-only components cover the CSR case.",
+    "svelte": "SvelteKit's prerender option produces static pages at build time, server load functions render per request, and the page runs on the server with hydration; cache headers and platform ISR cover regeneration, while client-only rendering covers interactive apps."
+  },
+  "codeComparison": {
+    "title": "Forcing a whole marketing page dynamic and fetching its data in the browser vs static with on-demand ISR",
+    "summary": "The first version marks a product page fully dynamic so every request runs the database, losing CDN caching, while its product data is still loaded in the browser where crawlers and slow devices see a blank list. The second keeps the page static, generates product routes at build time, revalidates on a long interval and on a CMS webhook, and leaves only the personalization to the client.",
+    "legacyOrBad": {
+      "label": "Everything forced dynamic with client-side data fetching",
+      "snippet": "export const dynamic = 'force-dynamic'; // ❌ per-request render for a public catalog page\n'use client'; useEffect(() => { fetch('/api/products') }, []); // ❌ late, unseen content",
+      "fullFile": {
+        "filename": "products-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: one page rendered dynamically on every single visit, with the\n// catalog fetched in the browser after hydration — SEO and slow devices get\n// an empty list, and the server runs a database query per request anyway.\n'use client';\n\nimport { useEffect, useState } from 'react';\n\n// ❌ Dynamic rendering makes this page hit the server on every request even\n// though the catalog changes twice a day. No CDN can cache it.\nexport const dynamic = 'force-dynamic';\n\nexport default function ProductsPage() {\n  const [products, setProducts] = useState<Product[] | null>(null);\n\n  // ❌ The HTML sent by the server contains no products: a crawler sees an\n  //    empty list, and the user sees a spinner until JS loads and fetches.\n  useEffect(() => {\n    fetch('/api/products')\n      .then((response) => response.json())\n      .then((data: Product[]) => setProducts(data));\n  }, []);\n\n  // ❌ This page could have been SSG/ISR: same for every visitor, changes\n  //    rarely. Instead it costs a server render and a client round trip per view.\n  return (\n    <main>\n      <h1>Products</h1>\n      {products === null ? <p>Loading…</p> : <ul>{products.map((p) => <li key={p.id}>{p.name}</li>)}</ul>}\n    </main>\n  );\n}\n\ninterface Product { id: string; name: string; price: number }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Static product pages with ISR and a client-only personalization island",
+      "snippet": "export const revalidate = 3600;            // ✅ static page, checked hourly\nexport async function generateStaticParams() { return db.products.all().map(p => ({ id: p.id })); }\nexport async function GET() { revalidateTag('products'); } // ✅ CMS webhook",
+      "fullFile": {
+        "filename": "products-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: product pages are static at build time, revalidated hourly and on\n// demand, and data loads on the server so the HTML already has the list.\n\n// ✅ Server Component (the default): reads the data on the server and renders.\nimport { notFound } from 'next/navigation';\n\nexport const revalidate = 3600; // ✅ ISR: regenerate at most once an hour\n\n// ✅ Pre-render a static page per product at build time.\nexport async function generateStaticParams() {\n  const ids = await db.products.listIds();\n  return ids.map((id) => ({ id }));\n}\n\nexport default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const product = await db.products.find(id);\n  if (!product) notFound();\n\n  // ✅ The static HTML ships with the product name and price: crawlers and\n  //    first paint get it, and a CDN can serve it without touching the server.\n  //    ✅ Only the personal bits are client components, so the page stays\n  //    cacheable for everyone instead of being SSR per user.\n  return (\n    <main>\n      <h1>{product.name}</h1>\n      <p>{product.price.toFixed(2)}</p>\n      <AddToCartButton productId={product.id} />\n    </main>\n  );\n}\n\n// ✅ Personalization island: CSR, and it never makes the page dynamic.\n// 'use client'\n// export function AddToCartButton({ productId }: { productId: string }) {\n//   const [added, setAdded] = useState(false); ... fetch('/api/cart', ...).\n// }\n\n// ✅ On-demand revalidation: a CMS webhook invalidates the tag immediately\n// instead of waiting for the hourly window.\n// app/api/revalidate/route.ts\n// import { revalidateTag } from 'next/cache';\n// export async function GET() { revalidateTag('products'); return Response.json({ ok: true }); }\n\n// ✅ The same page by need: a per-user order history is SSR (cookies read at\n// request), a login dashboard is CSR, a docs page is SSG, and this catalog\n// page is SSG + ISR. One app uses all four, deliberately.\n\ninterface Product { id: string; name: string; price: number }\ndeclare const db: { products: { listIds(): Promise<string[]>; find(id: string): Promise<Product | null> } };"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Explain SSR, SSG, ISR and CSR and when you would choose each.",
+      "contextIntro": "The core survey question; a strong answer gives the axes — freshness, personalization, SEO and cost — before listing modes.",
+      "detailedAnswer": "Client-side rendering renders the page in the browser from JavaScript, which suits interactive apps behind a login where SEO matters less, at the cost of a slow first paint and a data waterfall. Server-side rendering builds HTML per request: immediate content for users and crawlers, fresh and personalizable, at the cost of server work and TTFB per view. Static generation renders every page once at build time and serves files from a CDN, which is fastest and cheapest for content that is the same for everyone and changes rarely, with change requiring a rebuild. Incremental static regeneration keeps that static delivery but regenerates pages in the background after a time window expiring or an on-demand invalidation, trading freshness for speed with eventual consistency. In practice a route is chosen by asking whether the content is personal, whether it can be stale for minutes, whether crawlers or first paint matter, and how many requests it sees; many apps deliberately mix all four on different routes.",
+      "trapWarning": "The junior answer is that SSR is faster and better than SSG because it is dynamic, missing that per-request rendering is more expensive and static files from a CDN are the fastest response. The second trap is thinking ISR is just SSR with a cache, when it is static generation plus background regeneration. The third is answering with a single mode for the whole app, which most teams genuinely mix."
+    },
+    {
+      "question": "How does ISR work, and what does it mean that a visitor can see stale data?",
+      "contextIntro": "A mechanism question about the regeneration window and stale-while-revalidate semantics, which checks whether the candidate knows the trade-off rather than the definition.",
+      "detailedAnswer": "With ISR a page is produced as a static artifact and stored in a cache. When a request arrives inside the revalidate window it is served straight from that artifact. When the window has expired, or when a tag or path is revalidated on demand, the cached page may still be served to that visitor while a regeneration runs in the background, and later visitors receive the new one — that is stale-while-revalidate. So a visitor can see the previous version until the background update completes, and on-demand revalidation still has a tiny window before the regenerated copy replaces it. It fits content whose freshness is soft — a news listing, a product catalog, a pricing page — and is the wrong mechanism for a bank balance or an inventory count that must be exact at request time, which belongs in SSR or a client-side fetch. On-demand invalidation triggered by the CMS on publish is usually better than a fixed interval, because the interval either wastes regenerations or leaves content stale longer than needed.",
+      "trapWarning": "The junior answer is that ISR revalidates immediately on a request once the window expires, when that request still gets the stale page and regeneration happens behind it. The second trap is using ISR for per-user data, which would put one user's page in a shared cache. The third is forgetting that a time interval is a guess and that webhook-driven revalidation is available."
+    },
+    {
+      "question": "Why would a team not just render everything with SSR?",
+      "contextIntro": "A cost-and-caching question that the weak answer misses by repeating the benefits of SSR.",
+      "detailedAnswer": "SSR renders on every request, so every view costs server CPU and TTFB, and it can be slower for a cacheable page than a static file served from the edge. Personalization is the other constraint: a page that differs by cookie cannot be cached as one copy unless the cache key is split, so SSR pages that read cookies are effectively uncacheable and the user's TTFB is the server's render time. Teams often get the worst of both by making a whole page dynamic for one small personalized widget; the better shape is a static or ISR page with the personalization in a client component or a streamed dynamic region. SSR is genuinely the right answer for pages that require fresh per-request data with good SEO — a user's orders, a dashboard shell that must reflect auth — but not as a default for content that is identical for everyone.",
+      "trapWarning": "The junior answer is that SSR is always the safest option because the HTML is complete, which ignores per-request cost and cacheability. The second trap is assuming a CDN cannot cache SSR responses at all, when a response with proper cache headers and a vetted cache key can be cached. The third is marking a whole route dynamic because one header or clock value is read inside it, instead of isolating the dynamic part."
+    },
+    {
+      "question": "In the Next.js App Router, how do you tell whether a route will be static, dynamic, or revalidated?",
+      "contextIntro": "A framework-specific question that reveals whether the candidate has actually reasoned about Next.js's rendering, not just listed the four acronyms.",
+      "detailedAnswer": "In the App Router a route starts static unless something forces it dynamic: reading request-specific APIs such as cookies, headers, searchParams or calling connection() makes the render dynamic, as does an explicit dynamic = 'force-dynamic'. A revalidate export gives a static route an ISR window, and generateStaticParams pre-generates a static page per dynamic segment; revalidatePath or revalidateTag invalidates cached output on demand. Since Next.js 15, fetch requests are not cached by default, so a cached data read has to be asked for explicitly, and marking a route force-static asserts that the render does not depend on request data. Partial prerendering serves a static shell with dynamic holes streamed after. To predict a route's mode, read its data accesses: anything per-request makes it dynamic, nothing per-request makes it static with whatever revalidate it declares.",
+      "trapWarning": "The junior answer is that pages are dynamic by default because they fetch data, when in App Router data fetching on the server does not by itself make a route dynamic and fetch caching defaults changed in Next.js 15. The second trap is marking a route force-dynamic for a small piece of personalization, which loses caching for the whole route. The third is expecting revalidate to work on a route that already opted into dynamic rendering."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A public product catalog changes a few times per week and is the same for every visitor. Which rendering strategy fits best?",
+      "options": [
+        "CSR with a useEffect fetch so it is always fresh",
+        "SSR with cookies read on every request so it is always up to date",
+        "SSG with on-demand ISR revalidation when the catalog changes",
+        "WebSockets pushing product data on each page load"
+      ],
+      "correctIndex": 2,
+      "explanation": "The content is identical for all visitors and tolerant of minutes of staleness, so static HTML from a CDN with on-demand revalidation gives the fastest delivery and fresh data when it matters. Forcing SSR per request costs server work for no freshness gain, and CSR delays content for crawlers and slow clients."
+    },
+    {
+      "question": "An ISR page has revalidate = 60 and its cache entry expired 10 seconds ago. A visitor arrives. What do they get?",
+      "options": [
+        "A 500 error until the page is rebuilt",
+        "The previously generated stale page immediately, while a regeneration runs in the background for later visitors",
+        "The new page, because ISR blocks the request until regeneration finishes",
+        "An empty page until the next deploy"
+      ],
+      "correctIndex": 1,
+      "explanation": "ISR is stale-while-revalidate: the stale artifact is served at once and regeneration happens behind the request, so the visitor who triggers it may still see the previous version. The next visitor gets the fresh copy. Blocking requests on regeneration would turn ISR into slow per-request rendering."
+    },
+    {
+      "question": "A route reads the user's session cookie to show a greeting, but also renders a large shared layout and a cacheable product list. What is the best structure?",
+      "options": [
+        "Keep the whole route dynamic SSR so both parts are fresh",
+        "Make the whole route CSR and fetch everything in the browser",
+        "Keep the layout and list static or ISR, and render the greeting in a small client component that reads session data from an API",
+        "Set force-static on the route and accept the greeting being wrong"
+      ],
+      "correctIndex": 2,
+      "explanation": "One cookie read makes the whole route request-specific and uncacheable if done at the top. Isolating personalization in a small client component lets the shared shell and list stay static/ISR and served from a CDN, while the greeting is fetched per user. The trade-off is that the greeting appears after hydration, which is usually right for a non-critical element."
+    }
+  ]
+}
