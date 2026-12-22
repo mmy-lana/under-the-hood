@@ -3268,5 +3268,30 @@
     "term": "Phoenix",
     "eli5": "Elixir web framework on Cowboy/Bandit: Plug pipelines, router/controllers, Ecto DB (Postgres, explicit preloads, changesets, Multi transactions), HEEx templates, Channels (per-connection WebSocket processes + PubSub), Presence CRDT, and LiveView — server-rendered pages backed by a process per connected tab sending HEEx diffs over WebSocket (live dashboards/collab UIs without an SPA); one process per request/connection scales to huge fan-out; mix generators/phx.gen.auth; releases + libcluster.",
     "relatedTopic": "/backend/elixir/elixir-phoenix-the-actor-model"
+  },
+  "zig": {
+    "term": "Zig",
+    "eli5": "Systems language (pre-1.0, 0.11-0.15) positioned as a C replacement: no hidden allocations (explicit `std.mem.Allocator`), error unions `!T` + `try`/`catch`/`errdefer`, `defer`, slices, `?T` optionals, runtime safety checks in Debug/ReleaseSafe (overflow/bounds/casts/tags/unreachable) disabled in ReleaseFast/Small; `comptime` replaces macros/templates; `zig build` + `build.zig.zon`; `zig cc` bundled clang/libc cross-compiler; OS threads + atomics + `libxev` (no language async currently). Used by Bun, TigerBeetle, Ghostty.",
+    "relatedTopic": "/backend/zig/zig-as-a-systems-language"
+  },
+  "comptime": {
+    "term": "comptime",
+    "eli5": "Zig's compile-time execution: ordinary Zig code evaluated by the compiler. Types are values (`fn List(comptime T: type) type`), generics monomorphise per type, `@typeInfo` reflection, compile-time `if`/`inline for`, arbitrary-precision `comptime_int`, type-checked format strings, `@cImport` header translation, `@compileError`/`@setEvalBranchQuota`. Replaces preprocessor macros/templates; costs: code bloat + compile time.",
+    "relatedTopic": "/backend/zig/zig-as-a-systems-language"
+  },
+  "allocator": {
+    "term": "Allocator (std.mem.Allocator)",
+    "eli5": "Zig's explicit memory interface — no hidden malloc: functions take an allocator and call `alloc`/`free`/`create`/`destroy`. Implementations: `DebugAllocator` (formerly GPA; leak/double-free detection in tests), `ArenaAllocator` (bump + `deinit` frees all — per-request pattern), `FixedBufferAllocator`, `page_allocator`, `c_allocator`, `smp_allocator`. `std.testing.allocator` fails tests on leaks; arenas still allow use-after-deinit (no borrow checker).",
+    "relatedTopic": "/backend/zig/zig-as-a-systems-language"
+  },
+  "error-union": {
+    "term": "Error Union (`!T`)",
+    "eli5": "Zig's error-as-value return type: `!T` (inferred error set) or `error{NotFound, Denied}!T`; errors are interned tags compared with `==`; `try expr` returns early on error, `catch |err| ...` handles, `errdefer` cleans up only on error paths, `defer` runs at scope exit LIFO. No exceptions/unwinding; panics abort. Ignored error unions fail to compile unless explicitly discarded.",
+    "relatedTopic": "/backend/zig/zig-as-a-systems-language"
+  },
+  "zig-build": {
+    "term": "zig build / build.zig",
+    "eli5": "Zig's standard build system and package manager: `build.zig` is a Zig program (steps, `b.addExecutable/addTest/addRunArtifact`, `standardTargetOptions`/`standardOptimizeOption`, `-Doptimize=ReleaseSafe|ReleaseFast|ReleaseSmall|Debug`, `-Dtarget`); `build.zig.zon` declares name/version/dependencies (+ `zig fetch --save`); global cache in `~/.cache/zig`; `zig build test/run`; `zig fmt`; bundled `zig cc`/`zig c++` cross-compilers. The build API changes across releases (pre-1.0).",
+    "relatedTopic": "/backend/zig/zig-as-a-systems-language"
   }
 }
