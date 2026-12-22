@@ -1441,5 +1441,26 @@
     "term": "V8 Coverage",
     "eli5": "Coverage read from the JavaScript engine's own instrumentation via the inspector protocol rather than by rewriting code with counters. Vitest's default provider uses it; it is fast but reports byte ranges that need source maps and reconstruction into branch counts.",
     "relatedTopic": "/frontend/testing/test-coverage-why-100-doesn-t-mean-bug-free"
+  },
+  "msw": {
+    "term": "MSW (Mock Service Worker)",
+    "eli5": "A network-boundary mocking library: handlers match method and URL and return real Response objects, while the app's fetch or axios code runs for real. It intercepts via a Service Worker in the browser and by patching client libraries in Node, and the same handlers serve tests, dev and Storybook.",
+    "equivalents": {
+      "react": "MSW handlers for fetch/axios, shared with Storybook",
+      "vue": "MSW same handlers in Vitest and Nuxt dev",
+      "angular": "MSW intercepting HttpClient's transport, or HttpTestingController",
+      "svelte": "MSW in Vitest and the SvelteKit dev server"
+    },
+    "relatedTopic": "/frontend/testing/mocking-api-calls-vs-mocking-modules"
+  },
+  "network-boundary": {
+    "term": "Network Boundary",
+    "eli5": "The edge where your code turns a call into an HTTP request and another piece turns the response back into data. Mocking at this boundary keeps all your request-building and response-handling code real, unlike mocking a module that skips it.",
+    "relatedTopic": "/frontend/testing/mocking-api-calls-vs-mocking-modules"
+  },
+  "contract-testing": {
+    "term": "Contract Testing",
+    "eli5": "Checking that two sides agree on their interface — the client's request shape and the server's reply shape — without deploying both. In tests, validating MSW handler requests and responses with schemas, and running contract tests against the real service, stop the mocks from drifting from the API.",
+    "relatedTopic": "/frontend/testing/mocking-api-calls-vs-mocking-modules"
   }
 }
