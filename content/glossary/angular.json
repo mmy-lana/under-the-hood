@@ -267,5 +267,31 @@
     "term": "PipeTransform",
     "eli5": "The interface an Angular pipe implements: one transform(value, ...args) method that takes the template value and returns the text or value to display. It is expected to behave as a pure function of its inputs.",
     "relatedTopic": "/frontend/angular/angular-pipes-and-performance-implications"
+  },
+  "content-projection": {
+    "term": "Content Projection",
+    "eli5": "Angular's way of letting a parent put its own content inside a child component: the child declares slots with ng-content and the parent's template nodes appear there. The content stays owned by the parent's view and injector.",
+    "equivalents": {
+      "react": "props.children and named props",
+      "vue": "slots and scoped slots",
+      "svelte": "snippets rendered with {@render}",
+      "vanilla": "innerHTML or manual child insertion"
+    },
+    "relatedTopic": "/frontend/angular/content-projection-vs-react-children"
+  },
+  "ng-content": {
+    "term": "ng-content",
+    "eli5": "The placeholder element in an Angular template that receives projected content. An optional select attribute matches elements by tag or attribute for named slots, and a plain ng-content collects everything unmatched.",
+    "relatedTopic": "/frontend/angular/content-projection-vs-react-children"
+  },
+  "content-child": {
+    "term": "ContentChild / ContentChildren",
+    "eli5": "The Angular queries that read what the parent projected into a component, available in ngAfterContentInit. They are how a child's class learns about projected nodes, as opposed to ViewChild for its own template.",
+    "relatedTopic": "/frontend/angular/content-projection-vs-react-children"
+  },
+  "ng-template-outlet": {
+    "term": "ngTemplateOutlet",
+    "eli5": "An Angular directive that renders an ng-template with a context object at a chosen place, which is how a component renders content that is conditional or repeated — Angular's equivalent of a render prop.",
+    "relatedTopic": "/frontend/angular/content-projection-vs-react-children"
   }
 }

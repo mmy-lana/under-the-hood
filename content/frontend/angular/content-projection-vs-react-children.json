@@ -1,0 +1,117 @@
+{
+  "id": "content-projection-vs-react-children",
+  "title": "Content projection (ng-content) vs React children",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 18+ (ng-content fallback content, select, signal content queries); React 19",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "react",
+    "content-projection",
+    "ng-content",
+    "children",
+    "slots",
+    "comparison"
+  ],
+  "prerequisites": [
+    "Components and templates: a parent writes a child tag and puts content inside it",
+    "Angular templates compile to instructions; React JSX compiles to element objects",
+    "viewProviders: providers on a component are not visible to content projected into it"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a picture frame with a mat. The frame maker decides where the picture goes: a big rectangular hole in the middle, maybe a small label window in the corner, maybe a signature strip at the bottom. You do not hand the frame maker a picture as part of the order — you cut the mat once, with those openings, and when the frame hangs you slide your own photo and your own label into the openings. React's children work differently: you hand the frame maker the finished photo and label as part of the order, as values in a parcel, and the frame maker decides where in the frame to place each parcel it was given. Angular's ng-content is the mat with holes; React's children is the parcel of finished pieces. The mat says where the openings are; the parcel says what you chose to hand over.",
+    "junior": "In React, children is just a prop: whatever you write between a component's tags arrives in props.children, and the component places it with {children}. You can also pass named pieces as ordinary props, like header={<h1>Title</h1>} or footer={...}, render children conditionally, wrap them or ignore them entirely. In Angular, [[content-projection|content projection]] uses the [[ng-content|ng-content]] element in the child's template as a placeholder: the parent writes <app-card><h1>Title</h1></app-card> and Angular projects the h1 into the slot where ng-content sits. You can declare named slots with a select attribute: <ng-content select=\"[card-title]\"> matches elements with that attribute, <ng-content select=\"h1\"> matches by tag, and a lone ng-content without select is the default slot. Projected content is created in the parent's template, so its bindings read the parent's data and it uses the parent's injector context, which is also why a provider from the child's viewProviders cannot be injected by the projected content. To read projected content from the child's class, use the [[content-child|ContentChild and ContentChildren]] queries, available in ngAfterContentInit. The main shape difference: React children is a value the component can inspect and place anywhere; Angular ng-content is a set of fixed openings declared in the template.",
+    "senior": "The two models answer the same need from opposite directions, and the difference shows up in who owns the content and what can be done with it. A React element passed as children is created during the parent's render and handed to the child as a value: the child can render it, map over it, clone it, wrap it in another provider and re-order it, but it is a fresh element object on every parent render, so a memoised wrapper may still render because its children prop changed while the components inside the children are the same type and may bail out. An Angular projected node is also created by the parent's template, and its change detection, bindings and injected services belong to the parent's view; the child only declares where it appears. That is why the content can use the parent's providers even though it renders inside the child's view, why a child's viewProviders are invisible to it, and why querying projected content takes ContentChild rather than reading a prop. The ng-content openings are fixed at template compile time: you cannot conditionally render a slot by putting ng-content inside an if in the way React can conditionally render children, because the projection slot is part of the component's compiled template — where a truly conditional or repeated slot is needed the Angular pattern is an ng-template passed in and rendered with [[ng-template-outlet|ngTemplateOutlet]], which is the Angular flavour of a render prop. Selectors add their own complexity: they are CSS selectors, they match by tag or attribute, the first matching slot wins and anything unmatched falls into the wildcard slot or is dropped; ngProjectAs renames an element for matching when it is wrapped in an ng-container. The practical rule: Angular's ng-content is the right tool for layout shells — cards, dialogs, tabs — with known slots; React's children is better when the content is data the parent will pass around and the child may transform.",
+    "underTheHood": "In Angular the component's template is compiled to instructions, and an ng-content becomes a projection declaration: the compiler records a projection slot definition on the component's TView (the ordered list of selectors and their indexes) and emits a projection instruction at the point where the slot appears in the child's LView. When the parent's template creates the child, its own LView contains the nodes written between the child's tags as part of the parent's view, and the runtime links those nodes into the child's projection slots by matching them against the selectors. Because the nodes belong to the parent's LView, their binding updates are checked when the parent's view is refreshed, their injector chain starts at the parent's element injector and walks up the parent's view, and the child's viewProviders are not on that path; the content queries ContentChild and ContentChildren simply resolve to those same nodes or their directive instances. In React, JSX compiles into calls that create element objects during the parent's render, so children is a plain value in the props object: the child renders it by returning it from its own render output, and the reconciler attaches fibers to those elements under the child's position in the tree, while their creation and closure belong to the parent's render. There is no compile-time slot table in React: the component decides arbitrarily what to do with the value, which is why cloning and mapping children is possible at all, and why an inline child element or arrow in JSX is a new value on each render and affects memoised children as a prop."
+  },
+  "rosettaStone": {
+    "react": "children is a prop holding the elements written between the tags, with named pieces passed as ordinary props or functions and placed freely by the component; the elements are created during the parent's render, so their closures and re-render behaviour belong to the parent. A component can render, wrap or ignore children conditionally, which Angular's static projection slots cannot do without an ng-template.",
+    "angular": "ng-content is a placeholder in the child's compiled template that receives the nodes the parent wrote between the component's tags. select names slots by attribute or tag, content is owned by the parent's view (bindings and DI follow the parent), ContentChild queries read it from the class, and an ng-template with ngTemplateOutlet covers the cases where the slot must be conditional or repeated.",
+    "vue": "Slots sit between the two: a component declares <slot> outlets with optional names, the parent fills them with template content, and scoped slots pass values back out to the parent's template, which is the render-prop equivalent. The parent template's expressions run in the parent's scope, as in Angular's projection.",
+    "svelte": "Svelte 5 renders children through snippets: a component's children is a snippet it can call with {@render children()}, and named snippets passed as props cover named slots. The parent writes the markup and its expressions, and the component decides where to render them — closer to React's value-passing with the template's syntax."
+  },
+  "codeComparison": {
+    "title": "A card that hardcodes its header and body inputs vs one with projection slots",
+    "summary": "The first version turns every slot into a string input and builds the markup in the child, so the parent can only send text and buttons and the card owns layout decisions it should not. The second opens named ng-content slots, so the parent brings elements with its own bindings and the card only decides where things go.",
+    "legacyOrBad": {
+      "label": "String inputs for every piece of content",
+      "snippet": "@Input() title = ''; @Input() body = ''; @Input() actionLabel = '';\n// ❌ the card can only render text here, no links, icons or custom elements",
+      "fullFile": {
+        "filename": "card-bad.component.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: every piece of content becomes a string input and a hard-coded\n// piece of markup, so callers cannot supply elements, links or bindings.\n@Component({\n  selector: 'app-card',\n  template: `\n    <section class=\"card\">\n      <h2>{{ title }}</h2>\n      <p>{{ body }}</p>\n      <button *ngIf=\"actionLabel\" (click)=\"action.emit()\">{{ actionLabel }}</button>\n    </section>\n  `\n})\nexport class CardBadComponent {\n  @Input() title = '';\n  @Input() body = '';\n  @Input() actionLabel = '';\n  @Output() action = new EventEmitter<void>();\n  // ❌ No way to pass a link, an icon, a list or anything richer without\n  //    adding another input for every new case, and the card owns the layout\n  //    decision for content that belongs to the caller.\n}\n\n// ❌ The caller is limited to text and has to escape its own data:\n// <app-card title=\"Orders\" body=\"\" actionLabel=\"reload\"></app-card>"
+      }
+    },
+    "modernOrGood": {
+      "label": "Named ng-content slots with fallback content and content queries",
+      "snippet": "<ng-content select=\"[card-title]\"></ng-content>\n<ng-content></ng-content> <!-- default slot -->\n// ✅ the parent brings <h1 card-title>Orders</h1> and its own bindings",
+      "fullFile": {
+        "filename": "card-good.component.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the card declares where slots go and lets callers bring the\n// elements — with their own bindings, directives and DI from the caller.\n@Component({\n  selector: 'app-card',\n  template: `\n    <section class=\"card\">\n      <header><ng-content select=\"[card-title]\"></ng-content></header>\n      <div class=\"body\"><ng-content></ng-content></div>\n      <footer>\n        <ng-content select=\"[card-actions]\"></ng-content>\n        <!-- ✅ Fallback content if the caller provides no actions slot: -->\n        <ng-container *ngIf=\"!hasActions\">\n          <button (click)=\"close.emit()\">close</button>\n        </ng-container>\n      </footer>\n    </section>\n  `\n})\nexport class CardGoodComponent implements AfterContentInit {\n  @Output() close = new EventEmitter<void>();\n  // ✅ Content queries let the class know what was projected without the\n  //    caller passing data through inputs.\n  @ContentChild('cardActions') actions?: ElementRef;\n  hasActions = false;\n  ngAfterContentInit(): void {\n    this.hasActions = this.actions !== undefined;\n  }\n}\n\n// ✅ The caller writes ordinary template content and keeps ownership of it:\n// <app-card>\n//   <h1 card-title>Orders ({{ pending }})</h1>\n//   <ul><li *ngFor=\"let order of orders\">{{ order.name }}</li></ul>\n//   <a card-actions routerLink=\"/orders/new\">new order</a>\n// </app-card>\n// ✅ Projected bindings read the parent's state and use the parent's\n//    injector — the parent's routerLink works, the card's providers are not\n//    visible to the projected content.\n//\n// React equivalent for comparison:\n//   function Card({ title, children, actions }) {\n//     return <section><header>{title}</header><div>{children}</div>\n//       <footer>{actions ?? <button onClick={close}>close</button>}</footer></section>;\n//   }\n//   <Card title={<h1>Orders ({pending})</h1>} actions={<a href=\"/orders/new\">new</a>}>\n//     <ul>…</ul>\n//   </Card>"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "How does content projection with ng-content differ from React children?",
+      "contextIntro": "The core comparison question, where the strong answer names the slot-versus-value distinction and the consequence for ownership.",
+      "detailedAnswer": "In React children is a prop holding elements the parent created, and the child decides what to do with that value: render it, wrap it, map it, ignore it. In Angular ng-content is a set of slots declared in the child's template with selectors, and the parent's template nodes are inserted into them by matching. So React's model lets the child treat content as data, while Angular's model fixes where content can appear; Angular instead gives the child ContentChild and ContentChildren queries to observe what was projected. What is common is ownership: in both frameworks the projected or passed content was created by the parent, so its expressions run against the parent's state and, in Angular's case, its injected services come from the parent's injector chain. The difference follows from how templates are compiled: Angular resolves slots ahead of render, React passes elements as ordinary values at runtime.",
+      "trapWarning": "The junior answer is that ng-content is Angular's children prop, which hides both differences. The second trap is expecting to inspect ng-content inside the component class, when only ContentChild queries expose it. The third is assuming projected content can use the child's viewProviders or a provider from the child component, which it cannot because it is created in the parent's context."
+    },
+    {
+      "question": "Projected content cannot inject a service that the child component provides. Why?",
+      "contextIntro": "A DI question that reveals whether the candidate understands whose view and injector projected content belongs to.",
+      "detailedAnswer": "Projected nodes are created as part of the parent's template, so they belong to the parent's view. Their change detection runs when the parent is checked, their bindings read the parent's component, and injection for them walks the parent's element injector chain upward, never through the child component's node. A provider declared in the child's providers array is therefore not on the path — the same reason viewProviders exists: providers is visible to projected content only if the content's own injector chain includes the child, which it does not, because the content is not created inside the child's view. The practical consequence is that anything a projected element needs injected must be provided by the parent or above, and a card component that wants to supply something to its content has to do it by rendering a template with a context or by passing an explicit input or template, not by providing a service and expecting content to see it. This is also why the configuration of providers given to the child component applies only to the child's own template.",
+      "trapWarning": "The junior answer is that ng-content sits inside the child so it must be able to inject the child's services, which swaps the DOM location for ownership. The second trap is fixing the confusion by moving the provider into the parent and then being surprised it applies everywhere. The third is forgetting that viewProviders is stricter still, visible only to the child's own template and not even to projected content."
+    },
+    {
+      "question": "How do you make multiple or optional slots with ng-content, and what happens to content that matches no slot?",
+      "contextIntro": "A practical markup question about selectors, ordering and defaults.",
+      "detailedAnswer": "A component can declare several ng-content elements and direct content with select: an attribute selector such as select=\"[card-title]\" for content that carries a mark, or a tag selector such as select=\"h1\". Only one wildcard ng-content without select may appear, and it receives everything unmatched. Matching happens in slot declaration order: an element that matches more than one selector goes into the first one it matches, and an element that matches none is dropped unless the default slot exists. Some Angular versions add fallback content between the ng-content tags when nothing is projected. A projected element that is wrapped in an ng-container can be given a name for matching with ngProjectAs, which is how a wrapped group of nodes is directed into a slot. For optional sections the component typically renders the slot and uses a template expression around it to avoid leaving an empty wrapper, rather than hiding ng-content itself, because the slot is fixed in the compiled template.",
+      "trapWarning": "The junior answer is that select takes an expression like *ngIf, when it is a CSS selector against projected nodes. The second trap is expecting an element to appear in two slots. The third is being surprised that unmatched content disappears silently when no wildcard slot is present, rather than rendering outside the component."
+    },
+    {
+      "question": "Why doesn't ng-content work inside an @if in the way you expect, and what Angular pattern replaces a conditional slot?",
+      "contextIntro": "A deeper question about the compiled nature of slots versus React's ability to render children conditionally.",
+      "detailedAnswer": "Angular's ng-content is a projection declaration resolved against the child's compiled template, so the slot itself is not a value that can be conditionally created at render time by wrapping it in an if block: the projected nodes are already created by the parent and are matched to the component's declared slots. To make a slot conditional or repeated, the Angular pattern is to pass a template instead: the parent provides an ng-template, the child takes it with ContentChild(TemplateRef) and renders it at the place it wants with ngTemplateOutlet and a context object, optionally inside the if or loop. That template is a value and can be rendered, skipped or repeated as the child likes, which is the behaviour React gets directly from children because a React element is already a value. The query for that template is the Angular equivalent of a render prop, and its context is what a Vue scoped slot would pass back to the parent's template.",
+      "trapWarning": "The junior answer is to wrap ng-content in *ngIf and expect it to appear conditionally, when the slot declaration is fixed by the template. The second trap is trying to read ng-content as a property of the component. The third is passing content that the child cannot render at all, when handing it an ng-template and using ngTemplateOutlet is the supported pattern."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "In Angular, which element declares where content written inside a component's tags will be rendered?",
+      "options": [
+        "<slot> in the component template",
+        "<ng-content> in the component template, optionally with select",
+        "the component's children input",
+        "a router-outlet"
+      ],
+      "correctIndex": 1,
+      "explanation": "Angular uses an ng-content placeholder with an optional CSS-style select for named slots, and the parent's template nodes are matched into those slots. A slot element belongs to web components and frameworks that follow that model, children as a prop value is React's approach, and router-outlet is for routed views."
+    },
+    {
+      "question": "A projected anchor in an Angular card uses a service provided only on the card component's providers array. What happens?",
+      "options": [
+        "The anchor gets the service, because it is rendered inside the card's view",
+        "The anchor cannot inject it, because projected content belongs to the parent's view and injector chain",
+        "The anchor gets a new instance of the card's service",
+        "Angular moves the provider to the root injector automatically"
+      ],
+      "correctIndex": 1,
+      "explanation": "Projected nodes are created by the parent's template, so their bindings, change detection and DI walk the parent's injector chain. The card's providers are not on that path, which is the same reasoning behind viewProviders existing for the card's own template only."
+    },
+    {
+      "question": "How do you give a React component the behaviour of a conditional or repeated slot that Angular needs ngTemplateOutlet to express?",
+      "options": [
+        "Pass elements as children or as named props and render them where and as often as the component chooses",
+        "Wrap the child component in an ng-template",
+        "Use ContentChild to query the children prop",
+        "Add a boolean input for every optional section"
+      ],
+      "correctIndex": 0,
+      "explanation": "In React, children and other props are ordinary values the component can render, skip, map or repeat arbitrarily, which covers conditional and repeated slots directly. Angular's ng-content is a fixed compiled slot, which is why a template passed in and rendered with ngTemplateOutlet is the Angular equivalent of the conditional case."
+    }
+  ]
+}
