@@ -3168,5 +3168,30 @@
     "term": "rustfmt",
     "eli5": "Rust's canonical formatter (`cargo fmt`): deterministic, configurable, one standard style for all code — ends formatting debates in reviews; `cargo fmt --check` in CI.",
     "relatedTopic": "/backend/rust/why-rust-is-the-most-admired-language-year-after-year"
+  },
+  "axum": {
+    "term": "Axum",
+    "eli5": "Tokio-team Rust web framework on hyper + tower: `Router::new().route(\"/orders/{id}\", get(handler))` with `.with_state(AppState)`; handlers are async fns whose args are typed extractors (`Path`, `Query`, `State`, `Json` last) and returns implement `IntoResponse` (`Json<T>`, `(StatusCode, Json<T>)`, `Result<T, AppError>`); middleware via `tower-http` layers (Trace/Cors/Timeout/RequestBodyLimit/SetRequestId/CatchPanic); graceful shutdown via `axum::serve(...).with_graceful_shutdown(...)`; tests with `tower::ServiceExt::oneshot`.",
+    "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
+  },
+  "actix-web": {
+    "term": "Actix-web",
+    "eli5": "Mature, benchmark-strong Rust web framework (v4) on its own stack (actix-http/actix-server/actix-rt over Tokio): `HttpServer::new(move || App::new().app_data(web::Data::new(state)).wrap(...).service(web::resource(\"/orders/{id}\").route(web::get().to(handler))))`; each worker is a single-thread runtime; handlers take `web::Path`/`web::Json`/`web::Data<T>` and return `HttpResponse` builders or `Result<_, E: ResponseError>`; `web::block` for sync work; `shutdown_timeout`, `bind_rustls`; no actor requirement in v4.",
+    "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
+  },
+  "tower": {
+    "term": "Tower / tower-http (middleware layers)",
+    "eli5": "Rust's generic middleware abstraction: a layer wraps a `Service` (request → future of response) to add cross-cutting behavior; `tower-http` provides TraceLayer, CorsLayer, TimeoutLayer, RequestBodyLimitLayer, SetRequestIdLayer, CatchPanicLayer, CompressionLayer, ServeDir. Axum's `Router` is itself a Tower Service, so `.layer(...)`/`.route_layer(...)` compose production middleware without framework-specific code.",
+    "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
+  },
+  "tokio": {
+    "term": "Tokio",
+    "eli5": "Rust's async runtime: multi-thread work-stealing executor (`#[tokio::main]`), timers, TCP/UDP, files, channels, sync primitives, `spawn_blocking` for sync work, task-local context. It has no garbage collector; tasks must not block worker threads (use `spawn_blocking` or async APIs). Powers Axum/hyper/sqlx and (via actix-rt) Actix-web.",
+    "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
+  },
+  "extractor": {
+    "term": "Extractor (Axum/Actix)",
+    "eli5": "A typed handler argument that pulls data from the request at compile time. Axum splits `FromRequestParts` (Path/Query/State/headers — no body) from `FromRequest` (consumes the body — at most one, must be last: `Json<T>`, `Form<T>`, `Bytes`); Actix uses one `FromRequest` trait (`web::Path`, `web::Json`, `web::Data<T>`). Rejections are typed (Axum JsonRejection: 400 syntax / 415 content-type / 422 data) and customisable via your own extractor/WithRejection.",
+    "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
   }
 }
