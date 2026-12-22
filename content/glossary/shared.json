@@ -2063,5 +2063,25 @@
     "term": "container-name",
     "eli5": "Gives a container a name so a nested @container query can target a specific ancestor container rather than the nearest one. It matters when an outer component container and an inner one both exist.",
     "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "unlayered-styles": {
+    "term": "Unlayered Styles",
+    "eli5": "Author CSS written outside any @layer. For normal declarations it is treated as an implicit final layer and beats every layered rule, regardless of specificity — the classic @layer surprise when legacy CSS is not in a layer. For !important declarations, layered important beats unlayered important.",
+    "relatedTopic": "/frontend/css/css-cascade-layers-priority"
+  },
+  "layer-order": {
+    "term": "Layer Order",
+    "eli5": "The sequence in which cascade layers are declared (@layer reset, base, components, utilities): for normal declarations later layers win over earlier ones, independent of selector specificity; for important declarations the order is reversed. Re-declaring a layer's name later does not move it.",
+    "relatedTopic": "/frontend/css/css-cascade-layers-priority"
+  },
+  "important-reversal": {
+    "term": "!important Order Reversal",
+    "eli5": "For !important declarations the cascade reverses origin and layer order: earlier layers beat later layers, layered important beats unlayered important, and user important beats author important (with UA important on top). This lets a base layer defend itself against later overrides.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
+  },
+  "revert-layer": {
+    "term": "revert-layer",
+    "eli5": "A CSS-wide keyword that rolls a property back to the value it had from the previous cascade layer (or earlier origin), a surgical alternative to !important when a later layer must yield. revert rolls back to the user/UA origin instead.",
+    "relatedTopic": "/frontend/css/css-specificity-the-cascade"
   }
 }
