@@ -1613,5 +1613,30 @@
     "term": "Flat Config (ESLint 9)",
     "eli5": "ESLint's config format: one eslint.config.js exporting an array of config objects scoped by files globs, merged in order so later objects override earlier ones. Replaces .eslintrc, extends strings and string plugin names with imported objects and files scoping.",
     "relatedTopic": "/frontend/tooling/eslint-prettier-linting-vs-formatting"
+  },
+  "ci-cd": {
+    "term": "CI/CD",
+    "eli5": "Continuous integration runs every check on every change in a clean environment; continuous delivery keeps every passing build deployable behind a manual production approval; continuous deployment ships every green build automatically. Together they are the pipeline from commit to deploy.",
+    "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
+  },
+  "github-actions": {
+    "term": "GitHub Actions",
+    "eli5": "GitHub's CI/CD system: workflows in YAML under .github/workflows with triggers (push, pull_request), jobs on fresh runners, steps that use actions or run shell commands, plus caching, artifacts, matrix builds and masked secrets.",
+    "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
+  },
+  "pipeline": {
+    "term": "Pipeline",
+    "eli5": "The automated run from a commit to a deploy: install, lint, type-check, test, build, publish the artifact, deploy, smoke test — with stages ordered by needs and independent ones run in parallel.",
+    "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
+  },
+  "build-artifact": {
+    "term": "Build Artifact",
+    "eli5": "The output of a build — the dist/ folder or server bundle — uploaded once in CI and downloaded by deploy jobs, so the thing tested is the thing shipped. Artifacts also make rollback a pointer change to a previous deploy rather than a rebuild.",
+    "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
+  },
+  "preview-deployment": {
+    "term": "Preview Deployment",
+    "eli5": "A per-pull-request deployment to a unique URL with its own environment, so reviewers and E2E tests hit the real built app before merging. Hosts like Vercel, Netlify and Cloudflare Pages create and tear them down automatically.",
+    "relatedTopic": "/frontend/tooling/ci-cd-basics-for-frontend"
   }
 }
