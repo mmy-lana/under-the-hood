@@ -2793,5 +2793,30 @@
     "term": "Exception Chaining (cause)",
     "eli5": "Passing the original exception as the cause when translating to a domain exception — `throw new DomainException(Code.IO_FAILED, 'import', e)` — so the stack trace keeps the 'Caused by:' chain and logs/debugging retain the real root cause instead of losing it in a nested new RuntimeException(e) without context.",
     "relatedTopic": "/backend/java/java-s-checked-vs-unchecked-exceptions"
+  },
+  "layered-architecture": {
+    "term": "Layered Architecture (Controller–Service–Repository)",
+    "eli5": "Organising a web app in layers with one-way dependencies: controller (HTTP) → service (business rules + transaction boundary) → repository (persistence), with DTOs at the edge and entities inside. Each layer is testable alone; package by feature keeps changes local; ArchUnit enforces the direction.",
+    "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
+  },
+  "controller": {
+    "term": "Controller (Spring @RestController)",
+    "eli5": "The thin web layer: maps URLs/methods (@GetMapping/@PostMapping), binds input to DTOs, validates shape with @Valid Bean Validation, delegates to one service method, returns response DTOs with proper status codes (201/204/ResponseEntity) and lets typed exceptions be mapped centrally via @ControllerAdvice. No business rules, no SQL, no repositories.",
+    "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
+  },
+  "service-layer": {
+    "term": "Service Layer (@Service)",
+    "eli5": "The application/use-case layer: holds business rules and orchestration, starts transactions (@Transactional on the public use-case method, readOnly for queries), calls repositories and external ports, maps entities to response DTOs and throws typed domain exceptions. Stateless singleton beans, reusable by HTTP, schedulers or listeners.",
+    "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
+  },
+  "repository-pattern": {
+    "term": "Repository (Spring Data JPA)",
+    "eli5": "The persistence layer: a Spring Data interface (or custom @Repository) that fetches and stores entities — derived query methods, @Query (JPQL/native), pagination (Pageable/Page/Slice), @EntityGraph fetch plans and record/interface DTO projections. No business decisions; entities/aggregates only cross into the service.",
+    "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
+  },
+  "dto": {
+    "term": "DTO (Data Transfer Object)",
+    "eli5": "Records that form the API contract: request DTOs declare only client-settable fields and carry Bean Validation constraints (prevents over-posting); response DTOs expose only public fields (no internal cost/version/flags). Mapped from entities in the service (static from() or MapStruct), never exposing JPA entities/lazy proxies to Jackson.",
+    "relatedTopic": "/backend/java/spring-boot-layers-controller-service-repository"
   }
 }
