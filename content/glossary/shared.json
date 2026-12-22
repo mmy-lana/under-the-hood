@@ -2368,5 +2368,30 @@
     "term": "useQuery (TanStack Query)",
     "eli5": "A hook that subscribes a component to an external query cache: returns cached data, loading and error state, triggers/dedupes fetches by query key, and survives ownership changes — the modern home for server state that replaces hand-rolled container fetching.",
     "relatedTopic": "/frontend/architecture/container-vs-presentational-components-and-hooks-headless"
+  },
+  "feature-based": {
+    "term": "Feature-Based (Feature-First) Structure",
+    "eli5": "Top-level folders by product area (features/auth, features/orders), each owning its api/model/ui/tests and exposing a public index.ts, with a small shared kernel for generic pieces. Cohesive, deletable and ownable per feature — as long as boundaries are enforced.",
+    "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
+  },
+  "type-based": {
+    "term": "Type-Based (Layer-First) Structure",
+    "eli5": "Top-level folders by technical kind: components/, hooks/, services/, utils/, pages/. Familiar and fine for small apps, but at scale one feature is scattered across many folders with no boundary between features.",
+    "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
+  },
+  "public-api": {
+    "term": "Module Public API (Feature index.ts)",
+    "eli5": "A feature's explicit entry point: an index.ts (or package exports map) exporting only what other code may use. Everything else is internal; lint rules forbid deep imports so internals can change freely.",
+    "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
+  },
+  "colocation": {
+    "term": "Colocation",
+    "eli5": "Keeping related files together: test, story, styles, subcomponents and hooks next to the component or feature they serve. Moving or deleting a feature becomes moving or deleting one folder, and tests/coverage travel with the code.",
+    "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
+  },
+  "feature-sliced-design": {
+    "term": "Feature-Sliced Design (FSD)",
+    "eli5": "A formal layered architecture: app → pages → widgets → features → entities → shared, each slice split into ui/api/model/lib, with imports allowed only downward and public APIs per slice. Adopt the layers you use rather than the whole bureaucracy.",
+    "relatedTopic": "/frontend/architecture/feature-based-vs-type-based-folder-structure"
   }
 }
