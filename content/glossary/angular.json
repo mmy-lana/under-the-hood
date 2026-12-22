@@ -144,5 +144,31 @@
     "term": "exhaustMap",
     "eli5": "The flattening operator that ignores outer values while an inner subscription is running. Perfect behind a submit button, where a double click should not start a second save, and wrong when every value is real work that must not be dropped.",
     "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
+  },
+  "ngmodule": {
+    "term": "NgModule",
+    "eli5": "Angular's older grouping unit: a class with a declarations, imports and providers list that told the compiler which components, directives, pipes and services belong together. Standalone components replace most of its role, though modules remain for library boundaries and bootstrap configuration.",
+    "equivalents": {
+      "react": "a module that exports components and context providers",
+      "vue": "a plugin or app-level provide list",
+      "svelte": "a package exporting components and context setup",
+      "vanilla": "a module namespace"
+    },
+    "relatedTopic": "/frontend/angular/standalone-component-module-tree"
+  },
+  "standalone-component": {
+    "term": "Standalone Component",
+    "eli5": "A component that lists its own dependencies in its imports array instead of inheriting them from an NgModule. It is the default in Angular 17+ and can be lazy-loaded directly with loadComponent.",
+    "equivalents": {
+      "react": "a component importing what it uses",
+      "vue": "a component importing its children",
+      "svelte": "a component importing what it renders"
+    },
+    "relatedTopic": "/frontend/angular/standalone-component-module-tree"
+  },
+  "imports-array": {
+    "term": "imports Array",
+    "eli5": "The list on a standalone component that names the directives, pipes and components its template may use. The compiler reads it to build the component's dependency list, so anything missing from it is simply not available in the template.",
+    "relatedTopic": "/frontend/angular/standalone-component-module-tree"
   }
 }
