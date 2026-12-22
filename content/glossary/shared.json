@@ -2008,5 +2008,30 @@
     "term": "CSS Modules",
     "eli5": "Normal CSS files whose class names are locally scoped and hashed at build time, imported as an object of class names. Static extraction, single-class specificity, no runtime — the middle ground between BEM and CSS-in-JS.",
     "relatedTopic": "/frontend/css/bem-vs-utility-first-vs-css-in-js-trade-offs"
+  },
+  "css-custom-properties": {
+    "term": "CSS Custom Properties (CSS Variables)",
+    "eli5": "Runtime CSS values: --brand: #2563eb; defined on an element and read with var(--brand). They participate in the cascade, inherit by default, can be changed from JavaScript and are resolved at computed-value time — the basis of theming and per-instance tokens.",
+    "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
+  },
+  "property-at-rule": {
+    "term": "@property",
+    "eli5": "Registers a custom property with a syntax type, inherits flag and initial value, so the browser validates it, computes a typed value and can interpolate it in transitions/animations. Without registration a custom property is untyped and transitions discretely.",
+    "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
+  },
+  "color-scheme": {
+    "term": "color-scheme",
+    "eli5": "A CSS property telling the user agent which colour schemes a page supports (light, dark, light dark). It makes native controls, scrollbars and the canvas follow the theme and is required for light-dark() to resolve.",
+    "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
+  },
+  "prefers-color-scheme": {
+    "term": "prefers-color-scheme",
+    "eli5": "A media feature reflecting the user's light/dark OS or browser preference. Use it as the default theme but let an explicit user choice via a data-theme attribute override it in both directions.",
+    "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
+  },
+  "design-token": {
+    "term": "Design Tokens",
+    "eli5": "Named design decisions — colour roles, spacing, radii, type — held as variables instead of hardcoded values. Two tiers (primitive palette and semantic roles) let a theme rebind semantic tokens only, so components written against roles re-theme automatically.",
+    "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
   }
 }
