@@ -1,0 +1,117 @@
+{
+  "id": "render-props-vs-hocs-vs-hooks",
+  "title": "Render props vs HOCs vs hooks (history of the pattern)",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (hooks, ref as a prop; legacy HOC libraries still in use)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "render-props",
+    "higher-order-components",
+    "hooks",
+    "composition",
+    "reuse-patterns",
+    "wrapper-hell"
+  ],
+  "prerequisites": [
+    "Higher-order functions: functions that take or return functions",
+    "Custom hooks: a use-prefixed function returning state and helpers",
+    "React.memo and forwardRef as wrapper components"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Three ways to lend a skill to a worker. The first: a factory that wraps any worker with an assistant standing behind them, handing tools over their shoulder — you go in with an ordinary worker, and a new wrapped worker comes out. The second: you give the cafeteria your own recipe card with blanks in it, and the cafeteria fills the blanks with whatever ingredients it has and hands the card back to you to finish. The third: nobody wraps anybody and there is no cafeteria card — you simply call a helper that brings the tools straight into your work. The third is the least ceremony and the reason it won: the helper does not get in the way of your component, and you call one helper or five with no extra layers between them.",
+    "junior": "Higher-order components and render props are the two older reuse patterns, and hooks are the current one. A [[higher-order-component|HOC]] is a function that takes a component and returns a new component with extra props injected: withAuth(Profile) returns a wrapper that loads the user and renders Profile with user passed in. It composes as functions, works at module level and can wrap many components the same way, but each wrapper adds a component to the tree, can collide with a prop name it does not own, hides its internals from the element tree in devtools and needs ref forwarding. [[render-props|Render props]] invert that: the shared component owns the logic and asks you for a function saying how to draw the result — a Modal might take a render prop or a children function receiving position, a virtualised list a function that renders each item. That keeps everything inside one component's render with no wrapper component, at the cost of a function prop that is sometimes a new arrow every render and a vocabulary of render versus children as function that is easy to get wrong. Hooks took the stateful part of both and turned it into an ordinary function call that returns values and helpers, so useAuth() can be used inside Profile directly, several hooks can be composed, and no component level is added; the price is the rules of hooks and that the logic must be called from a component. Most codebases today use hooks as the default, keeping HOCs for wrappers like React.memo or a connect-style API, and render props where a component needs to call back into your layout.",
+    "senior": "The three patterns are a history of React's idea of composition, and each survives where its shape still fits. Mixins were removed when the team decided that sharing logic via a prototype chain caused invisible collisions, so the pattern moved to explicit wrapping; higher-order components became popular through connect and then quietly accumulated [[wrapper-hell|wrapper hell]] in devtools and prop name clashes in large apps; render props solved the hidden composition by keeping the tree flat and giving the child control over rendering, and then faced the annoyance of a callback prop that changed identity every render and could not be reused outside a render. Hooks absorbed the state and lifecycle mean of both into a plain function call so composition is calls rather than layers, which reduced the problem to rules about call order. The practical advice for new code is to reach for hooks for stateful logic, a wrapper component when the thing being shared is itself part of the tree or must guard rendering, and render props only where a library component must decide when to call back into your UI. The old patterns are not deprecated and should not be torn out of a codebase; they are API shapes, and when a library exposes a render prop today it is usually because the component owns the layout and must hand its measurements or state back to the caller. The same discipline applies in all three: name props clearly, do not let wrapper prop names collide, and keep component display names readable so the tree in devtools is a map rather than a mystery.",
+    "underTheHood": "The difference between the patterns is visible in the fiber tree and in where hooks can legally run. A higher-order component returns a function component whose render calls the wrapped component with extra props, so each wrapper adds a fiber between the caller and the content; the injected state lives on that wrapper's hook list, which is why ref forwarding and display names need attention, and why props passed to the inner component have to be deliberately merged or carefully overridden. A render prop does not add a fiber: the component that owns the logic calls the function prop inside its own render, passing the state it holds on its own hooks, so the callback runs as part of that component's render with that component's state, and hooks cannot be called inside it because it is neither a component nor a hook. That also means an inline arrow passed as a render prop is a fresh function on each parent render, which matters when the owning component is memoised. A custom hook is just a function executed during the calling component's render, adding its records to that component's hook list in call order, which is why the rules exist and why a hook cannot be called conditionally or from a callback. In all three, state belongs to whoever calls the hook — the wrapper, the owning component, or the component that called the hook — and that ownership is the real thing to keep straight."
+  },
+  "rosettaStone": {
+    "react": "Hooks are the default reuse pattern; HOCs remain for wrappers like React.memo, forwardRef or a connect-style API and for decorators applied at module level; render props survive where a component must call back into the consumer's layout, such as a virtualised list or a component that measures its content.",
+    "angular": "A template passed through ngTemplateOutlet is the render-prop equivalent: the parent passes a template with context, and the child decides when to stamp it out. Behaviour reuse leans on services and directive composition, and inheritance of base components plays the role HOCs played before composition took over.",
+    "vue": "Scoped slots are exactly render props and are idiomatic: a component hands its slot scoped values to the parent's template. Logic reuse moved from mixins to composable functions, which are the direct counterpart of custom hooks, and Vue's runtime keeps the wrapper-free composition of both.",
+    "svelte": "Snippets with snippet props play the render-prop role: the child decides where to render a snippet it receives and what to pass to it. Reusable stateful logic lives in plain functions returning state, actions or classes, which are closer to hooks than to HOCs, and slots cover the render-prop layout cases in templates."
+  },
+  "codeComparison": {
+    "title": "An HOC plus an inline render prop vs a custom hook with a small wrapper",
+    "summary": "The first version stacks a withAuth wrapper that collides with a user prop and a render prop that is a new function every render, so a memoised child re-renders anyway and devtools shows two layers of wrapping. The second keeps the logic in one hook, uses an explicit guard component only when a subtree must be hidden, and leaves the tree flat.",
+    "legacyOrBad": {
+      "label": "HOC wrapper and inline render prop together",
+      "snippet": "const Profile = withAuth(({ user }) => <div>{user.name}</div>); // ❌ wrapper level + prop collision risk\n<Mouse render={({ x }) => <Snail x={x} />} /> // ❌ new arrow every render defeats memo",
+      "fullFile": {
+        "filename": "profile-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: an HOC injecting a prop the caller may also use, and a render\n// prop written inline so it is a new function on every parent render.\nfunction withAuth<P extends { user: User }>(Component: React.ComponentType<P>) {\n  // ❌ 1. The wrapper adds a fiber level per wrapper, and its name in the\n  //    tree is just WithAuth unless a displayName is set.\n  return function WithAuth(props: Omit<P, 'user'>) {\n    const user = useCurrentUser();\n    // ❌ 2. A prop named user passed by the caller is silently overwritten.\n    return <Component {...(props as P)} user={user} />;\n  };\n}\n\nfunction ProfileInner({ user }: { user: User }) {\n  return <h1>{user.name}</h1>;\n}\n\nconst Profile = withAuth(ProfileInner); // ❌ refs are not forwarded either\n\n// ❌ 3. A render prop written as an inline arrow: new identity every parent\n//    render, so a memoised Mouse re-renders every time.\nconst MouseMemo = memo(function Mouse({ render }: { render: (pos: { x: number; y: number }) => React.ReactNode }) {\n  const [pos, setPos] = useState({ x: 0, y: 0 });\n  useEffect(() => {\n    const onMove = (event: MouseEvent) => setPos({ x: event.clientX, y: event.clientY });\n    window.addEventListener('mousemove', onMove);\n    return () => window.removeEventListener('mousemove', onMove);\n  }, []);\n  return <div>{render(pos)}</div>;\n});\n\nfunction Screen() {\n  return (\n    <div>\n      <Profile />\n      {/* ❌ Inline render prop: memo sees a new prop on every Screen render. */}\n      <MouseMemo render={(pos) => <Cursor x={pos.x} y={pos.y} />} />\n    </div>\n  );\n}\n\ninterface User { name: string }\ndeclare function useCurrentUser(): User;\ndeclare function Cursor(props: { x: number; y: number }): JSX.Element;"
+      }
+    },
+    "modernOrGood": {
+      "label": "A custom hook, a small guard component, and a memoised render prop",
+      "snippet": "const user = useCurrentUser();                    // ✅ logic as a function call\nif (!user) return <Login />;                       // ✅ guard in the component itself\nconst renderCursor = useCallback((p) => <Cursor {...p} />, []); // ✅ stable render prop if needed",
+      "fullFile": {
+        "filename": "profile-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: the shared logic is a hook, so there is no wrapper component and\n// the component stays the thing you see in the tree.\nfunction useCurrentUser(): User | null {\n  const [user, setUser] = useState<User | null>(null);\n  useEffect(() => {\n    const controller = new AbortController();\n    void fetch('/api/me', { signal: controller.signal })\n      .then((res) => res.json())\n      .then((data: User) => setUser(data))\n      .catch(() => setUser(null));\n    return () => controller.abort();\n  }, []);\n  return user;\n}\n\n// ✅ Calling the hook inside the component: no prop collision, no extra fiber,\n// and the hooks sit in one visible order.\nfunction Profile() {\n  const user = useCurrentUser();\n  if (!user) return <Login />; // ✅ a guard is just a branch, not a wrapper\n  return <h1>{user.name}</h1>;\n}\n\n// ✅ When a whole subtree must be hidden, an ordinary component is clearer\n// than an HOC — the nesting is visible in the JSX it wraps.\nfunction RequireAuth({ children }: { children: React.ReactNode }) {\n  const user = useCurrentUser();\n  return user ? <>{children}</> : <Login />;\n}\n\nfunction SettingsPage() {\n  return (\n    <RequireAuth>\n      <Profile />\n    </RequireAuth>\n  );\n}\n\n// ✅ Render props still earn their place where the component owns the runtime\n// state and hands it back: memoise the callback so an inline arrow is not a\n// new prop every render, or read the state through a hook instead.\nconst MouseMemo = memo(function Mouse({ render }: { render: (pos: { x: number; y: number }) => React.ReactNode }) {\n  const [pos, setPos] = useState({ x: 0, y: 0 });\n  useEffect(() => {\n    const onMove = (event: MouseEvent) => setPos({ x: event.clientX, y: event.clientY });\n    window.addEventListener('mousemove', onMove);\n    return () => window.removeEventListener('mousemove', onMove);\n  }, []);\n  return <div>{render(pos)}</div>;\n});\n\nfunction Screen() {\n  // ✅ Stable identity: the memoised Mouse skips re-render on unrelated updates.\n  const renderCursor = useCallback((pos: { x: number; y: number }) => <Cursor x={pos.x} y={pos.y} />, []);\n  return (\n    <div>\n      <Profile />\n      <MouseMemo render={renderCursor} />\n    </div>\n  );\n}\n\ninterface User { name: string }\ndeclare function Login(): JSX.Element;\ndeclare function Cursor(props: { x: number; y: number }): JSX.Element;"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Compare higher-order components, render props and hooks: what did each solve, and what does each cost?",
+      "contextIntro": "The historical question, and the strong answer treats them as different shapes with different costs rather than as old versus new.",
+      "detailedAnswer": "An HOC is a function that takes a component and returns one with extra props, so logic is shared by wrapping and composing at module level; it costs a fiber and a visible layer per wrapper, risks prop-name collisions, needs ref forwarding and statics hoisting, and hides its internals in devtools. Render props invert control: the shared component owns state and calls a function you passed to render the result, keeping the tree flat and letting the caller decide layout, at the cost of a function prop whose identity changes each render if inline and a less familiar API for consumers. Hooks put the stateful logic in an ordinary function call inside the component that needs it, so there is no extra component level, no prop namespace to collide with, and composition is just calling several hooks; the costs are the rules of hooks and the need to think about dependency arrays and identity. Each remains appropriate in its own place: HOCs for wrapper aspects such as memo and forwardRef and connect-style libraries, render props for components that must call back into the consumer's layout, and hooks for logic reuse.",
+      "trapWarning": "The junior answer is that hooks replaced and beat everything, so HOCs and render props are obsolete. The second trap is confusing a render prop with a child component, when the callback runs as part of the owner's render. The third is forgetting the concrete costs: an extra fiber and prop collision for an HOC, an unstable function prop for an inline render prop."
+    },
+    {
+      "question": "Why did hooks become the default way to reuse stateful logic, and what did they not replace?",
+      "contextIntro": "This checks whether the candidate can explain the shift in terms of composition and control rather than fashion.",
+      "detailedAnswer": "Hooks compose as function calls: useAuth can call useCurrentUser and return a value, and a component can use three of them without any of them adding a layer to the tree or claiming a prop name. That removes the wrapper hell and prop collision that made large HOC stacks painful, and it avoids the inline-function identity problem of render props. They also keep each piece of state next to the logic that owns it, which makes a component's data flow visible in one place. They did not replace two things: a wrapper that is genuinely part of the tree or guards rendering is still a component with children, and components that must call back into the consumer's layout — a virtualised list, a measurement helper, a library that owns a layer — still do so with a render prop or a children function because a hook cannot invert control. HOCs also remain the natural form for decorating a component as a value, which is why memo and forwardRef are HOCs.",
+      "trapWarning": "The junior answer is that custom hooks can do everything HOCs did, which ignores that a hook cannot wrap a component or invert rendering control. The second trap is thinking HOCs are deprecated and rewriting connect-style libraries by hand. The third is that hooks can be called anywhere, when the rules restrict them to components and other hooks at call-order top level."
+    },
+    {
+      "question": "Can a hook be called inside a render-prop callback, and why?",
+      "contextIntro": "A precise question that separates people who know what a render prop is from people who treat every function as a place for a hook.",
+      "detailedAnswer": "No. A render prop callback is an ordinary function called by the component that owns the render prop while that component renders, so calling a hook inside it would record hooks on the owner's list at a position that depends on the code flow and would change the hook order for the owner. Hooks may only be called at the top of a component or of another custom hook, which is exactly what a render prop callback is not. If the callback needs state or effects, wrapping it in a real component solves it — a component accepts hooks because it is a rendering boundary — and that component can then be returned from the render prop. The practical pattern is to keep the callback as pure rendering logic and put anything stateful in the component it renders.",
+      "trapWarning": "The junior answer is that it works because the callback runs inside a component, missing that it runs inside another component's render and mutates that component's hook order. The second trap is calling useMemo around the callback to reduce renders, which is a different problem. The third is confusing the callback with the component returned from it, where hooks are legal."
+    },
+    {
+      "question": "In a codebase you inherit, you find three stacked HOCs around every page. What are the risks and how would you refactor?",
+      "contextIntro": "A code review question about costs and migration, and the strong answer names both the problems and a safe path that does not stop feature work.",
+      "detailedAnswer": "The risks are mostly structural and debugging ones: each wrapper adds a component to the tree, so the devtools tree and error component stacks are full of layers with no display names; injected props can collide or be overridden by the caller's props; refs do not pass through without forwarding; and effects inside wrappers may run against props that arrive a render later. Refactoring should go logic first: extract what each HOC provides into a custom hook, so the same state and effects become a function call, then check which wrappers are only there to hide rendering — those become ordinary guard components or conditional logic inside the page — and which are genuine wrappers such as a layout or an error boundary, which stay as components. Move one wrapper at a time and leave the library's own HOCs, such as memo or connect-style helpers, where they are; give the remaining wrappers display names so the tree reads clearly, and add tests around the extracted hook with renderHook before removing the old wrapper.",
+      "trapWarning": "The junior answer is to delete all the HOCs and rewrite the pages from scratch, which loses semantics around refs and effects. The second trap is moving logic into a hook while keeping the wrapper, so the layers remain for no reason. The third is assuming the refactor is cosmetic, when the HOCs may be providing auth guards or error handling that must survive."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which pattern adds a component to the fiber tree for every place it is applied?",
+      "options": [
+        "A custom hook",
+        "A higher-order component that wraps the target component",
+        "A render-prop callback",
+        "A snippet or slot passed as a prop"
+      ],
+      "correctIndex": 1,
+      "explanation": "An HOC returns a new component whose render returns the wrapped component with extra props, so the wrapper is a real fiber above it. A hook is a function call inside the existing component, a render prop is a callback called inside the owner's render, and snippets or slots are template constructs that do not add a component level."
+    },
+    {
+      "question": "A memoised Mouse component receives render={(pos) => <Cursor {...pos} />} inline. What happens on every parent render?",
+      "options": [
+        "Mouse skips re-rendering because props are deeply equal",
+        "Mouse re-renders, because the render prop is a new function on every parent render",
+        "Only Cursor re-renders and Mouse does not",
+        "React throws because a render prop cannot be inline"
+      ],
+      "correctIndex": 1,
+      "explanation": "memo compares props by identity with Object.is, and an inline arrow function is a new function each render, so the comparison fails and Mouse re-renders every time. Wrapping the callback in useCallback, or lifting the state into a hook, restores the memoisation."
+    },
+    {
+      "question": "Which statement about hooks and render props is correct?",
+      "options": [
+        "A hook may be called inside a render-prop callback because the callback runs during render",
+        "A hook may not be called inside a render-prop callback; wrap the callback in a real component if it needs state",
+        "Render props cannot use hooks anywhere in the tree",
+        "Hooks replaced render props entirely, so render props no longer exist"
+      ],
+      "correctIndex": 1,
+      "explanation": "The render-prop callback is a plain function called inside the owner's render, not a component or a hook, so calling a hook there would add records to the owner's hook list. A real component accepts hooks and can be returned by the render prop, which is the standard way to add state to such a callback."
+    }
+  ]
+}

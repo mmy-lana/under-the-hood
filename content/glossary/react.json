@@ -451,5 +451,32 @@
     "term": "Event Bubbling",
     "eli5": "An event starting at the element it happened on and rising through its ancestors, each of which may handle it. In React this rising follows the component tree, so a portal inside another component bubbles through that component, not through its DOM position.",
     "relatedTopic": "/frontend/react/portals-and-event-bubbling"
+  },
+  "higher-order-component": {
+    "term": "Higher-Order Component (HOC)",
+    "eli5": "A function that takes a component and returns a new component with extra props injected. It composes as a function at module level, but each wrapper adds a component to the tree and can collide with the caller's props.",
+    "equivalents": {
+      "angular": "a base class or directive layered over a component",
+      "vue": "a mixin or a wrapper component",
+      "svelte": "a wrapper component or an action",
+      "vanilla": "a function that wraps another function"
+    },
+    "relatedTopic": "/frontend/react/render-props-vs-hocs-vs-hooks"
+  },
+  "render-props": {
+    "term": "Render Props",
+    "eli5": "A function prop — often children — that the owning component calls with its state or measurements so the caller can decide what to draw. It keeps the tree flat and gives the consumer control over layout, at the cost of an extra callback prop.",
+    "equivalents": {
+      "angular": "ngTemplateOutlet with a template context",
+      "vue": "scoped slots",
+      "svelte": "snippets passed as props",
+      "vanilla": "a callback that returns DOM or text"
+    },
+    "relatedTopic": "/frontend/react/render-props-vs-hocs-vs-hooks"
+  },
+  "wrapper-hell": {
+    "term": "Wrapper Hell",
+    "eli5": "Devtools and component stacks filling up with layers of wrapping components, each adding nothing visible but hiding the real component and adding prop collisions and ref-forwarding problems. It is what HOCs stack into when used for logic reuse.",
+    "relatedTopic": "/frontend/react/render-props-vs-hocs-vs-hooks"
   }
 }
