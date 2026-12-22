@@ -1,0 +1,118 @@
+{
+  "id": "angular-lifecycle-hooks-end-to-end",
+  "title": "Angular lifecycle hooks (ngOnInit, ngOnChanges, ngOnDestroy) end to end",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 17+ (signal inputs; DestroyRef; afterNextRender)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "lifecycle-hooks",
+    "ngoninit",
+    "ngonchanges",
+    "ngondestroy",
+    "destroyref",
+    "signal-inputs",
+    "after-next-render"
+  ],
+  "prerequisites": [
+    "Components, @Input bindings and change detection basics",
+    "Dependency injection and inject() inside the construction context",
+    "RxJS subscriptions and why they need cleanup"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A component lives through a day in a house. When furniture arrives, before settling in, someone checks what was changed since last time — that is ngOnChanges. Then the first morning comes and the resident unpacks and settles: that is ngOnInit, once. Throughout the day there are rounds where the house is inspected (ngDoCheck, ngAfterContentChecked, ngAfterViewChecked), the arrival of things that were brought in (ngAfterContentInit) and the moment the room is finally decorated (ngAfterViewInit). Evenings come and the resident leaves: lights off, the boiler off, all subscriptions cancelled — that is ngOnDestroy. A resident who leaves without turning off the boiler leaves the flat leaking; a resident who keeps re-boiling the kettle on every inspection makes the day very expensive.",
+    "junior": "Angular calls lifecycle methods on a component or directive at known points. [[ngonchanges|ngOnChanges]] runs whenever an @Input bound value changes, before ngOnInit and before the view is checked, and receives a SimpleChanges object with previous and current values. [[ngoninit|ngOnInit]] runs once after the first ngOnChanges when inputs are available, which is where setup work usually goes: fetching data, creating the form, subscribing. ngAfterViewInit runs once after the component's own view and child views are initialised, which is when @ViewChild queries are available, and ngAfterContentInit does the same for projected content. [[ngondestroy|ngOnDestroy]] runs once before the component is removed and is the place to clean up: unsubscribe, clear timers, remove DOM listeners, cancel in-flight requests. The every-change hooks — ngDoCheck, ngAfterContentChecked and ngAfterViewChecked — run after every change-detection pass, so they are for special synchronisation and are almost never the place for work. A constructor runs before any of this and only receives injected dependencies, so it should not read inputs or start work that depends on them. In modern Angular the imperative hooks have smaller jobs: a signal input with computed replaces ngOnChanges, [[destroy-ref|DestroyRef]] and takeUntilDestroyed replace manual ngOnDestroy unsubscribe, and [[after-next-render|afterNextRender]] replaces ngAfterViewInit when you only need the DOM to measure.",
+    "senior": "The design rule is to write as few lifecycle hooks as possible and prefer declarations. A value derived from inputs is a computed; a reaction to an input changing is an effect or an input transformation; a subscription that must end with the component is bound to DestroyRef or the async pipe; DOM measurement belongs in afterNextRender rather than ngAfterViewInit, because the view-init hook does not guarantee that layout is settled. When you do need a hook, the expensive places are the checked hooks: ngDoCheck, ngAfterContentChecked and ngAfterViewChecked run on every change-detection pass of that view, so anything beyond a trivial check multiplies by every tick — heavy logic belongs in ngOnChanges, in a computed or in an effect instead. ngOnChanges fires only when a bound input's value differs by reference, so a mutated object arriving through the same reference does not trigger it, and signal inputs do not trigger it at all; if your code relies on ngOnChanges with signal inputs, it silently stops running. Cleanup deserves its own care: ngOnDestroy runs when the component or directive is destroyed by Angular (navigation, ngIf, key removal), not when the browser tab closes, so unload-time work belongs in pagehide or beforeunload; subscriptions created in a service that lives longer than the component will not be cleaned up by the component's ngOnDestroy. On the server, ngOnInit runs during server rendering while DOM-measuring hooks such as afterNextRender do not, so anything touching window or layout must be inside a browser-only callback or guarded. And remember the hooks are not a substitute for good data flow: fetching in ngOnInit then copying the result into local state is often better expressed as a signal or an observable bound to the template, with the lifecycle only starting the stream.",
+    "underTheHood": "Hooks are looked up on the component's definition rather than discovered by naming convention at runtime: implementing OnInit, OnChanges and so on registers the method on the compiled component definition, and the runtime calls it from there. During a change-detection pass Angular refreshes a view in a fixed order: it updates input bindings and builds a SimpleChanges object comparing each bound input with its previous value by reference, calling ngOnChanges if inputs changed; on the first pass it calls ngOnInit after that; then it calls ngDoCheck; then the content hooks; then it evaluates the template bindings and updates the DOM; then the view hooks. The checked hooks and the init hooks are called once per view per pass, not once per component instance lifetime, which is why they are hot. On destruction Angular walks the view tree, calls ngOnDestroy on the component and its directives, and destroys child views along with their element injectors, which is when services scoped to the component and signals or effects owned by it are cleaned up. Effect cleanups registered through DestroyRef tie into the same teardown path, and the async pipe is a directive whose own ngOnDestroy unsubscribes. Signal inputs bypass ngOnChanges entirely because Angular tracks their reads through signals and marks only the consumers of that signal dirty, replacing the per-binding SimpleChanges comparison with value notification; afterRender callbacks run outside the change-detection pass, scheduled after the DOM is updated and (for afterNextRender) only in the browser."
+  },
+  "rosettaStone": {
+    "react": "There are no component lifecycle methods for function components: useEffect and useLayoutEffect run after render, their cleanup function is the ngOnDestroy equivalent, and prop changes are handled by running the render again or by declaring dependencies rather than by an ngOnChanges callback. DOM measurement belongs in useLayoutEffect, and effects never run during server rendering.",
+    "angular": "Hooks mark fixed points in the view's life: ngOnChanges on bound input changes, ngOnInit once after inputs arrive, ngAfterViewInit and ngAfterContentInit when queries are populated, ngOnDestroy on removal, and checked hooks after every pass. Signal inputs, computed, effect, DestroyRef and afterNextRender now cover most of what those hooks were used for.",
+    "vue": "onMounted, onUpdated and onUnmounted are the lifecycle hooks, and watch is the closest thing to ngOnChanges since it reacts to a specific reactive source changing. Setup itself runs before mount, and effect cleanup returned from watch callbacks handles teardown.",
+    "svelte": "onMount and $effect run after the component is in the DOM, and the function returned from $effect is the cleanup, so reactive cleanup replaces ngOnDestroy. There is no ngOnChanges: values are reactive and a derived value or an effect reacts when the source changes, and onDestroy covers component-level teardown."
+  },
+  "codeComparison": {
+    "title": "Heavy work in checked hooks and a missing unsubscribe vs declarative hooks with cleanup",
+    "summary": "The first version fetches in the constructor before inputs exist, recomputes everything on every change-detection pass in ngDoCheck, and subscribes in ngOnInit without ever unsubscribing. The second derives from a signal input, binds the cleanup to the component lifetime and measures the DOM with afterNextRender.",
+    "legacyOrBad": {
+      "label": "Constructor fetches, checked-hook work, leaked subscription",
+      "snippet": "constructor(http: HttpClient) { this.load(); } // ❌ no inputs yet\nngDoCheck() { this.total = this.items.reduce(...); } // ❌ every CD pass\nngOnInit() { this.sub = this.store.select(s => s).subscribe(...); } // ❌ never unsubscribed",
+      "fullFile": {
+        "filename": "orders-bad.component.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: work in the wrong hooks, recomputation every pass, and a\n// subscription that outlives the component.\n@Component({\n  selector: 'app-orders',\n  template: `\n    <p>Total: {{ total }}</p>\n    <ul><li *ngFor=\"let o of items\">{{ o.name }}</li></ul>\n  `\n})\nexport class OrdersComponent implements OnInit, DoCheck, OnDestroy {\n  @Input() customerId?: string;\n  items: Order[] = [];\n  total = 0;\n  private sub?: Subscription;\n\n  constructor(private http: HttpClient) {\n    // ❌ Runs before inputs exist: customerId is undefined here, and SSR\n    //    renders this constructor too, so the fetch fires on the server.\n    this.load(undefined);\n  }\n\n  ngOnInit(): void {\n    // ❌ A subscription with no teardown: when the component is destroyed the\n    //    stream keeps emitting and the old instance stays in memory.\n    this.sub = this.events$.subscribe((event) => this.items.push(event));\n  }\n\n  ngDoCheck(): void {\n    // ❌ Runs on every change-detection pass of this view, and re-sums the\n    //    whole list each time even when nothing changed.\n    this.total = this.items.reduce((sum, order) => sum + order.total, 0);\n  }\n\n  ngOnDestroy(): void {\n    // ❌ Nothing cancelled here: the pattern is present but empty.\n  }\n\n  load(customerId: string | undefined) {\n    if (!customerId) return;\n    void this.http.get<Order[]>('/api/orders?c=' + customerId).subscribe((rows) => (this.items = rows));\n  }\n  private events$ = new Subject<Order>();\n}\n\ninterface Order { name: string; total: number }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Signal input, computed and afterNextRender with DestroyRef cleanup",
+      "snippet": "readonly customerId = input.required<string>();\nreadonly total = computed(() => this.items().reduce((s, o) => s + o.total, 0)); // ✅ recomputed only on change\nafterNextRender(() => measure()); // ✅ DOM measured once, client only",
+      "fullFile": {
+        "filename": "orders-good.component.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the input is a signal, the derived value is a computed, the effects\n// are cleaned up by DestroyRef, and DOM work happens after the next render.\n@Component({\n  selector: 'app-orders',\n  template: `\n    <p>Total: {{ total() }}</p>\n    <ul><li *ngFor=\"let o of items()\">{{ o.name }}</li></ul>\n    <div #measure></div>\n  `\n})\nexport class OrdersComponent {\n  // ✅ Signal input: input changes are tracked by the reactivity graph, so\n  // computed and effect react without an ngOnChanges hook or a reference check.\n  readonly customerId = input.required<string>();\n  private readonly http = inject(HttpClient);\n\n  // ✅ State is a signal; the sum is derived and recalculated only when the\n  // list actually changes — no ngDoCheck, no template method calls.\n  private readonly items = signal<Order[]>([]);\n  readonly total = computed(() => this.items().reduce((sum, o) => sum + o.total, 0));\n\n  // ✅ Loading reacts to the customerId input; switchMap cancels the previous\n  // request, and takeUntilDestroyed completes the stream with the component.\n  private readonly destroyRef = inject(DestroyRef);\n  constructor() {\n    effect(() => {\n      const id = this.customerId(); // read signals inside the effect to track\n      this.http\n        .get<Order[]>('/api/orders?c=' + id)\n        .pipe(takeUntilDestroyed(this.destroyRef))\n        .subscribe((rows) => this.items.set(rows));\n    });\n    // ✅ Cleanup also belongs to the component's lifetime, including timers.\n    const timer = setInterval(() => this.refresh(), 30_000);\n    this.destroyRef.onDestroy(() => clearInterval(timer));\n  }\n\n  // ✅ DOM measurement runs after the view is rendered and only in the browser\n  // (not during server rendering), which is what ngAfterViewInit cannot promise.\n  private readonly host = viewChild.required<ElementRef<HTMLElement>>('measure');\n  constructor() {\n    afterNextRender(() => {\n      console.log('measured', this.host().nativeElement.offsetHeight);\n    });\n  }\n\n  refresh(): void {\n    // No manual unsubscribe anywhere: the stream ends with the component.\n  }\n}\n\ninterface Order { name: string; total: number }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Walk through the lifecycle of a component receiving an input: when does ngOnChanges run versus ngOnInit?",
+      "contextIntro": "The order-and-trigger question, which separates people who have written code that depends on it from those who recite the hook list.",
+      "detailedAnswer": "When an input binding is first set, Angular compares the new value with the previous one and, if it differs by reference, builds a SimpleChanges object and calls ngOnChanges before ngOnInit. Then ngOnInit is called once, after the first ngOnChanges, when inputs are already populated. On later change-detection passes, ngOnChanges is called again only for inputs whose bound value changed; ngOnInit is not called again. If no input changes on the first pass, ngOnChanges is not called at all, so ngOnInit is the right place for initialisation that must run regardless of whether inputs arrived. On subsequent updates only ngOnChanges runs, so reacting to input changes means handling both the first call and later ones, which is exactly why derived values in signals or a computed are less error-prone than imperative ngOnChanges code.",
+      "trapWarning": "The junior answer is that ngOnChanges fires on every change-detection pass, when it fires only when a bound input's reference changes. The second trap is assuming ngOnInit runs again when an input changes. The third is putting initialisation in ngOnInit that also needs to react to later input changes, then wondering why it does not run again."
+    },
+    {
+      "question": "Why is fetching data in the constructor wrong, and what belongs there instead?",
+      "contextIntro": "A practical question that tests the constructor-versus-hook boundary and the SSR implications.",
+      "detailedAnswer": "A constructor runs while Angular is creating the instance and before input bindings are set, so anything that depends on inputs available in the constructor reads undefined, and anything that starts work there runs even if the component is never attached or is replaced immediately. Constructors are reserved for assigning injected dependencies and setting up non-reactive fields. Input-dependent setup belongs in ngOnInit for imperative code, or, in signal-based code, in a computed or an effect that reads the input signals, which naturally reacts to every change including the first. Fetching also interacts with server rendering: a constructor or ngOnInit runs on the server when the component is server-rendered, so starting a request there duplicates work and may leak request-scoped state unless it is guarded or moved into a browser-only callback such as afterNextRender.",
+      "trapWarning": "The junior answer is that the constructor is just the first place code can run, so it is fine. The second trap is reading inputs in the constructor and adding null checks instead of moving the work to ngOnInit. The third is doing DOM access in ngOnInit or the constructor, when the view and its queries do not exist yet."
+    },
+    {
+      "question": "How do you properly clean up in Angular, and what does ngOnDestroy not cover?",
+      "contextIntro": "The leak question, which checks whether the candidate knows the component lifecycle and the browser lifecycle are different things.",
+      "detailedAnswer": "Cleanup belongs to the thing that created the resource. Subscriptions taken in a component should use takeUntilDestroyed with DestroyRef, the async pipe, or an explicit unsubscribe in ngOnDestroy; timers and DOM listeners created by the component are cleared there or via DestroyRef.onDestroy; requests that should be cancelled on leaving are bound the same way, so HttpClient aborts them. ngOnDestroy runs when Angular destroys the component — a route change, an ngIf becoming false, a list item removed — not when the browser tab closes, so work about leaving the page belongs to pagehide or beforeunload. It also does not clean up anything created in a shared service that outlives the component; a subscription created inside a service needs the service's own lifetime or an explicit owner. And Angular does not call ngOnDestroy on providers whose injector is not destroyed, which is why a service provided in root keeps whatever it holds for the whole application.",
+      "trapWarning": "The junior answer is that ngOnDestroy fires when the user closes the tab, which is a different event entirely. The second trap is relying on the component's ngOnDestroy to clean up a subscription created inside a root service. The third is unsubscribing in ngOnDestroy but forgetting to remove the event listener or clear the interval it started."
+    },
+    {
+      "question": "How do signal inputs and afterNextRender change the old advice about lifecycle hooks?",
+      "contextIntro": "A modern-Angular question about whether the candidate knows which hooks still apply when the inputs are signals.",
+      "detailedAnswer": "Signal inputs do not trigger ngOnChanges: they are tracked through the reactivity graph, so a computed that reads an input recomputes when it changes and an effect that reads it reruns, with no SimpleChanges object and no reference comparison of @Input bindings. That makes the old imperative pattern of ngOnChanges plus assignment unnecessary. For DOM work, afterNextRender runs its callback after the next render and only in the browser, which is safer than ngAfterViewInit for measuring layout because it runs after the DOM update rather than inside the change-detection pass and it does not run during server rendering. Effects and DestroyRef cover reacting to changes and cleaning up, and the checked hooks remain for special synchronisation only. The practical rule is to keep ngOnChanges and ngAfterViewInit only where the code is still decorator-based or needs the imperative hook's timing, and to treat the declarative forms as the default in new code.",
+      "trapWarning": "The junior answer is that ngOnChanges still fires for signal inputs, which is not true and leads to code that silently never runs. The second trap is moving DOM measurement from ngAfterViewInit to an effect, which may run before layout is settled. The third is using afterRender where afterNextRender is meant, calling a measuring callback on every render."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A child gets a new object reference for its @Input on the second change-detection pass. Which hooks run for that update?",
+      "options": [
+        "Neither ngOnChanges nor ngOnInit runs again",
+        "ngOnChanges only, and ngOnInit is not called again",
+        "ngOnInit again, because the input changed",
+        "The constructor and ngOnInit again"
+      ],
+      "correctIndex": 1,
+      "explanation": "ngOnChanges runs whenever a bound input's reference changes, including afterwards, while ngOnInit runs exactly once after the first input change. The constructor never reruns, and putting initialisation in ngOnInit assumes inputs only change once, which is exactly what ngOnChanges exists to handle."
+    },
+    {
+      "question": "Which cleanup runs when the user closes the browser tab?",
+      "options": [
+        "ngOnDestroy on every component",
+        "ngOnDestroy on the root component only",
+        "Neither component nor directive ngOnDestroy — page unload is a browser event, so pagehide or beforeunload is the place",
+        "ngAfterViewChecked on the destroyed components"
+      ],
+      "correctIndex": 2,
+      "explanation": "Angular's ngOnDestroy runs when Angular itself removes a component or directive from the view tree, such as on navigation or an ngIf, not when the tab closes. Browser unload events are the only reliable signal for that case and even those are restricted, so persistent cleanup should be server-side or incremental."
+    },
+    {
+      "question": "Which change is the right replacement for a component that recomputes a total in ngDoCheck and subscribes in ngOnInit without unsubscribing?",
+      "options": [
+        "Keep ngDoCheck but memoise the reduction by hand, and unsubscribe in the constructor",
+        "Compute the total in a method called from the template, and let the subscription end with the component",
+        "Derive the total in a computed and bind the subscription to DestroyRef with takeUntilDestroyed",
+        "Move both into ngAfterViewChecked, which runs after the view exists"
+      ],
+      "correctIndex": 2,
+      "explanation": "ngDoCheck runs on every change-detection pass, so deriving the total in a computed ties it to actual changes, and takeUntilDestroyed with DestroyRef ends the subscription when the component is destroyed. Moving the work to another checked or view hook like ngAfterViewChecked only changes when the repeated work runs, and a template method repeats evaluation too."
+    }
+  ]
+}

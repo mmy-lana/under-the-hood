@@ -170,5 +170,30 @@
     "term": "imports Array",
     "eli5": "The list on a standalone component that names the directives, pipes and components its template may use. The compiler reads it to build the component's dependency list, so anything missing from it is simply not available in the template.",
     "relatedTopic": "/frontend/angular/standalone-component-module-tree"
+  },
+  "ngonchanges": {
+    "term": "ngOnChanges",
+    "eli5": "The Angular hook that runs when a bound @Input value changes by reference, before the view is checked and before ngOnInit on first set. It receives previous and current values; a mutated object through the same reference does not trigger it.",
+    "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
+  },
+  "ngoninit": {
+    "term": "ngOnInit",
+    "eli5": "The Angular hook that runs once after the first ngOnChanges, when inputs are available. It is where imperative setup goes: fetching, subscribing, building a form — not the constructor, which runs before inputs exist.",
+    "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
+  },
+  "ngondestroy": {
+    "term": "ngOnDestroy",
+    "eli5": "The Angular hook that runs when Angular removes the component or directive from the view tree. It is the place to unsubscribe, clear timers and remove listeners — and it does not run on browser tab close.",
+    "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
+  },
+  "destroy-ref": {
+    "term": "DestroyRef",
+    "eli5": "An injectable handle to the component's lifetime: onDestroy registers cleanup without needing a class hook, and takeUntilDestroyed completes an observable when the component is destroyed. It is the functional replacement for ngOnDestroy.",
+    "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
+  },
+  "after-next-render": {
+    "term": "afterNextRender",
+    "eli5": "A callback that runs after the next render, in the browser only, once the DOM is updated and layout is settled. It is the modern place to measure the DOM instead of ngAfterViewInit, and it is skipped during server rendering.",
+    "relatedTopic": "/frontend/angular/angular-lifecycle-hooks-end-to-end"
   }
 }
