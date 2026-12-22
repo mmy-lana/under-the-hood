@@ -1,0 +1,117 @@
+{
+  "id": "react-memo-and-when-memoizing-a-component-backfires",
+  "title": "React.memo and when memoizing a component backfires",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (React.memo shallow props compare; React Compiler memoisation)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "react-memo",
+    "memo",
+    "re-render",
+    "props-identity",
+    "shallow-compare",
+    "performance"
+  ],
+  "prerequisites": [
+    "Reconciliation: a parent re-render re-renders its children unless they bail out",
+    "Referential equality: Object.is, and why an inline object or arrow is a new value each render",
+    "useMemo and useCallback, and when neither is needed"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a courier with a rule: before delivering a parcel, look only at the label. If the label is identical to the one from last time, skip the delivery and reuse what is already there; if the label is new, open it and check the contents again. That rule works beautifully when the sender keeps the same label — and it does nothing when the sender prints a fresh label on every parcel even though the contents never changed. And there is a cost: the courier reads the label every time, so for a tiny envelope it takes longer to check than to just deliver it. Memoising a component the right way means giving it labels that stay the same; doing it everywhere else is reading labels for nothing.",
+    "junior": "[[react-memo|React.memo]] wraps a component so that when its parent re-renders, React compares the new props with the old ones and skips rendering the component if every prop is equal by Object.is. A memoised component is a thin wrapper around your function component, and an optional second argument lets you supply your own comparison function. It only guards against props changing: a change in the component's own state, or in a context it reads, still re-renders it, and its children come in through the children prop, so if the parent writes fresh JSX every render, that children prop is a new object and the comparison fails. That is why memo needs stable props to do anything: a callback passed as an inline arrow, an object literal, or an array built during render is new on every render, so useCallback and useMemo around those props are what make memo work, or move the state closer to where it is used so the memoised component never re-renders for that state in the first place. The common anti-pattern is to wrap every component in memo by default: the comparison itself costs time, and on cheap components rendering is cheaper than comparing, while the code gains a second place where prop identity must be maintained by hand. Since React 19, the React Compiler inserts this memoisation automatically where it can prove it is safe, which makes hand-written memo the exception for hand-tuned hot spots.",
+    "senior": "Memoisation only pays when something stays the same across renders. The mistake is thinking memo prevents a parent render from doing work: the parent that re-renders still runs its own body and builds the element objects for its children before any comparison happens, so if the expensive work is in the parent, or the expensive JSX is built inside the re-rendering component, memo downstream cannot help. The useful patterns come from moving work out of the re-render path rather than from adding wrappers: keep state low so the component that re-renders is as small as possible, [[children-as-props|pass expensive subtrees as children]] from a component that does not re-render, memoise the element itself or hoist it out of the component when it never changes, and stabilise the props of a genuinely expensive child with useCallback and useMemo, measured with the Profiler first. When memo backfires it is usually for one of four reasons: the component is cheap, so comparing props costs more than rendering it; the props change on nearly every render, so the comparison never matches and adds cost for nothing; a custom deep comparison is written for convenience and runs a deeply recursive equality on every render; or a custom comparator is wrong and returns true for values that actually changed, freezing stale UI. Context, own state and children make memo look ineffective when it is doing exactly what it was asked to. The honest framing is that memo is an optimisation with a maintenance contract on prop identity, appropriate for a few measured hot spots — long lists, heavy charts, expensive editors — and not a default on every component, which is why the compiler's automatic memoisation is a better default than manual wrappers everywhere.",
+    "underTheHood": "React.memo creates a wrapper component with a memo marker, and the reconciler's update path for memo components first compares the new props with the previous ones using [[shallow-compare|shallow equality]]: each own prop compared with Object.is, and equal only if the key sets match and every value is the same. If the comparison passes, and the fiber has no pending state update, no context change and no lane waiting, React bails out of rendering the component, reusing the existing child fibers and marking the subtree as not needing work. If a custom comparator is supplied, React trusts its boolean instead of the shallow pass, which is why a comparator that ignores a prop freezes the UI; React also warns in development about comparators that return inconsistent results. The check runs in the render phase for each memoised component, so its cost is paid on every parent render whether or not it bails out, and a deep comparison can easily exceed the cost of rendering a small component. Context reads are tracked separately on the fiber's dependencies, so a consumed context change bypasses the bailout even when the props match, and own state updates schedule work on the fiber directly. In React 19 the compiler analyses components and inserts the equivalent memo caches around subtrees it can prove pure, which has the same mechanics: compare inputs, skip work when equal, and require purity so skipping cannot change behaviour."
+  },
+  "rosettaStone": {
+    "react": "React.memo bails out of a component's render when its props compare equal by Object.is, so it only helps when props are stable and the component is expensive; context, state and freshly built children bypass it. useMemo and useCallback stabilise the props in question, and the React Compiler automates the pattern.",
+    "angular": "Dropping a component to OnPush change detection is the rough equivalent: Angular re-checks it only when an input reference changes or an event occurs inside it, so the same reference-stability contract applies to inputs. Signals go further — a component only updates when a signal it actually read changes, which is why a computed value or a signal read gives fine-grained skipping without a memo wrapper.",
+    "vue": "Vue's own reactivity tracks which values a component reads, so a component does not re-render when unrelated state changes, and computed is memoised automatically. v-memo covers a specific list item case, and shallowRef keeps a large object from being deeply reactive when only its identity matters.",
+    "svelte": "The compiler generates update code per expression, so a change only touches the DOM parts that read it; there is no render function to skip, so memo wrappers are unnecessary. $derived memoises a computation and only recomputes when the values it reads change."
+  },
+  "codeComparison": {
+    "title": "Memo everywhere with fresh props vs state kept low and one measured memo",
+    "summary": "The first version wraps every small component in memo while the parent builds inline object and arrow props on each render, so the comparisons fail and the wrappers only add noise. The second keeps the frequently changing state in a small component, passes the expensive panel as children from above, and memoises the one chart whose props are genuinely stable.",
+    "legacyOrBad": {
+      "label": "Blanket memo defeated by new props every render",
+      "snippet": "const Row = memo(function Row({ item, onPick }) { /* … */ });\n<Row item={item} onPick={(id) => pick(id)} /> // ❌ new arrow defeats memo\n<Chart config={{ range }} />                  // ❌ new object defeats memo",
+      "fullFile": {
+        "filename": "dashboard-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: every component is memoised by reflex, but the props handed to\n// them are new on every parent render, so the comparison never matches.\nconst Row = memo(function Row({ item, onPick }: { item: RowData; onPick: (id: string) => void }) {\n  return <li onClick={() => onPick(item.id)}>{item.name}</li>;\n});\n\nconst Chart = memo(function Chart({ config }: { config: { range: string } }) {\n  return <div>{config.range}</div>; // ❌ an expensive chart would never skip\n});\n\nconst TinyLabel = memo(function TinyLabel({ text }: { text: string }) {\n  return <span>{text}</span>; // ❌ memo on a trivial component: compare > render\n});\n\nfunction Dashboard({ rows, range }: { rows: RowData[]; range: string }) {\n  const [active, setActive] = useState<string | null>(null);\n\n  return (\n    <div>\n      {/* ❌ The whole Dashboard re-renders on every active change, and the\n          memoised children all receive new props from here. */}\n      <Chart config={{ range }} />\n      <TinyLabel text={'active: ' + active} />\n      <ul>\n        {rows.map((item) => (\n          // ❌ New arrow for onPick on every render of Dashboard.\n          <Row key={item.id} item={item} onPick={(id) => setActive(id)} />\n        ))}\n      </ul>\n    </div>\n  );\n}\n\ninterface RowData { id: string; name: string }"
+      }
+    },
+    "modernOrGood": {
+      "label": "State moved low, children passed from above, one measured memo",
+      "snippet": "// ✅ state lives in the small component, so the expensive panel never re-renders\nfunction Picker({ rows }: { rows: RowData[] }) { const [active, setActive] = useState(null); }\n<ExpensiveChart config={stableConfig} /> // ✅ stable prop only where measured",
+      "fullFile": {
+        "filename": "dashboard-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: three different techniques, each where it actually applies.\n// 1. Keep frequently changing state in a small component so it does not\n//    re-render the expensive sibling at all.\nfunction Picker({ rows }: { rows: RowData[] }) {\n  const [active, setActive] = useState<string | null>(null);\n  return (\n    <ul>\n      {rows.map((item) => (\n        <li key={item.id} onClick={() => setActive(item.id)}>{item.name}</li>\n      ))}\n      <p>{active}</p>\n    </ul>\n  );\n}\n\n// ✅ 2. Put the frequently changing state BELOW the expensive children by\n//    passing them through the children prop from a component that never\n//    re-renders — the children element keeps the same identity.\nfunction Tooltip({ children }: { children: React.ReactNode }) {\n  const [open, setOpen] = useState(false); // ✅ re-rendering Tooltip does not\n  return (                               //    recreate the children prop\n    <span onMouseEnter={() => setOpen(true)}>\n      {open && <div role=\"tooltip\">info</div>}\n      {children}\n    </span>\n  );\n}\n\n// ✅ 3. Memoise the one component whose props are genuinely stable and whose\n//    render is measured as expensive (the chart), with stable dependencies.\nconst ExpensiveChart = memo(function Chart({ config }: { config: Config }) {\n  return <svg>{/* measured heavy work */}</svg>;\n});\n\nfunction Dashboard({ rows }: { rows: RowData[] }) {\n  // ✅ Stable only when range actually changes — no new object per render.\n  const [range] = useState('30d');\n  const config = useMemo(() => ({ range }), [range]);\n\n  return (\n    <div>\n      <ExpensiveChart config={config} />\n      <Picker rows={rows} />\n      <Tooltip><span>{rows.length} rows</span></Tooltip>\n    </div>\n  );\n}\n\ninterface Config { range: string }\ninterface RowData { id: string; name: string }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does React.memo actually do, and when does it not help?",
+      "contextIntro": "The definition plus the limits, which is where most answers stop at \"it prevents re-renders\".",
+      "detailedAnswer": "memo wraps a component and, when its parent re-renders, compares the new props with the old ones by shallow equality using Object.is per prop; if they all match and the component has no pending state update, no context change and no work of its own, React reuses its previous render and skips calling it. It cannot stop re-renders caused by the component's own state, a context it consumes, or a new children element built by the parent, because all of those arrive as changed props, changed state or a changed dependency. It also only compares one level deep, so a nested object with the same reference passes while a nested object recreated inline fails. A custom comparison function can be supplied, but React still pays for whatever it does on every parent render, and a custom comparator that ignores a changed field freezes the UI. So memo helps when a component is expensive and its props are stable; it does nothing when either is untrue.",
+      "trapWarning": "The junior answer is that memo stops a component ever re-rendering again, which ignores state and context. The second trap is expecting a deep comparison from the default shallow check. The third is wrapping a component whose props are inline objects or arrows, then concluding that memo does not work."
+    },
+    {
+      "question": "A memoised child still re-renders every time its parent updates. Why?",
+      "contextIntro": "A debugging question about prop identity, which is the most common reason memo seems broken.",
+      "detailedAnswer": "Because the parent builds new prop values on every render, so the shallow comparison fails. Inline arrow functions, object or array literals, JSX children and values computed with map or filter in the parent's render are all new objects each time and never equal to the previous ones by Object.is. Some of those are worth stabilising with useCallback and useMemo; others are better avoided by moving the state down or moving the expensive child out of the re-rendering component. Note that the parent has to run its own render for any comparison to happen, so memo only removes the child's render — the parent's work and element creation still occur, and stabilising the props costs one comparison per render anyway. If the child's props genuinely change on every update, memo is the wrong tool; the fix is changing where state lives or how the data is passed.",
+      "trapWarning": "The junior answer is that memo is broken or that React changed it, rather than that the props are new. The second trap is reaching for useMemo around every prop, which adds hooks without addressing the re-render source. The third is blaming the child's internal state when the trigger is the parent passing a new children element."
+    },
+    {
+      "question": "When does memoising a component backfire?",
+      "contextIntro": "The judgement half of the question, where the candidate has to name costs and not just say it is fine.",
+      "detailedAnswer": "The costs are comparisons, code and correctness. For a cheap component the shallow comparison can cost more than the render it skips, and a custom deep comparison is worse still, since it runs a recursive walk on every parent render. If the props change most renders, the comparison never matches and memo only adds overhead. Wrapping everything is a maintenance contract: every future prop must now be created with stable identity, and a forgotten useCallback or a fresh object literal silently undoes the optimisation while looking correct in review. A wrong custom comparator returns true for a prop that changed and produces stale UI that is hard to trace, and one that ignores a prop breaks correctness rather than performance. Memo also hides a design problem when the real fix is moving state closer to where it is used, splitting a large component, or not re-rendering at all. It is an optimisation for measured hot spots, not a default decoration, and the React Compiler is a better automation for the common case.",
+      "trapWarning": "The junior answer is that memo always helps performance, which ignores the comparison cost and the identity contract. The second trap is adding a deep-equal comparator to make the warning disappear. The third is thinking memo can hide a parent re-rendering far too often, when the parent's render still happens and is often the real cost."
+    },
+    {
+      "question": "What is the difference between React.memo, useMemo, useCallback and PureComponent?",
+      "contextIntro": "A naming question that reveals whether the candidate actually knows the four tools rather than using memo as a synonym for memoisation.",
+      "detailedAnswer": "React.memo is a wrapper around a component that compares all of its props by Object.is and skips its render if they match. [[pure-component|PureComponent]] is the class-component equivalent, doing a shallow compare of props and state in shouldComponentUpdate. useMemo is a hook that caches the result of a computation for the component between renders until one of its dependencies changes — it memoises a value, not a component. useCallback is the same hook returning a function, used to keep a callback's identity stable for a memoised child or a dependency array. So the first two decide whether a component renders, and the last two decide whether a value or function reference stays the same across renders, usually to feed the first two. None of them stops a parent from rendering; they only let React skip or reuse work below or inside a render.",
+      "trapWarning": "The junior answer is that they are all memoisation so they do the same job. The second trap is using useMemo on a component and expecting it to behave like memo, which caches a value rather than skipping rendering. The third is expecting PureComponent to compare nested props deeply, when it is the same shallow comparison."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const Row = memo(({ item, onPick }) => <li onClick={() => onPick(item.id)}>{item.name}</li>); — Row is rendered as <Row item={item} onPick={(id) => pick(id)} /> on every parent render. What happens?",
+      "options": [
+        "Row renders once and never again",
+        "Row re-renders every time, because the inline arrow is a new prop on every render",
+        "React throws, because memo components cannot take callbacks",
+        "Row re-renders only when item changes"
+      ],
+      "correctIndex": 1,
+      "explanation": "memo compares props with Object.is, and an inline arrow function is a new function value each time, so the comparison fails and Row renders. Wrapping the callback in useCallback with correct dependencies, or moving it so the parent does not recreate it, is what lets memo skip work."
+    },
+    {
+      "question": "Which change is most likely to stop a memoised child from re-rendering when a sibling input changes?",
+      "options": [
+        "Adding memo to the child's children as well",
+        "Moving the input's state into the component that owns the input instead of the shared parent",
+        "Wrapping the parent component in memo",
+        "Adding a deep comparison to the child's memo"
+      ],
+      "correctIndex": 1,
+      "explanation": "The parent re-renders when its state changes and recreates all children's props, which is what defeats the child's memo. Moving the state down means the shared parent no longer re-renders, so neither the sibling input nor the expensive child is re-rendered at all — memo on the child becomes unnecessary."
+    },
+    {
+      "question": "Which is the difference between React.memo and useMemo?",
+      "options": [
+        "React.memo skips rendering a component when its props compare equal; useMemo caches a computed value until dependencies change",
+        "React.memo is for classes and useMemo is for functions",
+        "React.memo deep-compares props and useMemo shallow-compares values",
+        "Both do the same thing on components"
+      ],
+      "correctIndex": 0,
+      "explanation": "memo is a component wrapper whose job is deciding whether to call the component again, while useMemo is a hook that caches a value inside a render. useCallback is the hook form for a function value, and PureComponent is the class equivalent of memo, comparing props and state shallowly."
+    }
+  ]
+}

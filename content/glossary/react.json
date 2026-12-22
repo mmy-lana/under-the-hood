@@ -478,5 +478,20 @@
     "term": "Wrapper Hell",
     "eli5": "Devtools and component stacks filling up with layers of wrapping components, each adding nothing visible but hiding the real component and adding prop collisions and ref-forwarding problems. It is what HOCs stack into when used for logic reuse.",
     "relatedTopic": "/frontend/react/render-props-vs-hocs-vs-hooks"
+  },
+  "shallow-compare": {
+    "term": "Shallow Compare",
+    "eli5": "Comparing two objects by checking that each top-level prop is the same value with Object.is — same key set, same references. React.memo, PureComponent and memo's default comparison all use it, which is why rebuilt nested objects and inline arrows break them.",
+    "relatedTopic": "/frontend/react/react-memo-and-when-memoizing-a-component-backfires"
+  },
+  "pure-component": {
+    "term": "PureComponent",
+    "eli5": "The class-component version of React.memo: it shallow-compares props and state and skips rendering when they match. It is the pre-hooks equivalent of the same optimisation, with the same one-level rule.",
+    "relatedTopic": "/frontend/react/react-memo-and-when-memoizing-a-component-backfires"
+  },
+  "children-as-props": {
+    "term": "Children as Props",
+    "eli5": "Passing an expensive subtree as children from a component above the one that holds frequently changing state, so the state changes never rebuild that element. It is the structural fix that makes memo unnecessary for the expensive part.",
+    "relatedTopic": "/frontend/react/react-memo-and-when-memoizing-a-component-backfires"
   }
 }
