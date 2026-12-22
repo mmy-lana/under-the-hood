@@ -3343,5 +3343,30 @@
     "term": "Idempotency & Idempotency-Key",
     "eli5": "Same request, same effect. GET/HEAD safe; PUT/DELETE idempotent; POST is not → unsafe POSTs (payments/orders) accept `Idempotency-Key` (UUID), scoped by principal+route: atomic DB unique claim (`pending`), store request fingerprint + final response; replay returns the same status/body (`Idempotent-Replayed: true`); different payload same key → 409; in-flight duplicate → 409 + Retry-After; failed/5xx attempts stay retryable; TTL purge. Complements: client-chosen IDs via PUT, unique constraints, outbox for external side effects, ETag/If-Match→412 for concurrent writers, client backoff+jitter honouring Retry-After on 429/503.",
     "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
+  },
+  "authentication": {
+    "term": "Authentication (authN)",
+    "eli5": "Proving who you are: password checked against a slow salted hash (Argon2id/bcrypt/scrypt), MFA (TOTP, WebAuthn/passkeys), OAuth2/OIDC (`Sign in with Google`), SAML, mTLS, API keys. Succeeds → a principal (user/service id + claims) + credential (opaque session cookie or signed token). Re-validated on every request; step-up MFA for sensitive actions. Failure → 401 + `WWW-Authenticate`. Logging in does NOT decide what you may do.",
+    "relatedTopic": "/backend/system-design/authentication-vs-authorization"
+  },
+  "authorization": {
+    "term": "Authorization (authZ)",
+    "eli5": "Deciding what an authenticated principal may do to a specific resource: `can(subject, action, resource, context)` — ownership, tenant, roles, attributes, relationships, state, MFA. Enforced server-side on every request (never UI-only), object-level AND function-level (BOLA/BFLA), deny by default, plus query scoping (`WHERE tenant_id=...`) and RLS defense-in-depth; field-level DTO redaction. Failure → 403 (or 404 to hide existence); decisions audited (allow + deny).",
+    "relatedTopic": "/backend/system-design/authentication-vs-authorization"
+  },
+  "rbac": {
+    "term": "RBAC (Role-Based Access Control)",
+    "eli5": "Users get roles (admin/editor/viewer, per tenant); roles bundle permissions (`order:read`, `order:refund`); optional role hierarchy and separation-of-duties constraints. Simple, auditable, coarse: struggles with per-resource rules (\"owner of THIS doc\") → role explosion, so pair with object-level checks/ReBAC. Good default for app roles; can sync from IdP groups.",
+    "relatedTopic": "/backend/system-design/authentication-vs-authorization"
+  },
+  "abac": {
+    "term": "ABAC (Attribute-Based Access Control)",
+    "eli5": "Policies over attributes — subject (dept, clearance, tenant, MFA), resource (ownerId, status, classification), action, environment (time, risk) — often as code (OPA/Rego, Cedar) with deny-by-default, forbid-overrides-permit, unit tests and explainable decisions. Handles context-aware rules; costs: attribute freshness, policy complexity/testing, latency. Scopes in OAuth2 are NOT ABAC/policies — just coarse client capabilities.",
+    "relatedTopic": "/backend/system-design/authentication-vs-authorization"
+  },
+  "acl": {
+    "term": "ACL (Access Control List)",
+    "eli5": "Per-resource list of principals and rights (`doc:7 → [alice:write, bob:read, team:eng:read]`). Natural for file/sharing UIs; awkward to answer \"what can Alice access?\" globally, groups/inheritance/negation get messy at scale; often the storage layer underneath ReBAC (Zanzibar-style relationship graphs via SpiceDB/OpenFGA).",
+    "relatedTopic": "/backend/system-design/authentication-vs-authorization"
   }
 }
