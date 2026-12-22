@@ -544,5 +544,29 @@
     "term": "Timer Clamping",
     "eli5": "Browsers do not run timers at exactly the delay you asked for. Nested timers are forced to at least 4ms after a few levels, and hidden tabs can stretch timers to about one per second, which is why timers are unreliable for animation.",
     "relatedTopic": "/frontend/javascript/debouncing-vs-throttling"
+  },
+  "object-assign": {
+    "term": "Object.assign",
+    "eli5": "Copies the properties of one or more source objects onto a target object and returns that same target, so the first argument is changed. It is a shallow copy and it runs getters and setters along the way.",
+    "equivalents": {
+      "vanilla": "Object.assign(target, ...sources) — or spread for a new target"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "json-round-trip": {
+    "term": "JSON Round Trip (deep copy trick)",
+    "eli5": "The old trick of writing an object to JSON text and reading it back to get a deep copy. It quietly loses anything JSON cannot express — Date objects become strings, undefined and functions vanish, Map and Set become empty objects, and a circular reference throws.",
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "structural-sharing": {
+    "term": "Structural Sharing",
+    "eli5": "Making a new version of a value by reusing the parts that did not change and creating new objects only along the paths that did. It is what makes copying cheap on large trees, unlike a full deep copy that duplicates everything.",
+    "equivalents": {
+      "vanilla": "spreading only the changed levels",
+      "react": "immutable state updates with spread per changed level",
+      "vue": "shallowReactive / shallowRef for the same trade",
+      "svelte": "reassigning only the changed level"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
   }
 }
