@@ -2593,5 +2593,30 @@
     "term": "highWaterMark",
     "eli5": "The per-stream buffer threshold (bytes or objects) at which backpressure engages: a readable buffers up to it before telling the producer to pause, a writable returns false from write() past it until the consumer drains. Defaults ~16 KB–64 KB depending on stream type.",
     "relatedTopic": "/backend/nodejs/buffer-vs-streams"
+  },
+  "django": {
+    "term": "Django",
+    "eli5": "The batteries-included Python full-stack framework: ORM + migrations, admin, auth/permissions, sessions, forms, templates and secure defaults with conventions (project + apps). Choose for server-rendered, admin-heavy, CRUD products; APIs via Django REST Framework or Django Ninja.",
+    "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
+  },
+  "fastapi": {
+    "term": "FastAPI",
+    "eli5": "The ASGI-native Python API framework on Starlette + Pydantic v2 + Uvicorn: type hints drive request validation, response serialisation and auto-generated OpenAPI/Swagger docs; Depends gives per-request DI with yield cleanup; async def runs on the event loop and sync def in a threadpool.",
+    "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
+  },
+  "flask": {
+    "term": "Flask",
+    "eli5": "The Python micro-framework: routing, request/response context, Jinja templates, blueprints and app factory; everything else via extensions (SQLAlchemy, Flask-Migrate, Flask-Login, marshmallow, flask-smorest). WSGI-first with limited async; fastest to learn, most freedom, you assemble the rest.",
+    "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
+  },
+  "asgi": {
+    "term": "ASGI",
+    "eli5": "The asynchronous Python web server interface (successor to WSGI) used by FastAPI, Starlette, Django's ASGI mode and others: applications are async callables handling scope/receive/send, supporting WebSockets, SSE and many concurrent connections per process under Uvicorn/Hypercorn.",
+    "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
+  },
+  "wsgi": {
+    "term": "WSGI",
+    "eli5": "The classic synchronous Python web server interface: an application is a callable receiving a request environment and returning a response; served by Gunicorn/uWSGI with one request at a time per worker (scaled with processes/threads/gevent). Django and Flask are WSGI-first; the sync model is simple but says nothing about async I/O.",
+    "relatedTopic": "/backend/python/django-vs-fastapi-vs-flask-trade-offs"
   }
 }
