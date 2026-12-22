@@ -1351,5 +1351,30 @@
     "term": "Flaky Test",
     "eli5": "A test that passes and fails without the code changing, usually because of timing, shared data or external services. It should be fixed or deleted, not retried until green, because a suite that is red by accident gets ignored.",
     "relatedTopic": "/frontend/testing/unit-vs-integration-vs-e2e-testing"
+  },
+  "mock-function": {
+    "term": "Mock Function (vi.fn / jest.fn)",
+    "eli5": "A callable stand-in that records every call — arguments, return value, count — and can be programmed with an answer through mockReturnValue, mockResolvedValue or mockImplementation. It mixes the roles of spy and stub.",
+    "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
+  },
+  "spy": {
+    "term": "Spy (spyOn)",
+    "eli5": "Wraps an existing method to record its calls while letting the real implementation run unless you override it. It is how you observe a side effect such as an analytics or console call, and mockRestore puts the original back.",
+    "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
+  },
+  "stub": {
+    "term": "Stub",
+    "eli5": "A stand-in that returns a fixed value with no recording or expectation attached — the simplest test double, used to steer code down a path. A hand-written object literal of functions is a stub.",
+    "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
+  },
+  "module-mock": {
+    "term": "Module Mock (vi.mock / jest.mock)",
+    "eli5": "Replaces an imported module for a test file with the exports from a factory, hoisted above the imports. It is for imports that must not run in the test — heavy libraries, SDKs, environment-dependent singletons — and importOriginal spreads the real module for a partial mock.",
+    "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
+  },
+  "fake-timers": {
+    "term": "Fake Timers",
+    "eli5": "Swapping the global timers and clock for a controllable one, so setTimeout and setInterval can be jumped with advanceTimersByTime and the date fixed with setSystemTime. The async advance flushes microtasks between ticks, and real timers must be restored afterwards.",
+    "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
   }
 }
