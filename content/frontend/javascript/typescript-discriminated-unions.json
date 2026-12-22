@@ -1,0 +1,116 @@
+{
+  "id": "typescript-discriminated-unions",
+  "title": "TypeScript discriminated unions",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x (narrowing, satisfies, exhaustiveness checks)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "discriminated-unions",
+    "narrowing",
+    "exhaustiveness",
+    "literal-types",
+    "state-machines"
+  ],
+  "prerequisites": [
+    "Interfaces vs type aliases: a union must be a type alias",
+    "Literal types: 'loading' is a type with one value, string is not",
+    "Generics: writing one small helper that accepts any union"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a mailroom where every envelope carries a big coloured sticker on the front: red means a bill, blue means a letter, yellow means a parcel notice. The sticker is decided before any content goes in, and the rule is that the content you may put inside depends on the sticker: a bill has an amount and a due date, a letter has pages, a parcel notice has a pick-up code. Nobody opens an envelope and guesses what is inside from its contents — they look at the sticker and know exactly which fields to look for. A discriminated union is that mailroom: one sticker field that is always present and never mistyped, and per-variant shapes that only make sense in their own envelope.",
+    "junior": "A [[discriminated-union|discriminated union]] is a union of object types that all share one property with a literal type, such as kind: 'circle' or status: 'success'. Checking that property with if, switch or a ternary [[narrowing|narrows]] the union to the matching member, so the compiler lets you read radius only in the circle branch and side only in the square branch. It is better than one interface with optional fields and a boolean flag, because those allow combinations that cannot happen: paid and cancelled at once, or an amount with no currency. The standard shape for the discriminant is a [[literal-type|string literal]], and a literal union such as 'loading' | 'success' | 'error' both documents the allowed states and makes [[exhaustiveness-checking|exhaustiveness]] checkable. To prove you handled every member, give the switch a default (or after the switch) that passes the leftover value to a helper accepting never: if a new member is added to the union, the leftover is no longer never and the code stops compiling until the branch is added. Two things to remember about TypeScript's narrowing: it only works on the discriminant if its type is a literal (a property typed string will not narrow, and a let variable holding 'circle' [[type-widening|widens to string]] unless annotated or announced as const), and the narrowing is lost after a callback that could change the variable.",
+    "senior": "The design value of a discriminated union is that it makes illegal states unrepresentable: a state is one of a known set of shapes and nothing else, so the compiler enforces the state machine. That is why the pattern beats the boolean flags version so thoroughly: three independent booleans define eight combinations of which two are meaningful, while a union of four members defines exactly four states. The cost is a closed type. A union cannot be opened up by declaration merging the way an interface can, so a library that wants consumers to add their own variants either makes the type generic in the extension or exposes a helper that preserves the added member; and because the discriminant is a literal, a library that types it string instead of a literal union quietly disables every narrowing in its consumers. Exhaustiveness checking is worth the small ceremony: an assertNever helper in the default branch turns a forgotten case into a compile error, which matters when the union also describes a wire format or a persisted snapshot that a server might extend before the client knows. Two further points show up in review. First, a discriminated union is data, not behaviour: it can be serialised, cloned with structuredClone, sent over the wire and compared structurally, whereas a class hierarchy cannot; methods belong in free functions that switch on the discriminant. Second, when the discriminant is derived from a server payload it is still compile-time only: validating that kind is really one of the allowed values before trusting the rest of the shape needs a schema or a type predicate at the boundary.",
+    "underTheHood": "The compiler narrows by walking its control-flow graph and computing, for each reference, the set of possible types in the current flow node. When it sees a test on a property whose declared type is a literal, it looks for a discriminant: the checker collects the literal types of that property across the union members and, when they distinguish the members, resolves the reference to the matching member for that branch. Checks that can narrow include equality against a literal, switch on a literal union, typeof against a string, instanceof against a constructor value, the in operator, truthiness for the discriminated case, and calls to type predicates that return value is T; literal, template-literal and enum member types all participate, and assignment narrowing is narrowed back if the variable is reassigned later in the flow. None of this exists in the emitted JavaScript: the discriminant is a plain property, the switch compiles to a switch, and the assertNever call in a default branch is real code that throws if the impossible value somehow arrives at runtime. That runtime path matters, because a value that comes from JSON can carry a discriminant the compiler never saw, which is why the branch that should be unreachable is the one that reports the bad input."
+  },
+  "rosettaStone": {
+    "react": "A reducer's actions and a component's view state are the canonical use: a union of packed action objects, switched in the reducer with an assertNever default, and a state union of loading, success and error rather than three booleans. Rendering by status removes nested conditionals and makes loading and error impossible to render together.",
+    "angular": "Signals and services type their state as a union, and the template's @switch narrows on the discriminant to render each branch. Actions flowing through an NgRx store are a union of action objects with a type field, the same tagged pattern the pattern gives the name to.",
+    "vue": "A composable returns a state union and the template switches on its status; defineProps can be a union of prop shapes, narrowed with v-if, and emitted events are a union keyed by event name. Computed values written over a union narrow inside shallow guards.",
+    "svelte": "A component's loading, success and error states are usually three variants of a union assigned to one $state variable, and the template narrows them with {#if} on the discriminant. Svelte objects are plain objects, so serialised state can be restored as a union without a class."
+  },
+  "codeComparison": {
+    "title": "A record with boolean flags and optional fields vs a discriminated union",
+    "summary": "The flag version lets every combination compile, so it is the caller's job to remember which fields belong together and which flag means what. The union makes each state a distinct shape, so narrowing is automatic and the switch can be checked for completeness.",
+    "legacyOrBad": {
+      "label": "Booleans and optional fields",
+      "snippet": "interface Load { loading?: boolean; failed?: boolean; data?: User; error?: string }\n// ❌ { loading: true, failed: true, data: user } all compiles",
+      "fullFile": {
+        "filename": "request-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: three booleans and four optional fields describe thirteen states,\n//    and the compiler accepts every one of them.\ninterface RequestState {\n  loading?: boolean;\n  failed?: boolean;\n  data?: User;\n  error?: string;\n}\n\nfunction render(state: RequestState) {\n  // ❌ Nothing prevents loading and failed being true at once, or an error\n  //    arriving with no failed flag, or data and error together.\n  if (state.loading) {\n    return 'spinner';\n  }\n  if (state.failed) {\n    return 'error: ' + state.error; // ❌ error may be undefined at runtime\n  }\n  if (state.data) {\n    return state.data.name; // ❌ data may be undefined if loading was false\n  }\n  return ''; // ❌ A fifth case nobody thought about: all flags false and no data\n}\n\n// ❌ The caller has to remember to reset the other flags by hand.\nfunction startLoading(state: RequestState): RequestState {\n  return { ...state, loading: true }; // ❌ keeps old failed and error around\n}\n\ninterface User {\n  name: string;\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "One union with a status discriminant and assertNever",
+      "snippet": "type RequestState =\n  | { status: 'loading' }\n  | { status: 'success'; data: User }\n  | { status: 'error'; error: string };",
+      "fullFile": {
+        "filename": "request-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: exactly the states that exist, each with only its own fields.\ntype RequestState =\n  | { status: 'loading' }\n  | { status: 'success'; data: User }\n  | { status: 'error'; error: string };\n\n// ✅ A helper that accepts only never: an unhandled member becomes a\n// compile error, and the runtime throw catches bad data from the wire.\nfunction assertNever(value: never): never {\n  throw new Error('unhandled state: ' + JSON.stringify(value));\n}\n\nfunction render(state: RequestState): string {\n  // ✅ Switching on the literal discriminant narrows each branch, so data\n  //    exists only in success and error only in error.\n  switch (state.status) {\n    case 'loading':\n      return 'spinner';\n    case 'success':\n      return state.data.name;\n    case 'error':\n      return 'error: ' + state.error;\n    default:\n      // ✅ Adding a fourth status makes this line fail to compile, so\n      //    nowhere can forget to handle it.\n      return assertNever(state);\n  }\n}\n\n// ✅ Transitions are total: you cannot set loading while keeping stale data.\nfunction startLoading(): RequestState {\n  return { status: 'loading' };\n}\n\n// ✅ Discriminated unions are data: they serialise, clone and compare by\n//    value, and need no class or constructor to exist.\ninterface User {\n  name: string;\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What makes a union a discriminated union, and why does narrowing work?",
+      "contextIntro": "The definition question, and the follow-up tests whether the candidate knows the requirement is a literal type rather than just a shared property name.",
+      "detailedAnswer": "A discriminated union is a union of object types that share a property whose type is a distinct literal or literal union in each member, such as kind: 'circle' and kind: 'square'. When the compiler checks that property against a literal, it can determine which member is compatible and narrow the value's type inside the branch, so only that member's fields are available. The key requirement is that the shared property's type is literal rather than string or number, because a broad type gives the compiler no distinct values to compare. The shared name and the literal types are what let the check be a simple equality test, which is also why the pattern works with switch, with if, and with template conditions that check the same name.",
+      "trapWarning": "The junior answer is that any union of objects is a discriminated union. The second trap is a discriminant property typed string, which silences narrowing entirely. The third is trying to narrow on a property that differs per member in name rather than sharing one, which gives the compiler nothing to test."
+    },
+    {
+      "question": "How do you make TypeScript prove that a switch over a union handles every case?",
+      "contextIntro": "This checks whether the candidate can turn the exhaustiveness pattern into something that actually stops the build, not just a convention.",
+      "detailedAnswer": "In the default branch (or the code after a complete if chain), TypeScript narrows the remaining value to never when every member has been handled. Passing that value to a function whose parameter is never makes the default branch a compile error the moment a new member is added to the union, because the leftover is no longer never. A helper that throws at runtime in that same branch is the belt-and-braces version: the compile error catches code that forgot a case, and the runtime throw catches a discriminant value that arrived from the network and was never valid. Some codebases write a small generic helper typed to accept a union and return never, so the check works for any union without repeating the pattern.",
+      "trapWarning": "The junior answer is that switch is exhaustive by itself, when TypeScript never errors on a missing case without the never check. The second trap is writing a default that throws a plain error with the leftover typed any, which compiles but never catches the new case. The third is forgetting that a value from JSON is only a claim, so the runtime throw belongs there even when the compile-time check is present."
+    },
+    {
+      "question": "Why is a union of states better than a boolean flag plus optional fields, beyond being tidier?",
+      "contextIntro": "A design judgement question, and the strong answer counts the states rather than restating that it is cleaner.",
+      "detailedAnswer": "A boolean plus optional fields multiplies states: three flags give eight combinations whether or not the domain has eight states, and the compiler allows all of them, so impossible combinations such as loading and failed together are representable and become runtime bugs that tests may or may not catch. A union of four members describes exactly four states, each with only its own fields, so an error state cannot carry stale data and a success state cannot be missing data. Transitions become total functions returning exactly the union, and rendering switches over the discriminant with no optional chaining. The union also serves as documentation of the state machine, which is why loading, success and error variants read as the requirement.",
+      "trapWarning": "The junior answer is that a union is cleaner or more modern, with no statement about the state space. The second trap is keeping a boolean alongside the union and returning to the same problem. The third is believing optional fields are fine because a test covers the combinations people thought of, which leaves the ones nobody did."
+    },
+    {
+      "question": "Why does narrowing sometimes stop working — for example after a callback, or with a discriminant stored in a plain let variable?",
+      "contextIntro": "The sharper question, and the answer shows whether the candidate understands that narrowing is flow analysis, not a permanent property of the value.",
+      "detailedAnswer": "Narrowing is a fact about the current flow point for a particular reference. If the variable is captured by a callback that might run later, the compiler cannot assume it still has that type and widens it back. For a discriminant, if the discriminant's type is string rather than a literal union, there is nothing to compare; if the value was initialised as let kind = 'circle' without an annotation or as const, TypeScript widens the literal to string, and the comparison cannot narrow. Fixes are to annotate the variable with the union type, to use as const, or to make the discriminant a typed literal union, and not to rely on narrowing inside closures without reading the narrow value into a const first. This is also why a property on an object literal checked directly can narrow while the same check after a function call that could mutate the object does not.",
+      "trapWarning": "The junior answer is that TypeScript lost track or forgot the check. The second trap is assuming as const changes runtime behaviour, when it only stops type widening. The third is narrowing a property of an object then calling a function, and assuming the narrowing survives, when the flow analysis cannot see the function's body."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which union qualifies as a discriminated union?",
+      "options": [
+        "type U = { a: string } | { b: number }",
+        "type U = { kind: string; r: number } | { kind: string; s: number }",
+        "type U = { kind: 'circle'; r: number } | { kind: 'square'; s: number }",
+        "type U = { r: number } | { s: number }"
+      ],
+      "correctIndex": 2,
+      "explanation": "The members share a property whose type is a distinct literal in each, so a check on kind can tell them apart. A shared property typed string gives nothing to compare, and members with no shared property cannot be told apart by a single test."
+    },
+    {
+      "question": "Why does passing the leftover value to assertNever(value: never) catch a forgotten case?",
+      "options": [
+        "Because a switch is exhaustive by default",
+        "Because the leftover is still the whole union after every member is handled",
+        "Because never is the same as any",
+        "Because after all members are handled the leftover is narrowed to never, which is not assignable to an unhandled union member"
+      ],
+      "correctIndex": 3,
+      "explanation": "TypeScript removes each handled union member from the remaining type, so once every member is covered the leftover is never. That is assignable to a parameter typed never, but when a new member is added it is no longer never, so the call stops compiling until the branch is added."
+    },
+    {
+      "question": "interface State { loading: boolean; failed: boolean; error?: string; data?: User } — what does the type permit?",
+      "options": [
+        "Three shapes, one per outcome, checked by the compiler",
+        "At least sixteen — two booleans give four combinations and each optional field doubles it again",
+        "One shape, because the invalid combinations are rejected",
+        "Four shapes, one for each field"
+      ],
+      "correctIndex": 1,
+      "explanation": "Two booleans give four combinations and two optional fields double that twice, so the type permits at least sixteen shapes, all of which compile — including loading and failed at once, or an error with no failure flag. A union of the three real outcomes would permit exactly three."
+    }
+  ]
+}

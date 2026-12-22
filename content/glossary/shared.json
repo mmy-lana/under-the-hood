@@ -979,5 +979,37 @@
     "term": "Deep Partial",
     "eli5": "A custom recursive version of Partial that makes nested objects optional too. TypeScript's built-in Partial only touches the top level, so a deep draft needs a mapped type written by hand, usually with a depth guard to stop the compiler recursing forever.",
     "relatedTopic": "/frontend/javascript/typescript-utility-types"
+  },
+  "discriminated-union": {
+    "term": "Discriminated Union",
+    "eli5": "A union of object types that all share one property holding a different literal in each, like a colour-coded sticker on an envelope. Checking the sticker tells the compiler exactly which fields the envelope has.",
+    "equivalents": {
+      "vanilla": "a tagged union — a plain object with a kind field",
+      "react": "reducer actions and view state (loading / success / error)",
+      "angular": "signal state and NgRx action unions",
+      "vue": "state unions narrowed in templates",
+      "svelte": "state unions narrowed in {#if} blocks"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
+  },
+  "narrowing": {
+    "term": "Type Narrowing",
+    "eli5": "The compiler working out that inside a branch a value can only be one member of a union, based on a check you wrote. It lasts only where that check applies, which is why callbacks can lose it.",
+    "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
+  },
+  "literal-type": {
+    "term": "Literal Type",
+    "eli5": "A type with exactly one value, like 'circle' or 42, written with quotes or digits. Narrowing needs literal types: a property typed string has too many values for the compiler to tell members apart.",
+    "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
+  },
+  "exhaustiveness-checking": {
+    "term": "Exhaustiveness Checking",
+    "eli5": "Making the compiler prove every member of a union was handled. It works by leaving the unhandled value in a default branch and passing it to a parameter typed never, which stops compiling when a new member is added.",
+    "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
+  },
+  "type-widening": {
+    "term": "Type Widening",
+    "eli5": "TypeScript relaxing a literal type into its broader type — let kind = 'circle' becomes string rather than the literal. Annotating the variable, or using as const, keeps the literal and keeps narrowing working.",
+    "relatedTopic": "/frontend/javascript/typescript-discriminated-unions"
   }
 }
