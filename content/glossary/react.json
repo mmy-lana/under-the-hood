@@ -604,5 +604,25 @@
     "term": "Selective Hydration",
     "eli5": "Hydrating server-rendered content on demand: a Suspense boundary waits until the user interacts with it before its JavaScript runs, while the rest of the page is already hydrated. It makes server rendering feel interactive sooner.",
     "relatedTopic": "/frontend/nextjs/hydration-what-it-is-and-why-hydration-mismatches-happen"
+  },
+  "data-cache": {
+    "term": "Data Cache",
+    "eli5": "Next.js's server-side store of fetch results and other cached function output, keyed by URL and options and invalidated by time (revalidate) or tags. It is separate from the full route cache that stores the rendered HTML.",
+    "relatedTopic": "/frontend/nextjs/app-router-caching"
+  },
+  "request-memoization": {
+    "term": "Request Memoization",
+    "eli5": "React's per-request deduplication: identical fetch calls in one server render are collapsed into a single request for that render only, so a page and its layout calling the same loader fetch once. It exists for the duration of one request, unlike the data cache across requests.",
+    "relatedTopic": "/frontend/nextjs/app-router-caching"
+  },
+  "revalidate-tag": {
+    "term": "revalidateTag / revalidatePath",
+    "eli5": "Next.js on-demand invalidation: revalidateTag purges every cached entry that was fetched with a tag, wherever it was used; revalidatePath purges one route and its caches. Both are usually triggered by a CMS webhook or a server action after a change.",
+    "relatedTopic": "/frontend/nextjs/revalidate-tag-isr-invalidation"
+  },
+  "use-cache-directive": {
+    "term": "'use cache' Directive",
+    "eli5": "Next.js 15's opt-in cache annotation for an async function or component, covering database queries and other async work and not just fetch. It is part of Dynamic IO, where caching is explicit rather than default.",
+    "relatedTopic": "/frontend/nextjs/dynamic-io-cache-flag"
   }
 }
