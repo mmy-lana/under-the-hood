@@ -330,5 +330,10 @@
       "vanilla": "a dynamic import before rendering"
     },
     "relatedTopic": "/frontend/angular/standalone-component-module-tree"
+  },
+  "multi-provider": {
+    "term": "Multi Provider",
+    "eli5": "A provider registered with multi: true contributes one entry to an array for its token instead of replacing the previous provider. It turns a token into a registry — interceptors, validators, plugin hooks — and the entries are injected together in registration order.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
   }
 }
