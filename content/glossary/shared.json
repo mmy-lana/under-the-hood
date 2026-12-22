@@ -2468,5 +2468,30 @@
     "term": "Composition Root",
     "eli5": "The one place at app bootstrap where concrete adapters are created and wired into use cases (createServices(), Angular providers, React context, Vue provide) — the only code that knows which API client, storage, clock and analytics exist. Tests build the same root with fakes.",
     "relatedTopic": "/frontend/architecture/clean-architecture-in-frontend"
+  },
+  "libuv": {
+    "term": "libuv",
+    "eli5": "Node's cross-platform event-loop and I/O library (C). It implements the event loop, non-blocking networking over epoll/kqueue/IOCP, and a thread pool for blocking operations the OS cannot do asynchronously (fs, DNS lookup, some crypto).",
+    "relatedTopic": "/backend/nodejs/event-loop-phases"
+  },
+  "thread-pool": {
+    "term": "libuv Thread Pool",
+    "eli5": "A small pool of worker threads (default 4, UV_THREADPOOL_SIZE) that libuv uses for blocking operations — file system calls, dns.lookup, some crypto — so the single JS thread is not blocked; it is separate from network I/O, which uses the evented socket watchers.",
+    "relatedTopic": "/backend/nodejs/libuv-thread-pool-fs-crypto"
+  },
+  "single-threaded": {
+    "term": "Single-Threaded JavaScript",
+    "eli5": "Node runs your JavaScript on one thread per process (the event loop + microtask drain). Concurrency comes from non-blocking I/O and callbacks/promises, not from JS running in parallel; CPU-heavy work blocks everything unless moved to workers or processes.",
+    "relatedTopic": "/backend/nodejs/event-loop-phases"
+  },
+  "non-blocking": {
+    "term": "Non-Blocking I/O",
+    "eli5": "Starting an I/O operation without waiting for it: the kernel reports readiness (epoll/kqueue) and the event loop calls back later, so one thread can juggle thousands of sockets. Blocking operations are offloaded to the thread pool or done in workers.",
+    "relatedTopic": "/backend/nodejs/event-loop-phases"
+  },
+  "worker-thread": {
+    "term": "worker_threads",
+    "eli5": "Node's in-process isolation threads for CPU-heavy work: separate V8 isolates with their own event loops, communicating via MessagePort/structured clone or SharedArrayBuffer — the right tool for CPU-bound tasks instead of enlarging the libuv pool.",
+    "relatedTopic": "/backend/nodejs/worker-threads-sharedarraybuffer"
   }
 }
