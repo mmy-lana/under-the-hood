@@ -2303,5 +2303,30 @@
     "term": "'strict-dynamic' (CSP)",
     "eli5": "A CSP keyword letting scripts loaded by an already-trusted script (a nonce/hash-bearing one) load regardless of host, so bundlers and dynamic imports work without a host allowlist; in CSP3 browsers it makes host allowlists and 'unsafe-inline' ignored.",
     "relatedTopic": "/frontend/browser/content-security-policy-xss-prevention-basics"
+  },
+  "csrf": {
+    "term": "CSRF (Cross-Site Request Forgery)",
+    "eli5": "An attacker's site makes your browser send an authenticated request to a site where you are logged in — using your automatically attached cookies — without ever seeing the response. The side effect happens because cookies are ambient credentials; SameSite cookies, CSRF tokens, Origin/Fetch-Metadata checks and POST-only state changes defend against it.",
+    "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
+  },
+  "samesite": {
+    "term": "SameSite Cookie",
+    "eli5": "A cookie attribute controlling whether the cookie is sent on cross-site requests. Lax (default in current browsers) allows same-site requests and top-level GET navigations; Strict allows same-site only; None requires Secure and is needed for genuinely cross-site embedded contexts.",
+    "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
+  },
+  "csrf-token": {
+    "term": "CSRF Token",
+    "eli5": "An unguessable random value the server embeds in the page (meta tag/hidden field) and requires back on mutating requests in a header or body; the attacker's page cannot read it (same-origin policy). Synchronizer pattern stores it per session; double-submit stores a copy in a readable cookie and compares, ideally signed.",
+    "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
+  },
+  "double-submit": {
+    "term": "Double-Submit Cookie",
+    "eli5": "A stateless CSRF pattern: a random value is set in a readable cookie and echoed by the client in a header; the server checks they match. Use a `__Host-` prefix (stops subdomain cookie overwrite) and a signature binding the value to the session, since unsigned cookies can be injected.",
+    "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
+  },
+  "fetch-metadata": {
+    "term": "Fetch Metadata (Sec-Fetch-Site)",
+    "eli5": "Browser-generated request headers (Sec-Fetch-Site/Mode/Dest) that page JavaScript cannot set or forge. Sec-Fetch-Site tells the server same-origin/same-site/cross-site/none, so rejecting cross-site mutating requests catches most CSRF cheaply — layered with tokens/Origin checks since older or non-browser clients may omit them.",
+    "relatedTopic": "/frontend/browser/csrf-how-it-actually-works-and-how-to-prevent-it"
   }
 }
