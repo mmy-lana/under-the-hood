@@ -3193,5 +3193,30 @@
     "term": "Extractor (Axum/Actix)",
     "eli5": "A typed handler argument that pulls data from the request at compile time. Axum splits `FromRequestParts` (Path/Query/State/headers — no body) from `FromRequest` (consumes the body — at most one, must be last: `Json<T>`, `Form<T>`, `Bytes`); Actix uses one `FromRequest` trait (`web::Path`, `web::Json`, `web::Data<T>`). Rejections are typed (Axum JsonRejection: 400 syntax / 415 content-type / 422 data) and customisable via your own extractor/WithRejection.",
     "relatedTopic": "/backend/rust/axum-actix-for-web-backends-what-they-look-like-in-practice"
+  },
+  "result-type": {
+    "term": "Result<T, E>",
+    "eli5": "Rust's fallible-value enum (`Ok(T)` | `Err(E)`) in the prelude, like `Option<T>` for absence. Failure is in the function signature and must be handled or propagated (`?`); `#[must_use]` warns if dropped; matching an error enum is exhaustive. No exceptions/unwinding; cheap happy path, no stack trace unless you add context/backtrace. thiserror for typed library errors, anyhow for app context.",
+    "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
+  },
+  "question-mark-operator": {
+    "term": "`?` Operator",
+    "eli5": "Propagation sugar: `let x = f()?;` unwraps `Ok`/`Some` and on `Err`/`None` returns early from the enclosing function, converting the error via `From` (e.g. thiserror `#[from]`). No unwinding/exceptions; works on `Result` and `Option` separately (mix with `.ok_or(...)`/`.map_err`), in `main() -> Result<(), E>`, tests and async fns.",
+    "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
+  },
+  "thiserror": {
+    "term": "thiserror",
+    "eli5": "Derive macro for library error enums/structs: `#[derive(Debug, thiserror::Error)]` + `#[error(\"...\")]` generates `Display`; `#[from]`/`#[source]` wire `Error::source()` and `From` so `?` converts `sqlx::Error`/`io::Error` into your variant; `#[error(transparent)]` delegates; pair with `#[non_exhaustive]` for evolution. Concrete variants let callers match/act.",
+    "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
+  },
+  "anyhow": {
+    "term": "anyhow",
+    "eli5": "Application-level error handling: `anyhow::Error` (pointer-sized boxed `Error + Send + Sync`) auto-converts via `?` from most errors; `.context(\"...\")`/`.with_context(...)` add human context chains; `.chain()`, `.downcast_ref::<T>()`, `.root_cause()`; captures a backtrace when RUST_BACKTRACE/RUST_LIB_BACKTRACE is set. Great for binaries/CLI/tests, bad in public library signatures (opaque to callers).",
+    "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
+  },
+  "error-trait": {
+    "term": "std::error::Error Trait",
+    "eli5": "Rust's standard error trait (`Debug + Display`, `source() -> Option<&dyn Error>`; `core::error::Error` since 1.81 for no_std): the basis for error chains, downcasting (`dyn Error + 'static`), `?` conversions into `Box<dyn Error>`/anyhow, logging `{:#}`/Debug chains and `#[source]`/thiserror. Rust errors carry no stack trace by default; context chains are the 'stack'.",
+    "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
   }
 }
