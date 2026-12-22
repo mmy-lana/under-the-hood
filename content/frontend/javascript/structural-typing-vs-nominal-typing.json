@@ -1,0 +1,117 @@
+{
+  "id": "structural-typing-vs-nominal-typing",
+  "title": "Structural typing vs nominal typing",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x (structural compatibility, unique symbols, branded types)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "structural-typing",
+    "nominal-typing",
+    "branded-types",
+    "assignability",
+    "unique-symbol",
+    "opaque-types"
+  ],
+  "prerequisites": [
+    "Interfaces vs type aliases: both describe shapes and both are erased",
+    "Generics and constraints: writing a type that wraps another type",
+    "Type erasure: nothing about a type exists in the emitted JavaScript"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine two ways a door can behave. One door has a lock that only checks the shape of the key you slide into it: any key with the right ridges opens it, whether it is your house key or a lock from the same hardware shop. The other door has a guard who checks the name on your badge against a list: a key with identical ridges is useless unless the badge says you belong to this house. TypeScript uses the first kind of door almost everywhere — if the ridges match, it lets you through. And when you want the second, stricter kind, you can glue a name tag onto an ordinary key so the shape alone is no longer enough.",
+    "junior": "[[structural-typing|Structural typing]] means a type is compatible with another when its members are: interface Point { x: number; y: number } accepts any object with number x and number y, and a class or another interface with those two fields is the same type as far as the compiler is concerned. The same goes the other way round — a function declared to take a Point accepts a plain object literal, an object with extra fields assigned through a variable, and a class instance. Because checks are only structural, written intent does not count: implements is checked, but nobody needs to write it for an object to match. TypeScript does become [[nominal-typing|nominal]] in a few places: class members marked private or protected must come from the same declaration, and so do types branded with a unique symbol or an enum member. That is exactly the tool for the common safety gap: [[branded-type|brand a primitive]], as in type UserId = string & { readonly __brand: 'UserId' }, and TypeScript refuses to pass one in where an OrderId is expected even though both are strings at runtime. The cost is paper at the boundaries: a value from JSON or a form arrives as a plain string, so a small helper, such as one that validates then returns it as a UserId, is where the cast lives and nowhere else.",
+    "senior": "Structural compatibility is the right default for a language that has to consume data from everywhere: it lets a test pass a plain object as a dependency, lets two libraries agree on a shape without sharing a declaration, and keeps interfaces cheap when they are erased. The price is that structure is not meaning. Two different things with the same shape are interchangeable: a latitude stored as number and a longitude stored as number, a UserId and an OrderId that are both strings, milliseconds and seconds, a string that was escaped and a string that was not. Nominal tools restore meaning where the shape is the same but the semantics differ. A branded type is a generic wrapper, type Brand<T, B> = T & { readonly __brand: B }, which types one id as UserId and another as OrderId while both remain strings at runtime; a class with a private field does the same job with runtime identity, and an enum or a [[unique-symbol|unique symbol]] is nominal for its own reasons. Use them where a mix-up is plausible and expensive: identifiers, units, security-relevant strings, and any network boundary value you have validated. Do not brand everything — every brand needs a constructor or parser to create it and tends to infect signatures that pass it around, so a project where every string has a wrapper becomes hostile for little gain. When data crosses JSON, the brand is gone, which is why the honest pattern is a parse function that checks then returns the branded type, and a casting point that exists in one place per boundary rather than scattered around. Angular-style DI tokens and Vue's [[injection-key|InjectionKey]] are the same idea applied to framework symbols: a name distinct from the value's type, so a string key cannot collide with another string key.",
+    "underTheHood": "The compiler's assignability check for object types is structural: it walks the target's members, finds each one on the source, and checks compatibility recursively, memoising pairs it has already compared so recursive types settle. That is why two unrelated declarations with the same members are the same type, and why classes are only as nominal as their private or protected members make them — those members carry a declaration origin, and the checker requires the same class declaration, which is the one genuine nominal rule for ordinary object types. Brands are ordinary intersection types: a value typed UserId is just a string at compile time with an extra phantom property that exists only in the type system, so the emitted JavaScript contains a plain string and no brand. Unique symbol types become real runtime symbols only where a symbol value exists; the `declare` brand symbol behind common branding idioms never exists at runtime at all. Because compatibility is checked at compile time, the runtime knows nothing about it: a function that accepts a branded id receives a string, instanceof tests prototype identity rather than a type annotation, and JSON serialisation always produces plain values. That gap is why the boundary function is where validation and the cast meet: the type system can then carry the proof around, while the proof was obtained by real checks once."
+  },
+  "rosettaStone": {
+    "react": "A component's props are structurally typed, so a wrapper that passes the same fields through matches its child without sharing a props type; a mock in a test is a plain object. Context values are structural too, while a ref object is distinguished by its shape, and branded ids keep a customer id from being passed where an order id is expected.",
+    "angular": "The injector is where nominal thinking survives: an interface cannot be a DI token, so services are classes or abstract classes with private members, and the token is the runtime class identity. Templates and component inputs stay structural, which is why a component accepts any object with the right input fields, while the DI token makes sure the right service instance is injected.",
+    "vue": "InjectionKey is the clearest nominal idea borrowed into a structural language: provide and inject are keyed by a symbol that the key's type carries, so two keys of the same value type never collide. Props remain structural — a child accepts an object whose fields match its prop type — and branded ids work the same way as anywhere else in TypeScript.",
+    "svelte": "Svelte 5's createContext returns a context key that is symbol-like, so providing and reading share identity exactly the way a unique symbol does. Props and snippet parameters are structural, which means a component can pass any matching object, while the context key keeps two same-typed contexts from bleeding into each other."
+  },
+  "codeComparison": {
+    "title": "Plain string identifiers vs branded identifiers",
+    "summary": "When every identifier is a string, the compiler cannot tell a customer id from an order id, and swapping them at a call site compiles and ships. Branding makes the two types nominal — only a function that has checked the id may produce one — so an accidental swap stops at the compiler instead of at the database.",
+    "legacyOrBad": {
+      "label": "Every id is a bare string",
+      "snippet": "function charge(customerId: string, orderId: string) { /* … */ }\ncharge(order.id, customer.id); // ❌ both strings, so this compiles",
+      "fullFile": {
+        "filename": "ids-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: identifiers are plain strings, so the compiler has nothing to\n// distinguish them by — the semantics live only in the names.\ninterface Customer {\n  id: string;\n  name: string;\n}\n\ninterface Order {\n  id: string;\n  customerId: string;\n  total: number;\n}\n\nfunction charge(customerId: string, orderId: string, amount: number) {\n  post('/api/charge/' + customerId + '/orders/' + orderId, { amount });\n}\n\nconst customer: Customer = { id: 'c-1042', name: 'Ada' };\nconst order: Order = { id: 'o-9912', customerId: 'c-1042', total: 40 };\n\n// ❌ Swapped arguments: both are strings, so this compiles and ships.\ncharge(order.id, customer.id, order.total);\n\n// ❌ Passed an empty string, a note, or a timestamp: still a string.\ncharge('', 'o-9912', 0);\ncharge('please charge', order.id, order.total);\n\n// ❌ The service is happy to accept anything that looks like text.\nfunction post(url: string, body: { amount: number }) {\n  return fetch(url, { method: 'POST', body: JSON.stringify(body) });\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Branded ids with one checked entry point",
+      "snippet": "type Brand<T, B extends string> = T & { readonly __brand: B };\ntype CustomerId = Brand<string, 'CustomerId'>;\ntype OrderId = Brand<string, 'OrderId'>; // ✅ swaps no longer compile",
+      "fullFile": {
+        "filename": "ids-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: a tiny phantom property makes the type nominal while the\n// runtime value is still an ordinary string.\ntype Brand<T, B extends string> = T & { readonly __brand: B };\n\nexport type CustomerId = Brand<string, 'CustomerId'>;\nexport type OrderId = Brand<string, 'OrderId'>;\n\n// ✅ The only way to create one is a function that checks it, so a brand\n// is a proof that a check already happened.\nexport function asCustomerId(value: string): CustomerId {\n  if (!/^c-\\d+$/.test(value)) throw new Error('not a customer id: ' + value);\n  return value as CustomerId;\n}\n\nexport function asOrderId(value: string): OrderId {\n  if (!/^o-\\d+$/.test(value)) throw new Error('not an order id: ' + value);\n  return value as OrderId;\n}\n\ninterface Customer {\n  id: CustomerId;\n  name: string;\n}\n\ninterface Order {\n  id: OrderId;\n  customerId: CustomerId;\n  total: number;\n}\n\nfunction charge(customerId: CustomerId, orderId: OrderId, amount: number) {\n  // ✅ Both are still strings at runtime, so the URL works unchanged.\n  post('/api/charge/' + customerId + '/orders/' + orderId, { amount });\n}\n\nasync function loadCustomer(raw: { id: string; name: string }): Promise<Customer> {\n  // ✅ The one boundary where raw JSON becomes trusted typed data.\n  return { id: asCustomerId(raw.id), name: raw.name };\n}\n\nconst customer: Customer = { id: asCustomerId('c-1042'), name: 'Ada' };\nconst order: Order = { id: asOrderId('o-9912'), customerId: customer.id, total: 40 };\n\ncharge(order.customerId, order.id, order.total);\n// charge(order.id, customer.id, order.total);\n// ✅ compile error: OrderId is not assignable to CustomerId — the swap\n//    that compiled before is now caught, at the call site.\n\nfunction post(url: string, body: { amount: number }) {\n  return fetch(url, { method: 'POST', body: JSON.stringify(body) });\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does structural typing mean in TypeScript, and why does a plain object satisfy an interface without implementing it?",
+      "contextIntro": "The definition question, and the answer separates people who know the compatibility rule from people who believe the compiler checks declarations.",
+      "detailedAnswer": "TypeScript compares types by their members rather than by their declarations: an interface Point with x and y is satisfied by any value that has x and y of the right types, whether it is an object literal, another interface, or a class instance. That check is the compiler's assignability relation and it is recursive over members, so a nested object matches as long as its own members do. implements is only a check written on a class to catch mistakes early; it adds no runtime behaviour and does not make the type identity-based. Extra members on a value assigned through a variable are allowed, while an object literal written fresh in a position expecting the type gets the [[excess-property-check|excess property check]] as a helpful error for likely typos.",
+      "trapWarning": "The junior answer is that the object must implement or extend the interface, which is Java's rule rather than TypeScript's. The second trap is confusing structural typing with runtime duck typing: the check happens only while compiling, so nothing about the shape is verified when the code runs. The third is expecting an extra property to be rejected everywhere, when the excess property check only fires for fresh literals."
+    },
+    {
+      "question": "Two different concepts are both strings at runtime — a customer id and an order id. How do you stop them being passed to each other, and what does it cost?",
+      "contextIntro": "A practical safety question where the answer has to include both the mechanism and why the team does not brand everything.",
+      "detailedAnswer": "Use a branded or opaque type: an intersection of the primitive with a marker property that only exists in the type system, such as string & { readonly __brand: 'CustomerId' }. The compiler then treats CustomerId and OrderId as distinct even though both are strings at runtime. The brand must be created by a function that validates the value and then returns it with a single cast, so that one place is the only proof needed and the cast never spreads through the codebase. The costs are the ceremony of an asCustomerId or parse function at each boundary, branded parameters that need care when writing generic helpers, and a brand that disappears when the value is serialised to JSON, which is why the boundary parses and re-brands. A class with a private field or a unique symbol achieves the same nominal effect with runtime identity, at the cost of an object or symbol value. Branding earns its keep for identifiers, units and validated strings; branding every string in an application is noise.",
+      "trapWarning": "The junior answer is to rename the parameters or add a comment, which the compiler does not read. The second trap is scattering casts such as as CustomerId wherever they are needed, which recreates the problem with extra syntax. The third is expecting the brand to exist at runtime, so validation is skipped — the compiler cannot check that a string really is a customer id, only that a function returned it as one."
+    },
+    {
+      "question": "When does TypeScript actually check types nominally?",
+      "contextIntro": "This probes the edges of structural typing, and a candidate who knows the exceptions has clearly read the rules rather than the slogan.",
+      "detailedAnswer": "Nominally, in the compiler's sense, for members marked private or protected in a class: two classes with identical private fields are not compatible unless the private member comes from the same declaration. Unique symbols and enum members behave nominally too, because each declaration produces a distinct type rather than a shape. Branded types create nominal behaviour on purpose by intersecting a primitive with a phantom property, and the same idea is used for injection keys in frameworks. Everything else — interfaces, type aliases, class public members, function types, generic arguments — is checked structurally at compile time, and none of it exists at runtime, where instanceof is a matter of prototype identity rather than declared type.",
+      "trapWarning": "The junior answer is that TypeScript is fully structural all the time, which misses private and protected members and unique symbols. The second trap is thinking an interface extending another makes the types nominal, when extends only adds members to the shape that the compiler checks structurally. The third is expecting implements to create identity, when it is a compile-time obligation without runtime meaning."
+    },
+    {
+      "question": "Do branded types survive JSON, or does a brand validate the value?",
+      "contextIntro": "The boundary question, and the answer shows whether the candidate thinks of a brand as a proof or as a decoration.",
+      "detailedAnswer": "Brands exist only in TypeScript's type system and disappear from the emitted JavaScript, so JSON has no brand, a copy through structuredClone has no brand, and a value re-read from storage is a plain string again. A brand is a proof that a check happened somewhere earlier, not a check by itself: only the function that validated the value and cast once can honestly produce the branded type. That is why the usual design has one parse function per boundary — parseCustomerId(raw) — and treats the brand as trusted inside the application afterwards. If the value arrives from the network unvalidated and is cast directly, the brand is a lie; the type system will happily pass the lie around.",
+      "trapWarning": "The junior answer is that the brand validates the value, which it cannot because it is erased. The second trap is casting raw JSON straight into the branded type and calling it parsed. The third is forgetting that validating and branding belong together: a function that returns the brand without checking is worse than no brand at all, because the next reader trusts it."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "interface Point { x: number; y: number } — which assignment is rejected by TypeScript?",
+      "options": [
+        "const p: Point = { x: 1, y: 2 };",
+        "const obj = { x: 1, y: 2, z: 3 }; const p: Point = obj;",
+        "const p: Point = { x: 1, y: 2, z: 3 };",
+        "class C { x = 1; y = 2; } const p: Point = new C();"
+      ],
+      "correctIndex": 2,
+      "explanation": "An object literal written directly in the position expecting Point gets the excess property check, so the extra z is reported. Stored in a variable first, the same object is accepted because structural compatibility only requires the members Point asks for, and the class instance matches by its public members."
+    },
+    {
+      "question": "Which TypeScript construct is checked nominally rather than structurally?",
+      "options": [
+        "An interface with only public members",
+        "A type alias for an object shape",
+        "A class member marked private, which only matches the class that declared it",
+        "A function type with two parameters"
+      ],
+      "correctIndex": 2,
+      "explanation": "Private and protected class members carry the declaration they belong to, so two classes with the same private field are not interchangeable. The other constructs are compared by shape: any object with the right public members matches an interface or type alias, and function compatibility depends on parameter and return types."
+    },
+    {
+      "question": "type UserId = string & { readonly __brand: 'UserId' }; — what is UserId at runtime?",
+      "options": [
+        "A plain string — the brand exists only in the type system",
+        "An object wrapping a string",
+        "A Symbol-marked string",
+        "It is validated automatically before any assignment"
+      ],
+      "correctIndex": 0,
+      "explanation": "An intersection with a phantom property is erased during compilation, so the emitted JavaScript has no brand and the value is just a string. That is why the brand must be produced by a function that validates the string first and explains why it cannot survive a JSON round trip."
+    }
+  ]
+}

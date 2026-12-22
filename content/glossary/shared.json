@@ -1036,5 +1036,37 @@
     "term": "tsconfig strict",
     "eli5": "The single tsconfig option that switches on the family of strict checks — null safety, typed parameters, this in objects, initialised class fields and unknown catch variables. It is a compile-time setting and changes nothing in the JavaScript output.",
     "relatedTopic": "/frontend/javascript/typescript-strict-mode-why-teams-enable-it"
+  },
+  "nominal-typing": {
+    "term": "Nominal Typing",
+    "eli5": "A type system where compatibility depends on declared names, not on shape: a class is only assignable to itself or its declared ancestors, no matter what fields it has. Java and C# work this way, and a brand or private field recreates the effect in TypeScript.",
+    "equivalents": {
+      "vanilla": "only via private class members, unique symbols or branded types",
+      "react": "DI-like contexts keyed by distinct symbols",
+      "angular": "services are tokens by class identity",
+      "vue": "InjectionKey is a symbol-keyed nominal handle",
+      "svelte": "createContext keys are symbol-typed"
+    },
+    "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
+  },
+  "branded-type": {
+    "term": "Branded Type",
+    "eli5": "A primitive plus a marker property that exists only in the type system, used to tell two same-primitive things apart: UserId and OrderId are both strings at runtime but cannot be swapped. A single validated function creates one, and every other place trusts the brand.",
+    "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
+  },
+  "excess-property-check": {
+    "term": "Excess Property Check",
+    "eli5": "The compiler's extra complaint when an object literal is written directly where a type is expected and has a property the type does not know. It catches typos in fresh literals; it does not fire when the same object comes from a variable, because that is normal structural compatibility.",
+    "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
+  },
+  "unique-symbol": {
+    "term": "Unique Symbol",
+    "eli5": "A symbol whose type only this declaration can produce, so it works as a compiler-enforced name tag. It is how typed symbols, branded lookalikes and framework injection keys become nominal instead of structural.",
+    "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
+  },
+  "injection-key": {
+    "term": "Injection Key",
+    "eli5": "A symbol-like key that identifies something at runtime and carries its type in the type system, so two provides of the same value type never mix. Vue's InjectionKey and Svelte's createContext both use this idea, and Angular's class tokens are the rougher version of it.",
+    "relatedTopic": "/frontend/javascript/structural-typing-vs-nominal-typing"
   }
 }
