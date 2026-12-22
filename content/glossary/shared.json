@@ -941,5 +941,43 @@
       "svelte": "narrowing slot props and store values"
     },
     "relatedTopic": "/frontend/javascript/typescript-generics"
+  },
+  "utility-type": {
+    "term": "Utility Type",
+    "eli5": "A built-in TypeScript helper that derives a new type from an existing one, like Partial, Pick, Omit and Record. It saves you from writing a second near-identical type that drifts away from the first.",
+    "equivalents": {
+      "vanilla": "a generic mapped type over keyof — erased at compile time",
+      "react": "derived props types and ComponentProps",
+      "angular": "DTO and form models derived from one interface",
+      "vue": "derived props and emits types",
+      "svelte": "derived component prop types"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-utility-types"
+  },
+  "mapped-type": {
+    "term": "Mapped Type",
+    "eli5": "A type built by looping over the keys of another type: for each key P in keyof T, produce a property. Partial, Required, Readonly, Pick and Record are all mapped types, and so is any custom transformation of a shape.",
+    "relatedTopic": "/frontend/javascript/typescript-utility-types"
+  },
+  "index-signature": {
+    "term": "Index Signature",
+    "eli5": "A type declaration that says an object may hold any key of a given kind, as in Record<string, User>. It is open by design, so a typo in a key is not caught — the opposite of a mapped type over a fixed set of keys.",
+    "equivalents": {
+      "react": "a lookup table keyed by an id string",
+      "angular": "a map of ids to entities",
+      "vue": "an id-to-item dictionary",
+      "svelte": "a keyed lookup table"
+    },
+    "relatedTopic": "/frontend/javascript/typescript-utility-types"
+  },
+  "conditional-type": {
+    "term": "Conditional Type",
+    "eli5": "A type that chooses between two outcomes depending on a check, written A extends B ? X : Y. Over a union it distributes across the members one by one, which is how Exclude and Extract work.",
+    "relatedTopic": "/frontend/javascript/typescript-utility-types"
+  },
+  "deep-partial": {
+    "term": "Deep Partial",
+    "eli5": "A custom recursive version of Partial that makes nested objects optional too. TypeScript's built-in Partial only touches the top level, so a deep draft needs a mapped type written by hand, usually with a depth guard to stop the compiler recursing forever.",
+    "relatedTopic": "/frontend/javascript/typescript-utility-types"
   }
 }

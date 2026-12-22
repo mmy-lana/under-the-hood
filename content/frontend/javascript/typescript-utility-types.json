@@ -1,0 +1,118 @@
+{
+  "id": "typescript-utility-types",
+  "title": "TypeScript utility types (Partial, Pick, Omit, Record)",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "TypeScript 5.x",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "typescript",
+    "utility-types",
+    "mapped-types",
+    "partial",
+    "pick",
+    "omit",
+    "record",
+    "readonly"
+  ],
+  "prerequisites": [
+    "Generics: type parameters, constraints and keyof",
+    "Interfaces vs type aliases: both erased, and both usable as generic arguments",
+    "Structural typing: shapes, not names, decide compatibility"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a set of cookie cutters made from dough you already rolled. One cutter takes a big shape and presses out a lighter version of it with some holes left optional — a draft. Another cutter keeps only the parts you name, and another keeps everything except the parts you name — like taking only the photos you need, or leaving out the ones with the exclamation mark. A fourth cutter stamps a grid of named slots and fills every one with the same kind of filling. The dough is still your own model; the cutters just save you from rolling a second, slightly different shape that drifts.",
+    "junior": "[[utility-type|Utility types]] are built-in generic helpers that derive a new type from an existing one, so several similar types do not have to be written by hand. Partial<T> makes every property optional, which is what a draft or a patch payload looks like; Required<T> does the opposite; Readonly<T> makes properties unassignable after creation. Pick<T, K> keeps only the listed keys, and Omit<T, K> drops the listed keys, which is how a public view hides an internal field such as password. Record<K, V> builds a dictionary whose keys are K and whose values are V, so Record<string, User> is a plain string-keyed map while Record<'ok' | 'error', string> demands exactly those two keys. The rest of the family covers common shapes of computation: Exclude and Extract filter a union, NonNullable removes null and undefined, ReturnType and Parameters describe a function, Awaited unwraps a promise type, and InstanceType extracts a constructor's instance. Three practical points: these are shallow, so Partial<User> makes the top level optional and a nested address is still fully required; Omit and Pick take keys of the object, so a mistyped key is an error; and none of them exist at runtime, so a Partial<User> does not validate anything that arrives from the network.",
+    "senior": "Used properly, the utility types make one model the source of truth: a Domain type for the wire, a public view built with Omit to drop internals, a draft form with Partial for the editing state, a patch with Pick, and a dictionary with Record for lookups, all derived from one declaration. That is the value — when a field is added to the model, the derived types follow instead of silently drifting. The costs come from the same mechanism: they are shallow, so anything that needs deep behaviour requires a recursive [[mapped-type|mapped type]] with a depth limit, which can get expensive to check and gives worse error messages. Omit is subtly wrong over a union: keyof of a union gives only the keys common to all members, which silently discards variant-specific fields, so a discriminated union needs a distributive Omit written with a conditional type over the distributed parameter. Excess property checks are the other sharp edge: a value checked directly against Partial<T> or Omit<T, K> gets the excess-property check, but assigning it to a variable first bypasses it, so derived types are less strict than they look. There is also a design-taste question: Partial<User> says every property might be missing and nothing else — it does not say that the combination of fields it allows makes sense. If a form draft has a different meaning from a user, naming the type and defining it explicitly is clearer than aliasing it with a utility type, and the same goes for a dictionary: a string [[index-signature|index signature]] accepts every string, including typos.",
+    "underTheHood": "The built-ins are ordinary [[mapped-type|mapped]] and [[conditional-type|conditional types]] defined in the standard library. Partial<T> is a mapped type over keyof T that adds the optional modifier to each property, Required removes it, Readonly adds the readonly modifier, and because they are homomorphic mapped types they preserve modifiers and map over tuples and arrays as well. Pick<T, K> maps over K constrained to keyof T, and Omit<T, K> is defined in the library as Pick<T, Exclude<keyof T, K>>, so it is a mapped type filtered by a conditional type. Record<K, V> is a mapped type over K, which is why K must be assignable to keyof any, meaning string, number or symbol. Exclude and Extract are distributive conditional types over a union, which is exactly why the union-ness of the input matters. Each derived type is still erased: at compile time the checker computes the resulting object type lazily and caches instantiations, but the JavaScript output carries no trace. That arithmetic also explains both the depth limit and the diagnostics: a recursive mapped type with no base case produces an instantiation-depth error, and a deep Omit over a large discriminated union can collapse to only the shared keys because keyof over a union produces the intersection of keys before any conditional type gets a chance to distribute."
+  },
+  "rosettaStone": {
+    "react": "Props are often derived from one view model: Partial<Props> for defaults resolved inside the component, Pick<Props, 'id'> for a child that only needs one field, and Omit<Props, 'onClose'> for the inner element. ComponentProps<typeof Child> reads a component's props type directly, and Record<Status, string> maps each status to a label exhaustively.",
+    "angular": "A form model and an API DTO are usually derived from the same interface: a draft form is a Partial of it, the request payload is a Pick of the fields the server accepts, and a signal is typed with the domain type while the view layer reads a narrower view. Input and output types are frequently Omit of each other.",
+    "vue": "defineProps is typed with a plain interface or an alias derived with Partial and Pick, while withDefaults fills the optional keys. A Record of status to colour or route names gives exhaustive handling, and emitted payloads are commonly typed with Pick of the props or a small dedicated type.",
+    "svelte": "A component's props type often exposes a Partial view of a shared model and a Pick subset to children, while slot props are typed with an Omit to hide internal handlers. Record is used for lookup tables such as dictionaries of labels or icons keyed by a union of names."
+  },
+  "codeComparison": {
+    "title": "Three hand-written look-alike interfaces vs one model with derived types",
+    "summary": "Writing the user, the signup payload and the admin view by hand produces three shapes that drift the moment a field is added. Deriving them from one interface with Omit, Pick and Partial keeps them in step, and each shows what it actually needs.",
+    "legacyOrBad": {
+      "label": "Three hand-written copies of one shape",
+      "snippet": "interface User { id: string; email: string; passwordHash: string; createdAt: Date }\ninterface PublicUser { id: string; email: string; createdAt: Date } // ❌ copied by hand\ninterface Signup { email: string; password: string }            // ❌ a third copy",
+      "fullFile": {
+        "filename": "user-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: one concept copied into formats that are meant to be the same shape.\ninterface User {\n  id: string;\n  email: string;\n  passwordHash: string;\n  createdAt: Date;\n}\n\n// ❌ Copy 1: the public view, safe for the client — kept in step by hope.\ninterface PublicUser {\n  id: string;\n  email: string;\n  createdAt: Date;\n}\n\n// ❌ Copy 2: the signup payload — misses that a new field eventually gets\n//    added to User and to only one of the other two.\ninterface SignupPayload {\n  email: string;\n  password: string;\n}\n\n// ❌ Copy 3: a patch for editing, with every field repeated again.\ninterface UserPatch {\n  id?: string;\n  email?: string;\n  passwordHash?: string;\n  createdAt?: Date;\n}\n\n// ❌ The bug: passwordHash is added to User and leaks through PublicUser\n//    because nothing connected the two, so a serializer can send it out.\nfunction toPublic(user: User): PublicUser {\n  return { id: user.id, email: user.email, createdAt: user.createdAt };\n  // ❌ TypeScript does not complain when User gains a field that is also\n  //    passed along by a spread somewhere else in the codebase.\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "One model, derived views",
+      "snippet": "interface User { id: string; email: string; passwordHash: string; createdAt: Date }\ntype PublicUser = Omit<User, 'passwordHash'>; // ✅ derived, cannot drift\ntype UserPatch = Partial<User>;              // ✅ every field optional",
+      "fullFile": {
+        "filename": "user-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: one model, and every other shape is derived from it.\ninterface User {\n  id: string;\n  email: string;\n  passwordHash: string;\n  createdAt: Date;\n}\n\n// ✅ Public view: drop the internals, and the omission is the definition.\nexport type PublicUser = Omit<User, 'passwordHash'>;\n\n// ✅ Patch: every field optional, derived rather than retyped.\nexport type UserPatch = Partial<User>;\n\n// ✅ Signup: pick the fields that should ever be writable by a client.\nexport type SignupPayload = Pick<User, 'email'> & { password: string };\n\n// ✅ Dictionaries: one status to one label, exhaustively.\nexport const statusLabel: Record<'active' | 'paused' | 'banned', string> = {\n  active: 'Active',\n  paused: 'Paused',\n  banned: 'Banned'\n};\n\n// ✅ A keyed lookup with a string index that allows any key.\nexport type UsersById = Record<string, User>;\n\n// ✅ Remember the shallow part: this draft allows an address object, but if\n//    present the address still needs every field unless it too is wrapped.\ninterface Account {\n  email: string;\n  address: { city: string; postcode: string };\n}\nexport type AccountDraft = Partial<Account>; // ✅ address is optional, city is not\n\n// ✅ Safer than string indexes is a branded key type, so lookups cannot be\n//    passed a word that merely looks like an id.\ntype UserId = string & { readonly __brand: 'UserId' };\nexport type SafeUsers = Record<UserId, User>;"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Is Partial<T> a deep partial? What breaks if you assume it is?",
+      "contextIntro": "The single most common misconception about utility types, and the answer predicts whether the candidate has used them on nested data.",
+      "detailedAnswer": "No, it is shallow. Partial<T> adds the optional modifier to the top-level properties only, so a property holding a nested object becomes optional as a property, but if it is present its own required fields are still required. A form draft with an optional address still needs the address's city and postcode once an address is supplied. Making it deep needs a recursive mapped type, usually written with a conditional over objects and arrays, and such types need a depth guard because deeply nested data can hit TypeScript's instantiation depth limit. In library code a [[deep-partial|DeepPartial]] is worth having; in application code it is usually clearer to build the draft shape from the nested pieces you actually edit.",
+      "trapWarning": "The junior answer is that Partial makes everything optional at every level, which misses the shallow rule. The second trap is writing a naive recursive type that loops on arrays or optional properties and produces an instantiation depth error. The third is using Partial for a form whose structure genuinely differs from the model and then wondering why the type says the form may be complete when it is not."
+    },
+    {
+      "question": "What is Omit<T, K> actually doing, and why does it misbehave on a union type?",
+      "contextIntro": "A question that separates someone who has used Omit from someone who can explain its definition in terms of keyof and mapped types.",
+      "detailedAnswer": "Omit is defined as Pick of T with the excluded keys removed from keyof T, so it is a mapped type over the keys that remain. On a union, keyof gives only the keys common to every member, which means Omit over a discriminated union collapses to the shared keys and silently drops the fields specific to each variant. The fix is a distributive version: a conditional type with a naked type parameter that is applied over the union member by member, preserving each variant's own keys. This distributive behaviour comes from conditional types over a naked type parameter, which also explains why Exclude on a union works member by member.",
+      "trapWarning": "The junior answer is that Omit just removes a key from the type, with no notion of how it is implemented. The second trap is writing Omit<Event, 'type'> on a discriminated union and losing all variant fields without noticing. The third is confusing the shared-key rule with intersection, assuming it keeps everything instead of only what every member has."
+    },
+    {
+      "question": "What is the difference between Partial<T> and a variable typed as T? And what does Record<string, T> allow that Record<'a' | 'b', T> does not?",
+      "contextIntro": "This checks two things at once: the semantics of optional fields and the difference between an open index signature and a closed mapped key set.",
+      "detailedAnswer": "Partial<T> and T describe different states: T means the object is complete, Partial<T> means any subset might be present, which is the shape of a patch or a draft. The compiler allows Partial<T> wherever the caller might not have built a full value, but it still requires those values check against their declared types. Record<string, V> is an index signature: it accepts any string key, including typos, so it is fine for genuinely open dictionaries and wrong for a fixed set of keys. Record<'a' | 'b', V> is a mapped type over those two literal keys, so the compiler requires exactly both and rejects anything else, which is why it is the right type for a status-to-label lookup or an exhaustive map.",
+      "trapWarning": "The junior answer is that they are interchangeable because both are objects. The second trap is using Record<string, T> for a fixed key set and losing the exhaustiveness that a union key gives. The third is assuming a string index signature validates keys at runtime, when it is erased like everything else."
+    },
+    {
+      "question": "Are utility types checked at runtime, and when would you avoid a utility type in favour of an explicit type?",
+      "contextIntro": "The question has two halves: erasure, and design taste about when a derived type hides meaning.",
+      "detailedAnswer": "Nothing about them exists at runtime: Partial, Omit, Record and the rest are erased with every other type, so a value typed with one is not validated when it arrives from a network response or a form. They are also a poor fit when the derived type means something the original does not. A Partial<User> says every field might be missing; if a signup form genuinely requires a password and forbids an id, naming SignupPayload with its own fields says what it accepts, and spreading a model into it is the wrong abstraction. Naming the type also helps hover messages, prevents accidental excess property bypass and stops a change to the domain model from silently loosening a contract that happened to use it.",
+      "trapWarning": "The junior answer is that a utility type is always cleaner than a new interface. The second trap is forgetting that excess property checks are bypassed once the value passes through an intermediate variable typed as the model. The third is hiding a real semantic difference, such as a form requiring a password while the model does not contain it, behind Partial of the model."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "interface A { email: string; address: { city: string } } type Draft = Partial<A>; — which assignment is allowed?",
+      "options": [
+        "const d: Draft = { address: { city: 'Berlin' } }",
+        "const d: Draft = { address: {} }",
+        "const d: Draft = { email: 42 }",
+        "const d: Draft = { address: { street: 'Main' } }"
+      ],
+      "correctIndex": 0,
+      "explanation": "Partial makes the top-level properties optional, so leaving email out is fine, and address, once present, must still satisfy its own type and carry city. That shallow behaviour is why an address object with no city, or with only street, is rejected even though the whole property is optional."
+    },
+    {
+      "question": "What does Omit<User, 'passwordHash'> produce?",
+      "options": [
+        "A new interface with just passwordHash removed",
+        "An object type with User's remaining keys, derived by mapped type — the passwordHash property is dropped",
+        "A Record of the remaining keys to User",
+        "A runtime object with passwordHash deleted"
+      ],
+      "correctIndex": 1,
+      "explanation": "Omit picks the keys of User that are not in the excluded list and maps over them, so the result is an object type without that property and nothing else changes. Nothing is deleted at runtime because the whole type is erased when the code is emitted."
+    },
+    {
+      "question": "Which type forces a value to have exactly the keys 'open' and 'closed', each mapped to a string?",
+      "options": [
+        "Record<string, string>",
+        "Object",
+        "Record<'open' | 'closed', string>",
+        "Partial<Record<string, string>>"
+      ],
+      "correctIndex": 2,
+      "explanation": "Record over a union of literal keys is a mapped type that requires exactly those properties, so both must be present and no other key is accepted. Record<string, string> is an open index signature that allows any key including typos."
+    }
+  ]
+}
