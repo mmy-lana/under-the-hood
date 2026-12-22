@@ -3318,5 +3318,30 @@
     "term": "Web Standards as Runtime API",
     "eli5": "APIs standardized by the web platform — fetch, Request/Response, Headers, URL, WebSocket, EventTarget, AbortController/AbortSignal, ReadableStream/WritableStream/TransformStream, Blob/File/FormData, crypto.subtle, TextEncoder, structuredClone, WebAssembly. Deno makes them the primary server API (`Deno.serve`), Bun uses Request/Response too, and Node exposes them alongside `node:` APIs (fetch since 18, WebSocket client stable 22) — web-first frameworks like Hono run across all three.",
     "relatedTopic": "/frontend/bun/deno-bun-as-js-ts-runtimes-vs-node-js"
+  },
+  "rest-api": {
+    "term": "REST API",
+    "eli5": "An HTTP API designed around resources: noun URLs (`/v1/orders/{id}`), methods with defined semantics (GET safe, PUT/DELETE idempotent, POST unsafe/needs idempotency keys), precise status codes (201+Location, 204, 400/401/403/404/409/412/422/429…), RFC 9457 Problem Details errors (`type,title,status,detail,code,errors[],request_id`), conditional requests (ETag/If-Match→412), cache headers, allowlisted filters/sort/fields, versioned evolution + Deprecation/Sunset headers, and an OpenAPI contract.",
+    "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
+  },
+  "http-status-codes": {
+    "term": "HTTP Status Codes (API semantics)",
+    "eli5": "The 3-digit contract: 200 OK / 201 Created (+Location) / 202 Accepted (async + Location) / 204 No Content / 206 / 304 Not Modified; 400 malformed / 401 + WWW-Authenticate / 403 Forbidden / 404 / 405 + Allow / 406 & 415 content negotiation / 409 Conflict / 410 Gone / 412 Precondition Failed / 413 too large / 422 validation / 428 precondition required / 429 + Retry-After; 500 bug / 502/503/504 gateway & timeout (+Retry-After). Never 200-with-error or 500 for validation.",
+    "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
+  },
+  "api-versioning": {
+    "term": "API Versioning",
+    "eli5": "How breaking changes are named and rolled out: additive evolution first (clients ignore unknown fields; never repurpose/retype fields; tolerant enums), major version only when needed — URI path (`/v1`), media-type Accept (`application/vnd.acme.v2+json` + Vary: Accept), date header (Stripe-Version 2024-06-20), or query (?api-version=). Lifecycle: support window, `Deprecation` (RFC 9745) + `Sunset` (RFC 8594) + `Link` headers, changelog/migration guide, per-version metrics, then `410 Gone`; per-version contract tests + OpenAPI; internal gRPC/protobuf uses field numbers/reserved.",
+    "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
+  },
+  "pagination": {
+    "term": "Pagination (Cursor / Keyset)",
+    "eli5": "Bounded lists: default/cap `limit` (e.g. 20/100, 400 if invalid). Offset/page pagination is simple but deep OFFSET scans + discards rows and pages shift under writes. Cursor/keyset: `WHERE (created_at, id) < ($1,$2) ORDER BY created_at DESC, id DESC LIMIT n+1` on a composite index — O(log n), stable; `has_more` from LIMIT+1 (no COUNT(*)); opaque signed cursor (`next_cursor`/`prev_cursor`), invalid → 400; authorize every request (cursor isn't a capability); allowlist filters/sort/fields/expand; totals optional/approximate/separate.",
+    "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
+  },
+  "idempotency": {
+    "term": "Idempotency & Idempotency-Key",
+    "eli5": "Same request, same effect. GET/HEAD safe; PUT/DELETE idempotent; POST is not → unsafe POSTs (payments/orders) accept `Idempotency-Key` (UUID), scoped by principal+route: atomic DB unique claim (`pending`), store request fingerprint + final response; replay returns the same status/body (`Idempotent-Replayed: true`); different payload same key → 409; in-flight duplicate → 409 + Retry-After; failed/5xx attempts stay retryable; TTL purge. Complements: client-chosen IDs via PUT, unique constraints, outbox for external side effects, ETag/If-Match→412 for concurrent writers, client backoff+jitter honouring Retry-After on 429/503.",
+    "relatedTopic": "/backend/system-design/rest-api-design-best-practices"
   }
 }
