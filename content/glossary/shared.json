@@ -2918,5 +2918,30 @@
     "term": "EF Core Migrations",
     "eli5": "Generated, versioned schema changes: `dotnet ef migrations add` diffs the model against a ModelSnapshot into Up/Down operations; `database update`/idempotent SQL scripts apply them and record each in __EFMigrationsHistory. Review, add data migrations, expand/contract for zero-downtime; EnsureCreated is tests-only and Migrate() at startup only single-instance/locked.",
     "relatedTopic": "/backend/dotnet/entity-framework-core-migrations-change-tracking"
+  },
+  "async-await": {
+    "term": "async/await",
+    "eli5": "Syntax for writing asynchronous code that reads sequentially: `async` marks a function/method returning a Promise/Task, `await` suspends it until the awaited operation completes and schedules its continuation — freeing the thread/event loop for other work. It never creates a thread by itself; implementations differ (JS microtask queue vs C# compiler state machine + threads).",
+    "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
+  },
+  "task": {
+    "term": "Task / ValueTask (.NET)",
+    "eli5": "The .NET representation of an asynchronous operation: a Task<T> holds a result or exception (faulted/canceled states) and continuations; ValueTask is a lighter value-type alternative for hot paths. Awaiting a Task registers a continuation; exceptions are captured into the Task and rethrown at the await. The JS analogue is a Promise.",
+    "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
+  },
+  "synchronization-context": {
+    "term": "SynchronizationContext",
+    "eli5": "C# await captures the current SynchronizationContext/TaskScheduler (UI dispatcher, legacy ASP.NET) and resumes the continuation there by default — good for UI code, deadlock-prone when blocking (.Result/.Wait); libraries use ConfigureAwait(false) to avoid capture. ASP.NET Core has no SynchronizationContext; JavaScript has no equivalent (single event loop).",
+    "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
+  },
+  "awaiter": {
+    "term": "Awaiter Pattern (GetAwaiter)",
+    "eli5": "What C# `await` compiles against: any type with GetAwaiter() returning an awaiter with IsCompleted, OnCompleted/UnsafeOnCompleted and GetResult(). The compiler state machine fast-paths synchronous completion and otherwise registers a continuation — Task/Task<T>/ValueTask implement it, and custom awaitables can too.",
+    "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
+  },
+  "threadpool": {
+    "term": ".NET Thread Pool",
+    "eli5": "A pool of reusable worker threads that run CPU work (Task.Run) and resume continuations when I/O completes; blocking threads (.Result/.Wait) removes workers and starves the pool (slow injection ~1 thread/500ms). Contrast with JS's single thread + event loop (concurrency via I/O callbacks, not parallel JS).",
+    "relatedTopic": "/backend/dotnet/async-await-in-c-vs-javascript"
   }
 }
