@@ -3093,5 +3093,30 @@
     "term": "defer",
     "eli5": "Runs a call when the enclosing function returns (LIFO), including during panic unwinding — Go's try/finally; arguments evaluated at the defer statement. Open-coded since Go 1.14 (cheap); defers inside a loop run at function end (accumulate), and `os.Exit`/`log.Fatal` skip them. Use with named returns to join Close errors.",
     "relatedTopic": "/backend/go/go-s-error-handling-philosophy"
+  },
+  "net-http": {
+    "term": "net/http",
+    "eli5": "Go's standard-library HTTP client and server. Per connection it spawns a goroutine, parses requests, and serves `http.Handler` values; `http.Server` gives timeouts, `Shutdown`, TLS/HTTP/2, streaming; `httptest` tests it. Go 1.22 `ServeMux` adds method+wildcard patterns. Middleware is `func(http.Handler) http.Handler`; pprof/promhttp/otelhttp/ReverseProxy all speak it.",
+    "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
+  },
+  "servemux": {
+    "term": "http.ServeMux",
+    "eli5": "Go's standard router. Since Go 1.22 patterns can include HTTP method and path wildcards: `mux.HandleFunc(\"GET /orders/{id}\", h)` with `r.PathValue(\"id\")`; most specific pattern wins; conflicting patterns panic at registration; `{rest...}` multi-segment wildcard and `{$}` end anchor. Before 1.22 it only matched prefixes/plain paths, which is why routers like Gin/Chi became popular.",
+    "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
+  },
+  "gin": {
+    "term": "Gin",
+    "eli5": "Popular Go web framework: `gin.Engine` implements `http.Handler` but uses a pooled `*gin.Context` (copy with `c.Copy()` before goroutines!), radix router with `:id`/`*wildcard` and groups, middleware chain via `c.Next()`/`c.Abort()`, `ShouldBindJSON` + `binding` validation tags (go-playground/validator), JSON renderers, big middleware/tutorial ecosystem. `r.Run` has NO timeouts — wrap `http.Server{Handler: r}` in production.",
+    "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
+  },
+  "chi": {
+    "term": "Chi",
+    "eli5": "Lightweight Go router implementing `http.Handler` (stdlib-compatible): trie routing with `{param}`/regex/wildcard, groups and `Route` scopes, `chi.URLParam`, sub-routers via `Mount`, `middleware` package (Logger/Recoverer/RequestID/Timeout). No custom context/pooling; every stdlib middleware (otelhttp, promhttp, CORS) works unchanged; no built-in binding/validation.",
+    "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
+  },
+  "fasthttp": {
+    "term": "fasthttp",
+    "eli5": "Alternative Go HTTP/1.1 engine (valyala/fasthttp) that Fiber is built on: zero-copy parsing into pooled/reused request/response buffers, custom context (`*fasthttp.RequestCtx`), not `net/http` — bodies/params are valid only during the handler (copy before keeping) and stdlib middleware needs adaptors; no mainstream HTTP/2/gRPC. Fast in microbenchmarks, different world in interop/safety.",
+    "relatedTopic": "/backend/go/gin-fiber-frameworks-vs-writing-raw-net-http"
   }
 }
