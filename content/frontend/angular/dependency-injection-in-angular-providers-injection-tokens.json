@@ -1,0 +1,117 @@
+{
+  "id": "dependency-injection-in-angular-providers-injection-tokens",
+  "title": "Dependency Injection in Angular: providers, injection tokens, hierarchy",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "Angular 17+ (standalone, inject(), providedIn, signals)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "angular",
+    "dependency-injection",
+    "providers",
+    "injection-token",
+    "hierarchical-injector",
+    "providedin",
+    "viewproviders"
+  ],
+  "prerequisites": [
+    "Dependency injection: a class asks for its dependencies instead of constructing them",
+    "TypeScript interfaces are erased at runtime, so a type cannot always be a runtime token",
+    "inject() and the injection context (the functional DI style)"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Picture a big office building where every floor has a supply room, and every fork has a label. When a worker needs one, she looks for the label in the supply room on her own floor — if it is not there, she walks up to the next floor's room, and keeps going until someone can hand it over or she reaches the top with nothing. Putting a fork on a floor is registering a provider; the label is the injection token; the walk between floors is the injector hierarchy. Some supplies are stocked once in the main warehouse so everyone shares one, some are stocked in each office so no two offices can ruin each other's, and the supply you hand out to visitors at your desk are view providers only your own room can see.",
+    "junior": "Angular's dependency injection decides who creates a class, who receives it, and how long it lives. You register a dependency as a [[provider|provider]] under an [[injection-token|injection token]]: the usual way for a service is @Injectable({ providedIn: 'root' }), which makes one instance for the whole app and lets the bundler drop it if nothing injects it. Other places to register providers are a component's providers array (a new instance scoped to that component and its children, destroyed with it), a route's providers, and the bootstrap application config. A provider can also say how to build the value: { provide: Token, useClass: Impl } for an implementation, useValue for a constant, useFactory with deps for a computed one, useExisting to alias, and multi: true to contribute to an array as interceptors do. For anything that is not a class — a configuration object, an interface, a function — you create an InjectionToken<T>('description'), optionally with a factory and providedIn, because interfaces vanish at runtime and cannot be a token. You consume a dependency with inject(Token) or constructor injection. Resolution walks up the [[hierarchical-injector|injector tree]]: the component's own [[element-injector|element injector]] first, then its ancestors, then the environment injector and root, and the first provider found wins. [[view-providers|viewProviders]] keeps a provider visible only to the component's own template, not to content projected into it. In tests, TestBed replaces any provider with a fake using the same token.",
+    "senior": "The design questions in Angular DI are scope and identity: a provider is a declaration of where an instance lives and who shares it. providedIn: 'root' is the default for application-wide singletons because the service is tree-shakable and appears only if something injects it. Component-level providers are the right home for state that belongs to a component subtree — a form controller, a selection model, a drag state machine — because the instance is created with the component and destroyed with it, so two instances on screen never share state and nothing has to be reset by hand. The subtle cases come from the injector tree not being flat: a lazy-loaded route creates a child environment injector, so a service provided in a lazy feature module gets its own instance there, which is how people end up with two copies of a service and two stores of the same data; the fix is to provide genuinely shared state in the root injector or through a shared token. viewProviders exists for the content-projection trap: a provider in a component is visible to projected content (ng-content children are created in the parent's context), while viewProviders is visible only to the component's own view, which is what you want for wrappers that should not expose their collaborators to consumers. multi providers turn a token into a registry — HTTP interceptors, validators, plugin hooks — and order matters, so treat it as a list whose items are injected in declaration order. Injection tokens are how a library keeps its contracts decoupled: an interface plus an InjectionToken<MyApi> and a factory means consumers can swap the implementation in tests or override it per area. Two practices keep DI healthy: keep the injector as a composition root and inject explicitly rather than injecting Injector and calling get at runtime, which hides dependencies and makes the object graph impossible to see; and remember that in server-side rendering the app-level injectors are per request but platform-wide singletons are shared between requests, so per-user state must never live at the platform level.",
+    "underTheHood": "Angular has two injector families in one tree. Element injectors are created per component and directive node from the providers and viewProviders declared on a node, with nodes linked to their parent elements. [[environment-injector|Environment injectors]] are module-like: the root injector created from the application config, and one child environment injector for each lazily loaded route or module. Resolution starts at the requesting component's element injector and walks up the element chain; if none provides the token, it continues in the nearest environment injector and its ancestors, ending at the null injector that throws the missing-token error. Decorator or option flags change the walk: self stops at the current injector, skipSelf starts at the parent, host stops at the host component, and optional turns the miss into null. For speed Angular stores a bloom filter on each node summarising the tokens provided there, so the walk can skip a node without examining its provider records; providers themselves are compiled into provider records with a factory and a token, and the injector caches the created instance per scope so every injection returns the same object. Destruction flows from the injector: destroying a component destroys its element injector and calls ngOnDestroy on instances it created, while destroying a lazy route destroys its environment child injector. JIT and AOT register metadata differently through the ɵprov property that providedIn compiles into, which is also how the compiler knows a service can be dropped when unused. Errors carry codes — a missing provider, a circular dependency between services, and calling inject() outside an injection context — and each one maps to a different part of this walk."
+  },
+  "rosettaStone": {
+    "react": "There is no built-in injector: dependencies arrive as props, through context, or as module imports, and a component wires them by hand. That makes every shared service an explicit decision at the call site, with context as the closest thing to a provider scope and a test overriding context values or mocking the module.",
+    "angular": "Providers under tokens create instances inside a hierarchical injector tree; the same token can resolve to different instances at different nodes (root, route, component), and providedIn: 'root' plus tree-shaking covers the app-wide case. Injection tokens are the runtime handle interfaces cannot be, and provider recipes select what gets built.",
+    "vue": "provide and inject form a parent-child scope with a symbol-like InjectionKey as the token, which is the same shape as Angular's element injector hierarchy. Module-level singletons and Pinia stores cover the shared-service case, and a missing injection returns a default rather than throwing, which makes it more forgiving and less explicit.",
+    "svelte": "setContext and getContext give a component subtree its own context keyed by a symbol or string, and module exports are the shared-singleton version. There is no provider recipe layer or token registry; instances are plain JavaScript values created where the code says so."
+  },
+  "codeComparison": {
+    "title": "new-ing dependencies and reading global config vs provider recipes with tokens and scoped lifetimes",
+    "summary": "The first version couples every component to concrete classes and a global configuration object, so nothing can be swapped in a test and a second instance of the same state is impossible. The second registers an interface-like contract behind a token with a factory, provides a per-component state service so two panels never share state, and keeps the root configuration in one overridable place.",
+    "legacyOrBad": {
+      "label": "Direct construction and a global config",
+      "snippet": "class PaymentsPage { api = new ApiClient('https://api.example.com'); } // ❌ hard-wired\nconst CONFIG = { apiUrl: 'https://api.example.com' }; // ❌ module global, untestable",
+      "fullFile": {
+        "filename": "payments-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: every component constructs its own dependency, so the base URL and\n// the client class are fixed at compile time and cannot be swapped in a test.\nconst GLOBAL_CONFIG = {\n  apiUrl: 'https://api.example.com',\n  timeout: 8000\n}; // ❌ module-level global, read by everyone, overridable by nobody\n\nclass ApiClient {\n  constructor(private baseUrl: string) {}\n  charge(customerId: string, amount: number) {\n    return fetch(this.baseUrl + '/charge', {\n      method: 'POST',\n      body: JSON.stringify({ customerId, amount })\n    });\n  }\n}\n\n@Component({\n  selector: 'app-payments',\n  template: `\n    <button (click)=\"pay()\">pay {{ amount }}</button>\n    <app-payment-form></app-payment-form>\n  `\n})\nexport class PaymentsPage {\n  // ❌ Two PaymentsPage instances each build their own ApiClient, and the\n  // global config is invisible as a dependency in the constructor.\n  private api = new ApiClient(GLOBAL_CONFIG.apiUrl);\n  amount = 0;\n  pay() {\n    void this.api.charge('customer-1', this.amount);\n  }\n}\n\n// ❌ A per-page draft state that cannot be scoped to a component: it is a\n// singleton whether the page is open once or twice on screen.\nexport class PaymentDraft {\n  amount = 0;\n} // ❌ provided nowhere, instantiated with new on other pages too"
+      }
+    },
+    "modernOrGood": {
+      "label": "A token with a factory, scoped providers, and overrides in tests",
+      "snippet": "export const API_CONFIG = new InjectionToken<ApiConfig>('api.config');\n@Injectable({ providedIn: 'root' }) export class ApiClient { private cfg = inject(API_CONFIG); }\n@Component({ providers: [PaymentDraft] }) // ✅ per-component lifetime",
+      "fullFile": {
+        "filename": "payments-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: a contract behind a token, a root singleton that consumes it,\n// and a per-component state service whose lifetime is the component's.\nimport { InjectionToken, Injectable, inject, signal } from '@angular/core';\n\nexport interface ApiConfig {\n  apiUrl: string;\n  timeout: number;\n}\n\n// ✅ Interfaces vanish at runtime, so the token is the runtime handle and\n// the generic keeps the injected type precise.\nexport const API_CONFIG = new InjectionToken<ApiConfig>('api.config', {\n  providedIn: 'root',\n  factory: () => ({ apiUrl: 'https://api.example.com', timeout: 8000 })\n});\n\n@Injectable({ providedIn: 'root' })\nexport class ApiClient {\n  // ✅ Configuration comes from the token, so a test can replace it.\n  private readonly config = inject(API_CONFIG);\n  charge(customerId: string, amount: number) {\n    return fetch(this.config.apiUrl + '/charge', {\n      method: 'POST',\n      body: JSON.stringify({ customerId, amount })\n    });\n  }\n}\n\n// ✅ A scoped service: provided by the component below, so each open panel\n// gets its own draft, created on mount and dropped on destroy.\n@Injectable()\nexport class PaymentDraft {\n  readonly amount = signal(0);\n  setAmount(next: number) {\n    this.amount.set(next);\n  }\n}\n\n@Component({\n  selector: 'app-payments',\n  // ✅ Provide the draft at this level: two panels have two independent drafts.\n  providers: [PaymentDraft],\n  template: `\n    <input [value]=\"draft.amount()\" (input)=\"draft.setAmount(+$any($event.target).value)\" />\n    <button (click)=\"pay()\">pay {{ draft.amount() }}</button>\n  `\n})\nexport class PaymentsPage {\n  // ✅ Dependencies are visible in the class body and supplied by the tree.\n  private readonly api = inject(ApiClient);\n  readonly draft = inject(PaymentDraft);\n\n  pay() {\n    void this.api.charge('customer-1', this.draft.amount());\n  }\n}\n\n// ✅ In a test, override the token instead of touching the global config:\n// TestBed.configureTestingModule({\n//   providers: [{ provide: API_CONFIG, useValue: { apiUrl: 'http://test', timeout: 10 } }]\n// });"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Why does Angular need InjectionToken when we already have TypeScript interfaces?",
+      "contextIntro": "The token question, and the strong answer connects it to type erasure rather than reciting that tokens are for interfaces.",
+      "detailedAnswer": "TypeScript interfaces exist only at compile time and are erased from JavaScript, so there is no runtime value to use as a key in an injector. A token is that runtime value: InjectionToken<T>('description') creates an object whose generic parameter types the result and whose optional factory lets the injector construct it when nothing else overrides it, which is how libraries publish configuration and swappable contracts without importing a concrete class. An abstract class can also serve as a token and gives a typed base plus a runtime value, which is what Angular itself did for some contracts before tokens covered them; a plain string token works but loses type safety and risks collisions. When a token is provided through a factory, the providedIn option lets the bundler drop it when nothing injects it, the same tree-shaking story as a service.",
+      "trapWarning": "The junior answer is that tokens are for interfaces, with no mention that interfaces do not exist at runtime. The second trap is using a string literal as a token and expecting type checking, when it has no type information and can collide. The third is forgetting the factory option and collecting every config value as a class constructor argument."
+    },
+    {
+      "question": "What is the difference between providedIn: 'root', a lazy route's providers, and a component's providers?",
+      "contextIntro": "The scope question, and the strong answer names lifetimes and the duplicate-instance bug that lazy-loaded modules cause.",
+      "detailedAnswer": "providedIn: 'root' registers the service in the root environment injector: one instance for the entire application, shared by every component and service, created on first injection and destroyed with the application, and tree-shaken if nothing injects it. A lazy-loaded route or module creates a child environment injector, and providers declared there get their own instance for that subtree, so a service provided in both root and a lazy route can exist twice and the lazy subtree resolves to the child copy — the usual source of two stores of the same data. A component's providers array creates an element injector for that component node; every instance of the component gets its own instance of the service, shared with its children but destroyed when the component is, which is exactly what you want for form state, selection models or a drag machine. The rule of thumb is: state that must be one per application goes in root, state that belongs to a screen subtree is provided by that component, and anything lazy is provided in the lazy injector only when you intend separate copies.",
+      "trapWarning": "The junior answer is that all Angular services are singletons, which is true only of root-provided ones. The second trap is providing shared state inside a lazy route and then wondering why the header reads a different store. The third is using component providers for something shared across sibling routes and losing updates when a component is destroyed."
+    },
+    {
+      "question": "How does Angular decide which provider wins when a token is declared at several levels, and what does viewProviders restrict?",
+      "contextIntro": "A resolution-order question with a content-projection trap that has a specific Angular answer.",
+      "detailedAnswer": "Resolution starts at the requesting component's own element injector and walks up its element ancestors; if no element injector provides the token, the search continues in the environment injector chain, from the nearest environment injector to root and then the null injector, which throws. The first provider found wins, so a component-level provider shadows a root one for that subtree. The controls self, skipSelf, host and optional change the walk: self refuses to look above the current injector, skipSelf starts above it, host stops at the host element, and optional returns null instead of throwing. viewProviders differs from providers in who can see it: providers is visible to content children projected into the component from its parent, while viewProviders is visible only to elements defined in the component's own template, which is how a wrapper keeps a collaborator away from content passed in through ng-content.",
+      "trapWarning": "The junior answer is that the nearest provider wins, but without knowing the element injector runs out first and the environment injector is a second phase. The second trap is confusing viewProviders with providers for the component's own children, when both cover those and the difference is projected content. The third is forgetting that a missing token throws rather than returning undefined, unless optional is used."
+    },
+    {
+      "question": "How do you override dependencies in a test, and what is wrong with injecting Injector and calling get at runtime?",
+      "contextIntro": "A testing and design question about visibility of dependencies, where the strong answer names the cost of a service locator.",
+      "detailedAnswer": "Tests use the same tokens: TestBed.configureTestingModule replaces a provider with useValue, useClass or useFactory, which is why injection tokens and interfaces behind them matter — a concrete class imported from a module would be mockable only by patching it. Overrides can be scoped to a component with TestBed.overrideComponent too. Injecting Injector and calling get(Token) at runtime turns dependencies into hidden lookups: the class constructor no longer declares what it needs, the object graph cannot be read from the signature, lazy resolution hides missing providers until the call executes, and the service becomes impossible to construct by hand in a unit test. Legitimate uses of a runtime lookup exist, such as an optional plugin registry consulted lazily, but they should be rare and explicit; functional code passes inject(Token) where injection is in scope, which keeps the dependency in the code at the point of use and keeps the injection context requirement visible.",
+      "trapWarning": "The junior answer is that Injector.get is a convenient service locator with no downside. The second trap is testing by spying on a real imported class instead of overriding the token, which couples the test to the implementation. The third is calling inject() in an event handler or after an await and hitting the injection-context error, which is a symptom of the same 'inject where you are, not where you happen to be' mistake."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A service is declared with providedIn: 'root' and also listed in a lazy-loaded route's providers. What do components in that route receive?",
+      "options": [
+        "The root instance, because providedIn wins",
+        "The route's own instance, because the lazy route creates a child environment injector whose provider shadows root",
+        "An error, because a token cannot be provided twice",
+        "Two instances, one for each provider"
+      ],
+      "correctIndex": 1,
+      "explanation": "Resolution starts at the nearest injector, and a lazy route has its own child environment injector above its components, so the route's provider wins there while the rest of the app still uses the root instance. That is the classic hidden duplicate-service situation."
+    },
+    {
+      "question": "Why must an interface contract often be paired with an InjectionToken?",
+      "options": [
+        "Because interfaces cannot be instantiated by DI",
+        "Because the interface does not exist at runtime, so there is nothing for the injector to use as a key",
+        "Because tokens are faster than classes",
+        "Because Angular forbids injecting abstract classes"
+      ],
+      "correctIndex": 1,
+      "explanation": "TypeScript erases interfaces from the emitted JavaScript, so an interface is not a value the injector can match on. InjectionToken creates that runtime key and keeps the type through its generic parameter, optionally with a factory that the injector calls."
+    },
+    {
+      "question": "A component declares providers: [DraftState]. A child passed in through ng-content needs DraftState. What happens?",
+      "options": [
+        "It cannot inject it, because ng-content children belong to the parent's context",
+        "It receives the same instance, because providers are visible down the DOM tree",
+        "It receives a new DraftState provided for it automatically",
+        "It only works when the child is declared with viewProviders"
+      ],
+      "correctIndex": 0,
+      "explanation": "Content projected into a component is created in the context of the parent that wrote it, so the component's providers are not visible to it; only its own view children see them. That is also why viewProviders exists — to be visible to the component's own template and not to projected content."
+    }
+  ]
+}

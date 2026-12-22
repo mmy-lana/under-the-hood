@@ -83,5 +83,35 @@
     "term": "RxJS Operator",
     "eli5": "A function that returns another function transforming an Observable: map, filter, debounceTime, switchMap. Operators are the pipeline you compose over a stream to reshape, delay or cancel its values.",
     "relatedTopic": "/frontend/angular/signals-vs-rxjs"
+  },
+  "provider": {
+    "term": "Provider",
+    "eli5": "The registration of a dependency under a token, plus the recipe for building it: useClass to construct an implementation, useValue for a constant, useFactory for a computed value, useExisting to alias another token. It lives in the injector tree and decides the instance's scope and lifetime.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "injection-token": {
+    "term": "InjectionToken",
+    "eli5": "A runtime key created with InjectionToken<T>('description') so a non-class dependency — an interface, a config object, a function — can be injected. Interfaces vanish at compile time; the token is the value the injector matches and the generic keeps the type.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "hierarchical-injector": {
+    "term": "Injector Hierarchy",
+    "eli5": "The tree of injectors Angular resolves against: element injectors on component nodes first, then the environment injector chain, ending at the null injector that throws. The first provider found wins, which is what lets a component override a service for its subtree.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "element-injector": {
+    "term": "Element Injector",
+    "eli5": "The injector attached to a component or directive node, built from its providers and viewProviders arrays. It is what makes a component-scoped service possible and where the resolution walk starts.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "environment-injector": {
+    "term": "Environment Injector",
+    "eli5": "The module-like injector layer beneath the element injectors: the root injector created from the application config, plus one for each lazily loaded route. Services registered here live as long as that injector does.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "view-providers": {
+    "term": "viewProviders",
+    "eli5": "A provider visible only to the component's own template, not to content projected into it through ng-content. It exists because projected children belong to the parent's context and would otherwise see the component's providers.",
+    "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
   }
 }
