@@ -1311,5 +1311,20 @@
     "term": "URL State",
     "eli5": "View state kept in the address bar — route params, query params for filters, page, tabs and sort — so it survives refresh, can be bookmarked or shared, drives the back button and is available to the server render.",
     "relatedTopic": "/frontend/state-management/local-state-vs-global-state-vs-server-state"
+  },
+  "optimistic-update": {
+    "term": "Optimistic Update",
+    "eli5": "Updating the UI as if a request had already succeeded while it is still in flight, then confirming with the server's result or rolling back and explaining the failure. It hides latency but must always have a path back to the truth.",
+    "relatedTopic": "/frontend/state-management/optimistic-ui-updates"
+  },
+  "rollback": {
+    "term": "Rollback",
+    "eli5": "Restoring the previous state after an optimistic change fails — the snapshot taken before the prediction, put back with a visible error. Without a snapshot there is nothing to roll back to.",
+    "relatedTopic": "/frontend/state-management/optimistic-ui-updates"
+  },
+  "idempotency-key": {
+    "term": "Idempotency Key",
+    "eli5": "A unique value attached to one user intent and sent with a request, so a server can recognise a retry of that same intent and apply it only once. It makes retried POST requests safe from duplicating the change.",
+    "relatedTopic": "/frontend/state-management/optimistic-ui-updates"
   }
 }
