@@ -1913,5 +1913,25 @@
     "term": "Forced Colors Mode",
     "eli5": "The OS high-contrast setting (Windows High Contrast) that overrides author colours with system colours and removes box-shadows. Borders and outlines survive and focus rings drawn only as box-shadow disappear, so style focus with outline and components with borders.",
     "relatedTopic": "/frontend/accessibility/color-contrast-wcag-levels"
+  },
+  "accessible-name": {
+    "term": "Accessible Name",
+    "eli5": "What a screen reader says an element is called, computed by the accname algorithm: aria-labelledby, then aria-label, then native sources like label/alt/text content, then title or placeholder as fallbacks. It should match the visible label when one exists.",
+    "relatedTopic": "/frontend/accessibility/screen-readers-how-they-actually-parse-a-page"
+  },
+  "live-region": {
+    "term": "Live Region",
+    "eli5": "An element (aria-live, role=status, role=alert) whose text changes are announced without moving focus. It must exist in the DOM before its content changes; polite waits for a pause, assertive interrupts, aria-atomic reads the whole region.",
+    "relatedTopic": "/frontend/accessibility/screen-readers-how-they-actually-parse-a-page"
+  },
+  "virtual-cursor": {
+    "term": "Virtual Cursor (browse mode)",
+    "eli5": "A screen reader's reading cursor over the accessibility tree in browse mode: arrow keys walk content and quick-navigation keys or the rotor (VoiceOver) jump by headings, landmarks, links, form fields, lists and tables. Focus mode hands keys to the focused control instead.",
+    "relatedTopic": "/frontend/accessibility/screen-readers-how-they-actually-parse-a-page"
+  },
+  "sr-only": {
+    "term": "sr-only (visually hidden text)",
+    "eli5": "A CSS pattern that keeps text in the accessibility tree while showing nothing on screen — clip/1px box, never display:none — used for skip links, icon-button names, headings the design hides, and live-region labels.",
+    "relatedTopic": "/frontend/accessibility/screen-readers-how-they-actually-parse-a-page"
   }
 }
