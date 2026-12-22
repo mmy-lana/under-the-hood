@@ -2968,5 +2968,30 @@
     "term": "Laravel Octane",
     "eli5": "Long-lived workers (Swoole/RoadRunner/FrankenPHP) that keep the bootstrapped application in memory and handle many requests, cutting boot cost. Per-request state must use scoped() bindings/Context store; singletons and statics persist between requests (data-leak bug if request data is stored there); `octane:reload` after deploys, `php artisan optimize` for classic PHP-FPM.",
     "relatedTopic": "/backend/laravel/laravel-s-request-lifecycle-service-container"
+  },
+  "eloquent": {
+    "term": "Eloquent ORM",
+    "eli5": "Laravel's ActiveRecord-style ORM: model classes map tables, relationship methods (belongsTo/hasMany/belongsToMany/morph) express relations, lazy loading by default (the N+1 trap), eager loading via with(), casts/accessors, observers/events, scopes, SoftDeletes and factories. No identity map/unit of work — save() writes immediately.",
+    "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
+  },
+  "eager-loading": {
+    "term": "Eager Loading (with)",
+    "eli5": "Loading relationships in advance so a loop doesn't trigger one query per row: `Order::with('user', 'items.product')` runs the main query plus one query per relation (`WHERE ... IN (ids)`), constant instead of N+1. Related tools: `load`/`loadMissing`, constrained `with([... => fn($q) => ...])`, `withCount` (subquery), `chaperone()`, `whenLoaded` in resources.",
+    "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
+  },
+  "mass-assignment": {
+    "term": "Mass Assignment ($fillable/$guarded)",
+    "eli5": "Protection against clients setting arbitrary columns through `create($request->all())`/`update($data)`: `$fillable` allowlists client-settable attributes (preferred) or `$guarded` blocklists them; `$guarded = []` disables the protection (over-posting!). Pair with validated input; `preventSilentlyDiscardingAttributes()` throws on unlisted keys.",
+    "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
+  },
+  "query-scope": {
+    "term": "Query Scope (local / global)",
+    "eli5": "Reusable query constraints: local scopes (`scopeActive($q)` → `Order::active()`) for filters; global scopes apply to every query of a model (SoftDeletes adds `deleted_at IS NULL`, tenant isolation adds `tenant_id = ...`) with `withoutGlobalScope`/`withTrashed` as explicit escapes.",
+    "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
+  },
+  "observer": {
+    "term": "Eloquent Observer / Model Events",
+    "eli5": "Classes (or `booted()` closures) hooking model lifecycle events — creating/created, updating/updated, saving/saved, deleting/deleted — for audit, cache invalidation or search sync. Only model-instance save/update/create/delete fire them: bulk query-builder `update()`/`insert()`/`upsert()` and `withoutEvents()` bypass observers, casts and timestamps.",
+    "relatedTopic": "/backend/laravel/eloquent-orm-patterns"
   }
 }
