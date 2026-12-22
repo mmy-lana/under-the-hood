@@ -1,0 +1,116 @@
+{
+  "id": "deep-vs-shallow-inheritance-hierarchies",
+  "title": "Deep vs shallow inheritance hierarchies",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (class, extends, mixins via Object.assign)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "inheritance",
+    "hierarchy",
+    "fragile-base-class",
+    "composition",
+    "mixins",
+    "abstraction",
+    "coupling"
+  ],
+  "prerequisites": [
+    "Class mechanics: what new, extends and super actually link together",
+    "Prototype lookup: a missing property is searched along the chain"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine a family where every cook inherits the family recipes from their parent, and every inherited recipe is written as a short note: exactly like my mother's bread, except a little more salt. Great-grandmother's bread, grandmother's bread with more salt, mother's bread with rye flour, your bread with seeds. Four notes, and only one loaf ever gets baked. Now great-grandmother decides the bread needs no salt at all. Every note below hers changes, silently, overnight, and none of the cooks can say what their bread used to taste like. The alternative is four cards each written out in full, plus one shared toolbox for the things that genuinely are common. More paper, far less danger, and any card can be rewritten without touching the others.",
+    "junior": "Hierarchy depth is just how many classes sit between an object and the root. A shallow design keeps that number at one or two; a deep design makes it four, five or more, so reading a single method means reading every ancestor that a super call reaches. Two questions decide whether a level should exist at all. The first is whether the relationship is is-a or has-a: a dog is an animal, but a dog has an owner, and modelling has-a with inheritance is where most bad hierarchies start. The second is whether the parent exists to be shared by several children, or only to serve one. A realistic shallow version of a common mistake looks like this: BaseRepository, then CachingRepository, then LoggedRepository, then UserRepository, where each level adds one small thing and each new feature means editing the level below it. The shallow alternative keeps the reused pieces as separate values — a plain object of shared behaviour, a cache passed in, a logger passed in — and the class itself stays one flat thing. The practical rules that follow: keep chains to two or at most three levels, prefer composition for behaviour that is a tool rather than an identity, and treat every middle class as a permanent commitment rather than a stepping stone.",
+    "senior": "The reason depth is expensive is not the lookup, it is the contract. Public inheritance means a subclass is allowed to depend on almost anything about its parent: which methods call which, the order of constructor steps, the shape of this while a method runs, and the exact conditions under which a base method returns. Every one of those becomes something you cannot change without auditing all subclasses, which is the [[fragile-base-class|fragile base class]] problem, and it grows faster than linearly with depth because each level inherits the constraints of all the levels above it. The performance story is more interesting than the folklore. A typical method call on a deep chain is not measurably slower, because the engine caches where the property was found for that receiver shape: measured in V8, two million lookups through a chain of depth two and depth one thousand both finish in a few milliseconds. Depth only becomes a runtime cost when the same method name is called on many different receiver shapes, because then the cache cannot settle: in the same measurement, a megamorphic call site over fifty-deep chains ran roughly thirteen times slower than the same call over two-deep chains, and the cost is paid by the lookup walk on every call. That is the realistic shape of the problem in a UI codebase with thousands of distinct event objects or component instances. So the design rule is not about speed, it is about change: prefer shallow hierarchies, express variation with [[composition-over-inheritance|composition]] or with strategy objects passed in, add behaviour through [[mixin|mixins]] that are copied onto the class rather than through another level of ancestry, and treat a hierarchy deeper than three as a signal that two independent concepts are tangled together. When not to inherit at all: to reuse utilities, to model a data shape rather than behaviour, to express optional features as levels, or to satisfy a layering diagram that no subclass actually needs.",
+    "underTheHood": "A chain depth is a chain of internal [[prototype-chain|prototype links]], and property lookup walks them one at a time: own properties on the receiver, then the prototype, then that prototype's prototype, until the name is found or the walk reaches null. Two engine details shape the real cost. The first is the [[inline-cache|inline cache]]: a call site records the receiver shape and where the property was found, so a repeated call on the same shape skips the walk entirely — that is why depth alone barely shows up in a microbenchmark. The second is that caches hold a limited number of shapes, so a call site that sees many different receiver shapes becomes polymorphic and then megamorphic, and pays a dictionary-search and an on-average partial walk for every call. Depth multiplies that cost, because a miss now walks several links instead of one. Depth also affects mechanisms that must enumerate rather than cache: instanceof walks the chain looking for a specific prototype object, so its cost grows with distance, and for-in walks the entire chain collecting enumerable names, whereas JSON.stringify and Object.keys only look at own enumerable properties and therefore ignore the chain entirely. Mixins avoid the walk by copying: a mixin applied with an assign-style copy puts the method directly on the target's prototype, trading one shared function and a cheap copy at definition time for a single lookup step and the loss of instanceof relationships."
+  },
+  "rosettaStone": {
+    "react": "React's own history is the strongest argument for shallow hierarchies: class components could extend each other, and inherited render logic produced the exact fragile base class failures this topic describes, which is why the modern answer is composition through children, props and hooks instead of extending a component.",
+    "angular": "Angular still leans on class inheritance for lifecycle behaviour, because framework hooks are inherited by design and a base component can centralise teardown. The two-level shape is common there, and the deep shape reappears in feature code as a BaseListComponent followed by a FilterableListComponent followed by one class per screen.",
+    "vue": "Vue offers extends and mixins options, and both merge option objects rather than building a chain, so depth does not appear as ancestry at all. The cost moves elsewhere: mixin options collide silently and the merge order decides the winner, which is why composable functions became the recommended reuse mechanism.",
+    "svelte": "There is no component inheritance to go deep with. Reuse happens through props, snippets and ordinary modules, so shared behaviour is usually a function that returns state rather than a level in a hierarchy."
+  },
+  "codeComparison": {
+    "title": "A four-level repository chain vs one flat class with tools passed in",
+    "summary": "The chain looks tidy because each level adds one feature, but every level binds the next: changing the caching layer means auditing logging and every concrete repository. The flat version keeps the same reuse with dependencies you can see and replace, and it removes the levels that only existed to hold one method each.",
+    "legacyOrBad": {
+      "label": "One concern per level",
+      "snippet": "class Base {} class Cached extends Base {} class Logged extends Cached {} class Users extends Logged {} // ❌ four levels for two small features",
+      "fullFile": {
+        "filename": "repositories-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: each level adds one feature, and each level binds the next.\nclass BaseRepository {\n  constructor(db) {\n    this.db = db;\n  }\n  find(id) {\n    return this.db.get(id);\n  }\n}\n\n// ❌ Level 2 exists only to add caching, but it now decides how subclasses\n//    must behave: anything that overrides find must remember to go through it.\nclass CachedRepository extends BaseRepository {\n  constructor(db, cache) {\n    super(db);\n    this.cache = cache;\n  }\n  find(id) {\n    const hit = this.cache.get(id);\n    if (hit) return hit;\n    const value = super.find(id);\n    this.cache.set(id, value);\n    return value;\n  }\n}\n\n// ❌ Level 3 adds logging in the same rigid way.\nclass LoggedRepository extends CachedRepository {\n  find(id) {\n    console.log('find', id);\n    return super.find(id);\n  }\n}\n\n// ❌ The concrete class owns no behaviour at all, yet it needs three\n//    constructors in its head to know what arguments it takes.\nclass UserRepository extends LoggedRepository {\n  findByEmail(email) {\n    console.log('findByEmail', email);\n    return [...this.db.values()].find((u) => u.email === email);\n  }\n}\n\n// ❌ And the killer: disabling logging means editing a level that Users\n//    already inherits from, or inserting a level that skips it.\nconst users = new UserRepository(db, cache);"
+      }
+    },
+    "modernOrGood": {
+      "label": "One class plus replaceable tools",
+      "snippet": "class UserRepository {\n  constructor(db, { cache, log } = {}) { /* ✅ visible, swappable */ }\n}",
+      "fullFile": {
+        "filename": "repositories-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: one level, and the two cross-cutting features are tools you pass in.\n// Depth two hundred or depth zero no longer matters, because nothing inherits\n// to reuse them — they are composed, so they can be removed or reordered.\nconst withCache = (cache) => (find) => (id) => {\n  const hit = cache.get(id);\n  if (hit !== undefined) return hit;\n  const value = find(id);\n  cache.set(id, value);\n  return value;\n};\n\nconst withLogging = (log) => (find) => (id) => {\n  log('find', id);\n  return find(id);\n};\n\nclass UserRepository {\n  constructor(db, { cache, log } = {}) {\n    this.db = db;\n\n    // ✅ Start from the plain lookup, then wrap it in the features we want.\n    // Order is visible in one place instead of encoded in a class hierarchy.\n    let find = (id) => db.get(id);\n    if (cache) find = withCache(cache)(find);\n    if (log) find = withLogging(log)(find);\n\n    this.find = find;\n  }\n\n  findByEmail(email) {\n    return [...this.db.values()].find((user) => user.email === email);\n  }\n}\n\n// ✅ Four lines of composition replace three subclasses, and turning a feature\n// off is omitting an argument rather than inserting a class in the middle.\nconst users = new UserRepository(db, { cache, log: console.log });\nconst uncached = new UserRepository(db, { log: console.log });"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the fragile base class problem, and why does it get worse as a hierarchy gets deeper?",
+      "contextIntro": "This is the design question behind every inheritance-heavy codebase, and it is the one that explains why frameworks removed their deep base classes.",
+      "detailedAnswer": "A subclass is allowed to depend on almost any implementation detail of its parent: which of the parent's public methods call which internal ones, the order in which the constructor initialises things, whether a method returns early, and what this looks like partway through. When the parent changes any of that, subclasses can break without a compile error and without the parent author knowing they exist, which is why it is called fragile. Depth compounds it because each level inherits the constraints of every level above it: a class three levels down depends on the parent, the grandparent and the great-grandparent, and a single change at the root can invalidate an assumption made in three separate files. The mitigations are to design parents for extension explicitly, to keep protected surfaces small, and above all to keep hierarchies shallow enough that the whole contract fits in one head.",
+      "trapWarning": "The junior answer is that a broken base class crashes subclasses, which describes a symptom rather than the mechanism. The second trap is assuming private state prevents the problem, when the dependency is usually on call order and side effects rather than on the field itself. The third is treating depth as a style preference rather than as a multiplier on blast radius."
+    },
+    {
+      "question": "Are deep prototype chains slower at runtime? Where exactly does the cost appear?",
+      "contextIntro": "Interviewers ask this because the folklore is wrong in a specific and interesting way, and the candidate who knows where the cost really lands can design for it.",
+      "detailedAnswer": "Usually not for a repeated call on one shape, because the engine's inline cache records where the property was found for that receiver shape and skips the walk afterwards. Measured in V8, two million method lookups through a depth-two chain and through a depth-thousand chain both complete in a few milliseconds. The cost appears when a call site sees many different receiver shapes: the cache holds only a few, so the site becomes polymorphic and then megamorphic, and every call pays a slower lookup plus a partial walk whose length is the chain depth. In the same measurement a megamorphic call site over fifty-deep chains was more than ten times slower than over two-deep chains. Depth also shows up in operations that cannot cache, such as instanceof walking the chain, and in for-in enumerating the whole chain. So the honest answer is: depth is cheap for hot monomorphic calls and expensive for megamorphic ones, and neither is as expensive as the design coupling.",
+      "trapWarning": "The junior answer is that deep chains are always slower, repeated from blog posts. The opposite trap is claiming depth never affects performance, which ignores megamorphic sites. The third is optimising the chain while ignoring the thing that actually costs money: a hierarchy that is expensive to change."
+    },
+    {
+      "question": "How do you share behaviour between classes without adding a level, and what do you give up?",
+      "contextIntro": "This checks whether the candidate can name concrete alternatives to inheritance rather than simply saying prefer composition.",
+      "detailedAnswer": "Three practical options. Composition: hold a collaborator and delegate to it, which keeps the relationship visible, testable and replaceable, at the cost of writing the forwarding method once. A mixin applied by copying, usually through an assign-style merge onto the prototype, which gives shared methods with a single lookup step, at the cost of losing instanceof relationships and risking name collisions when two mixins define the same method. Higher-order functions or strategies passed into the constructor, which keep behaviour out of the type entirely and let you compose features like caching and logging by wrapping a function, at the cost of a small amount of indirection at call time. All three express variation without adding ancestry, which is the property that matters.",
+      "trapWarning": "The junior answer is composition is better than inheritance, with no mechanism named. The second trap is believing a mixin creates an inheritance relationship, when a copied method puts nothing on the chain and instanceof knows nothing about it. The third is forgetting collisions: two mixins defining find silently resolve to whichever was applied last."
+    },
+    {
+      "question": "Why can JavaScript not have the diamond problem, and can you reintroduce it anyway?",
+      "contextIntro": "A classic inheritance question that also tests whether the candidate understands that a single prototype link is the mechanism that prevents ambiguity.",
+      "detailedAnswer": "Every object has exactly one internal prototype link, so a type has one ancestry path and there is never an ambiguity about which ancestor's version of a method to use. That single link is the whole reason a class hierarchy in JavaScript is a tree rather than a graph. The ambiguity returns as soon as you assemble behaviour from several sources: three mixins each defining save produce one winner determined by application order, and TypeScript interfaces can describe the same shape from several directions even though they create nothing at runtime. So the diamond is not impossible in the sense of a compile error; it is impossible to represent in the prototype chain, and it comes back as an ordering problem wherever you compose by hand.",
+      "trapWarning": "The junior answer is that JavaScript does not support multiple inheritance, which is true but does not explain why. The second trap is believing mixins are multiple inheritance, when they copy rather than link. The third is expecting an error when two sources collide, when the merge silently picks one."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A method is called two million times on objects from a chain four levels deep. What does the measurement show compared with a depth-two chain?",
+      "options": [
+        "Nearly identical time, because the engine caches where the property was found for that receiver shape",
+        "About four times slower, because each call walks the extra links",
+        "About sixteen times slower, because the walk is quadratic in depth",
+        "It throws once the chain passes three levels, because the cache cannot store it"
+      ],
+      "correctIndex": 0,
+      "explanation": "The inline cache records the receiver shape and the result of the lookup, so a monomorphic call site stops walking the chain after the first few calls. Depth starts to cost real time only when the call site becomes polymorphic or megamorphic, with many different receiver shapes reaching it."
+    },
+    {
+      "question": "Which design most directly avoids the fragile base class problem?",
+      "options": [
+        "Pass the collaborator in and delegate, so a change to it cannot silently alter the caller's assumptions",
+        "Add another inheritance level to isolate the change",
+        "Hide the parent's methods behind a private modifier",
+        "Make every base method return this so subclasses can chain"
+      ],
+      "correctIndex": 0,
+      "explanation": "Fragility comes from the subclass depending on the parent's internals: call order, side effects, partial state. Delegation through an injected collaborator keeps the dependency explicit and swappable, so changing the implementation cannot break assumptions the caller never declared. Adding a level multiplies the dependency instead of removing it."
+    },
+    {
+      "question": "Object.assign(SomeClass.prototype, mixin) is used to add a method. What is true afterwards?",
+      "options": [
+        "The method is a copied own property, so instances get it, but instanceof says nothing about the mixin",
+        "It creates an inheritance relationship, so instances are instanceof the mixin",
+        "Nothing happens, because prototypes are read-only",
+        "Instances created before the assign do not see the method, and new ones do"
+      ],
+      "correctIndex": 0,
+      "explanation": "An assign-style copy puts the method onto the prototype object itself, so lookups find it in one step — but no link to the mixin is created, which is why instanceof cannot report it and why two mixins defining the same method silently resolve to the last applied."
+    }
+  ]
+}

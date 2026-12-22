@@ -1,0 +1,116 @@
+{
+  "id": "prototype-delegation-vs-copying",
+  "title": "Prototype delegation vs copying",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2018+ (object spread); structuredClone in browsers and Node 17+",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "delegation",
+    "prototype-chain",
+    "copying",
+    "shallow-copy",
+    "deep-copy",
+    "structured-clone",
+    "immutability"
+  ],
+  "prerequisites": [
+    "Prototype lookup: a missing property is searched on the prototype",
+    "Object literals, spread syntax and the difference between a reference and a value"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two ways to share one cookbook. With the first, everyone walks to the same book on the shelf: whoever adds a page, everybody sees it the same afternoon, and if a page is torn out, everybody loses it at once. With the second, everyone photocopies the pages they need: a change is yours alone, nobody can tear out your page, but you pay for the paper and the copies slowly drift apart. Then there is the trap that catches everybody: photocopying a page that says see page 12 for the amounts copies only the words see page 12. The numbers on page 12 are still one shared page, so editing the original amounts changes every copy that mentions them.",
+    "junior": "Delegation and copying are the two answers to how do I reuse something without retyping it. [[delegation|Delegation]] means one object hands lookups to another: [[object-create|Object.create(proto)]] makes a new object whose own properties are its own, while everything else is found by walking the prototype link. No method is copied, so a thousand objects share one function, and if the prototype gains or loses a method, every object sees the change immediately. Copying means the properties are written onto the new object: { ...source } and Object.assign(target, source) both do that, and both are a [[shallow-copy|shallow copy]], which means a nested object is copied as a reference and stays shared — the trap from the story. To copy nested values as well you need a [[deep-copy|deep copy]], and the sensible modern tool is [[structured-clone|structuredClone]], which understands nested objects, arrays, Map, Set and Date and handles circular references. What neither copying form preserves is the prototype: a copied object is a plain object, so class instances lose their methods and instanceof starts lying. The decision rule is short: delegate when you are sharing behaviour or one canonical instance, copy when you are producing a new value that must not affect the old one, which is what every immutable state update in React, Vue or Svelte is doing.",
+    "senior": "The trade is between liveness and isolation, and both are legitimate. Delegation gives you liveness: one canonical object, a single place to change behaviour, and memory proportional to the number of objects rather than their methods. It also gives you action at a distance, because a mutation on that shared prototype reaches every object that relies on it, and prototype pollution is the security-flavoured version of the same property. Copying gives you isolation: a snapshot that cannot be changed by anyone else, which is exactly the invariant immutable state management needs, and it costs time proportional to the size of what is copied plus the memory for the duplicate. Two failure modes dominate real code. The first is the accidental shallow copy: a Redux reducer or a React setState that spreads the top level and then mutates a nested object, so the old and new states share the nested value and memoised components miss the change. The second is the accidental deep copy: cloning a large configuration or a list of ten thousand records on every update, when structural sharing would have reused almost all of it. The mature answer is usually both at once, applied to different parts: delegate behaviour to shared prototypes or module singletons, copy data at change boundaries, and use structural sharing or copy-on-write for large trees. Note also what copying cannot do: structuredClone drops prototypes, cannot clone functions or DOM nodes, and silently turns a class instance into a plain object, so it is a tool for data, never for behaviour.",
+    "underTheHood": "Delegation is implemented by the internal get operation: check [[own-property|own properties]], then follow the prototype link and repeat, with the receiver staying the original object so a getter or method called through the chain runs with the receiver in this. That receiver rule is why a method delegated from a shared prototype still sees the per-object state. Copying is implemented by enumerating: object spread walks the source's own property keys, reads each value with a get operation, which means getters are invoked and their results are stored as data properties, and defines them on the new object; assign-style copying differs by writing through set operations onto the target, which means setters defined on the target run and a read-only property can throw in strict mode. structuredClone is a different mechanism entirely: it is the structured clone algorithm, which walks the object graph, preserves circular references through an internal map, clones the types it knows such as Date, Map, Set, RegExp, ArrayBuffer and TypedArray, throws a clone error on functions and symbols, and reconstructs plain objects rather than following prototypes. Adding a prototype after construction with a set-prototype operation is the expensive direction, because changing an object's prototype invalidates the inline caches keyed on its shape, which is why create-with-prototype at construction is cheap and re-parenting afterwards is not."
+  },
+  "rosettaStone": {
+    "react": "Every state update is a copy: setState and reducers are expected to produce new objects so a reference comparison can tell that something changed, which is what makes memoisation work. The classic bug is spreading the top level and then mutating a nested object, because the nested reference is shared and the memo comparison sees the same value as before.",
+    "angular": "Angular's default change detection compares bindings rather than requiring immutability, so mutation is tolerated, but its signal and OnPush paths reward treating inputs as new values. Deep clones appear in form models and in state snapshots, and delegation appears through injectable services shared across components.",
+    "vue": "Vue wraps objects in reactive proxies, so a mutation is detected rather than replaced, which makes in-place copying unnecessary for the common case. Copying still matters when passing data across boundaries: a shallow structural copy loses reactivity unless the copy is made reactive again, which is a common source of a UI that stops updating.",
+    "svelte": "Svelte 5 runes compare values to decide whether to update, so reassignment and copying are the idiomatic way to signal a change on nested data, while deep mutation of the same object can be missed. Delegation shows up as shared module state, which is a singleton and therefore shared by every component instance."
+  },
+  "codeComparison": {
+    "title": "A spread that pretends to copy vs an honest copy or an honest delegation",
+    "summary": "Spreading an object copies one level, so the nested objects stay shared and a later mutation leaks backwards into the original. Deciding per case — a real deep copy for data that must be independent, Object.create for behaviour that must be shared — keeps both the isolation and the sharing explicit.",
+    "legacyOrBad": {
+      "label": "Shallow spread treated as a full copy",
+      "snippet": "const next = { ...state }; // ❌ nested objects are still shared\nnext.filters.tags.push('urgent'); // mutates the old state too",
+      "fullFile": {
+        "filename": "settings-bad.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: the top level is new, the nested parts are the same objects.\nconst defaults = {\n  theme: 'dark',\n  filters: { tags: ['all'], hideDone: false },\n  layout: { density: 'cozy' }\n};\n\nfunction updateSettings(state, tag) {\n  // ❌ 1. This looks like a copy, and for `theme` it is one.\n  const next = { ...state };\n\n  // ❌ 2. filters is the SAME array-bearing object as in state, so pushing\n  //    here mutates the original state as well. Any memoisation comparing\n  //    state.filters to next.filters sees one object, not two.\n  next.filters.tags.push(tag);\n\n  // ❌ 3. Same trap for a nested update: this writes through to the original.\n  next.layout.density = 'compact';\n\n  return next;\n}\n\nconst userSettings = structuredClone(defaults);\nconst updated = updateSettings(userSettings, 'urgent');\n\nconsole.log(updated.filters.tags); // ['all', 'urgent']\nconsole.log(userSettings.filters.tags); // ['all', 'urgent'] — the old value was changed too\nconsole.log(userSettings === updated); // false, which is what hid the bug"
+      }
+    },
+    "modernOrGood": {
+      "label": "Deep copy for data, delegation for behaviour",
+      "snippet": "const next = { ...state, filters: { ...state.filters, tags: [...state.filters.tags, tag] } }; // ✅ every changed level is new",
+      "fullFile": {
+        "filename": "settings-good.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: copy exactly the levels that change, and keep the rest shared.\n// This is structural sharing: cheap, immutable, and memoisation stays honest.\nfunction updateSettings(state, tag) {\n  return {\n    ...state,\n    filters: {\n      ...state.filters,\n      tags: [...state.filters.tags, tag] // ✅ a new array, not a push\n    }\n  };\n}\n\n// ✅ When a genuinely independent deep copy is what you need — sending data\n// across a worker boundary, or building a fixture — use structuredClone.\n// It handles nested values and cycles, but note what it does NOT do:\nconst pristine = structuredClone(defaults);\n// pristine.layout.constructor === Object  — prototypes are NOT preserved\n// structuredClone({ run() {} })           — throws DataCloneError on functions\n\n// ✅ Behaviour is delegated instead of copied: one shared object of methods,\n// and each settings object only stores its own data.\nconst settingsMethods = {\n  tagLabel() {\n    return this.filters.tags.join(', ');\n  }\n};\n\nconst settings = Object.assign(Object.create(settingsMethods), {\n  theme: 'dark',\n  filters: { tags: ['all'], hideDone: false }\n});\n\nconsole.log(settings.tagLabel()); // 'all'\nconsole.log(Object.hasOwn(settings, 'tagLabel')); // false — it is delegated\nconsole.log(settingsMethods.tagLabel); // one function, shared by every settings object"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Is object spread a deep copy? Show what breaks.",
+      "contextIntro": "This is the most consequential misconception in modern JavaScript codebases, because it silently defeats every immutable-state optimisation built on reference comparison.",
+      "detailedAnswer": "No. Spread copies the source's own enumerable properties one level down, defining each value on the new object. For primitives that is a real copy, but for objects, arrays, functions and class instances the value is a reference, so the new object and the old object point at the same nested thing. Mutating through either path changes both, and any memoisation or shallow-equality check comparing the nested property sees the identical reference and skips the update. The fix is to copy each level that changes — spreading the nested object and the nested array as well — or, when a fully independent duplicate really is required, to use a deep-copy mechanism and accept its limits.",
+      "trapWarning": "The junior answer is that spread creates a new object so nothing is shared. The second trap is believing readonly or const prevents it, when const only freezes the binding and not the contents. The third is reaching for a JSON round trip as a deep copy and losing Date, undefined, Map, Set and circular structures in the process."
+    },
+    {
+      "question": "What exactly does Object.assign do, including to the arguments it is given?",
+      "contextIntro": "Assign appears in every codebase and has two behaviours candidates usually miss: it mutates its first argument, and it triggers accessors on both sides.",
+      "detailedAnswer": "It copies the own enumerable properties of each source onto the target in order, and it returns the target, which means the first argument is mutated and the usual pattern of passing an empty object literal is passing a disposable target. The copy is performed with a get on the source and a set on the target, so getters on the source are invoked and their results stored, while setters already defined on the target run, and a read-only property on a strict-mode target throws rather than being skipped. It is shallow, it does not copy symbols unless they are enumerable own symbols, and it does not follow the prototype chain of the sources.",
+      "trapWarning": "The junior answer is that assign returns a new object, which is true only when the first argument happened to be empty. The second trap is assuming it deep-copies, since Object.assign(target, source) looks symmetric with a clone. The third is forgetting that getters run, which makes assign a bad idea for objects with computed accessors."
+    },
+    {
+      "question": "What can and cannot be cloned by structuredClone, and what happens to a class instance?",
+      "contextIntro": "structuredClone is now the default deep-copy answer, and interviewers ask because its silent behaviour change on prototypes causes real bugs in code that stores class instances in state.",
+      "detailedAnswer": "It implements the structured clone algorithm: it walks the object graph, preserves circular references, and knows how to clone Date, RegExp, Map, Set, ArrayBuffer, TypedArray, Blob and plain objects and arrays. It cannot clone functions, symbols, DOM nodes or class prototypes, and functions throw a clone error outright. A class instance is cloned as a plain object containing its own enumerable properties, so the prototype link is gone: methods disappear, instanceof returns false, and private fields are not copied because they are not own properties. That makes it the right tool for data and the wrong tool for behaviour, which is why the reply to where do I store this class instance is usually not to clone it at all.",
+      "trapWarning": "The junior answer is that structuredClone is a safe JSON alternative and therefore a strict upgrade. The second trap is expecting instanceof or methods to survive the round trip. The third is assuming private fields are copied, when they are invisible to the algorithm and silently lost."
+    },
+    {
+      "question": "When does delegation beat copying, and when does it backfire?",
+      "contextIntro": "This checks whether the candidate can state the trade rather than repeat that composition is good, and whether they can name the failure modes of each side.",
+      "detailedAnswer": "Delegation wins when the thing being shared is behaviour or a canonical instance: methods on a prototype are one function for every object, and a module-scope singleton is genuinely one thing by design. It backfires when what you share is mutable state, because a change reaches every object relying on it, which is action at a distance and, in the security case, prototype pollution. Copying wins at change boundaries, where a new value must not disturb the old one, which is exactly what immutable state updates need. It backfires when the copy is too shallow to isolate, or so deep and frequent that it dominates the frame budget and destroys structural sharing. The practical resolution is to separate the two concerns: delegate behaviour, copy data, and copy only the levels that actually change.",
+      "trapWarning": "The junior answer is that copying is always safer, ignoring memory and memoisation costs. The second trap is delegating mutable state through a prototype and calling it a shared cache, which is the bug that shows up as one user's data in another user's object. The third is assuming that a copied object keeps its type, when the copy is a plain object unless you say otherwise."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "const a = { list: [1] }; const b = { ...a }; b.list.push(2); — what is a.list now?",
+      "options": [
+        "[1, 2] — the array was copied by reference, so both objects share it",
+        "[1] — spread creates a deep copy, so the original is untouched",
+        "It throws, because the array is frozen by the spread",
+        "[2] — spread replaces the array instead of appending"
+      ],
+      "correctIndex": 0,
+      "explanation": "Spread copies one level: the list property is a reference in both objects, pointing at one array, so pushing through either name changes the single shared array. To isolate the array you must copy it too, for example with [...a.list], which is the essence of structural sharing and the usual fix in immutable state updates."
+    },
+    {
+      "question": "const svc = Object.create(methods); — which statement is true?",
+      "options": [
+        "svc has no own copy of the methods; lookups are delegated to methods, so adding a method there affects svc",
+        "svc receives a shallow copy of every method as own properties",
+        "svc can never call the methods, because they are not own properties",
+        "svc is instanceof the object called methods"
+      ],
+      "correctIndex": 0,
+      "explanation": "Delegation stores one link, not copies: svc stays empty and a lookup falls through to the shared object, which is why one method serves a thousand objects and why later additions appear everywhere at once. instanceof cannot report anything here, because nothing on the prototype chain points at methods as a constructor's prototype."
+    },
+    {
+      "question": "What does structuredClone(new Point(3)) return for a class with a norm() method?",
+      "options": [
+        "A plain object holding the own properties, with no prototype and no methods",
+        "A Point instance, with the prototype and methods restored",
+        "A Point instance, but with private fields dropped",
+        "It throws, because class instances cannot be cloned"
+      ],
+      "correctIndex": 0,
+      "explanation": "The structured clone algorithm copies data, not types: it reconstructs plain objects and knows specific built-ins such as Date and Map, so a class instance comes back as an object with the same own enumerable properties and nothing else. Methods live on the prototype and are lost, instanceof returns false afterwards, and private fields never appear because they are not own properties."
+    }
+  ]
+}

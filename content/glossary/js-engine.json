@@ -152,5 +152,15 @@
     "term": "Function Object",
     "eli5": "A function is not only code: it is also an object, carrying the code, a link to the environment where it was created, a prototype for the instances it builds, its this mode, and properties such as name and length. That is why functions can be stored, passed around and decorated like any other value.",
     "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "home-object": {
+    "term": "Home Object",
+    "eli5": "The object each class method remembers as the place it was defined. A super lookup searches the prototype of that remembered object, not the prototype of whatever object the method is running on, which is why super survives borrowed methods.",
+    "relatedTopic": "/frontend/javascript/classical-class-mechanics-vs-prototype-chains"
+  },
+  "inline-cache": {
+    "term": "Inline Cache",
+    "eli5": "A tiny note the engine writes at a call site: for this shape of object, the property was found here. Repeating the same call skips the search entirely, while a call site that sees many different shapes runs out of notes and becomes slow.",
+    "relatedTopic": "/frontend/javascript/deep-vs-shallow-inheritance-hierarchies"
   }
 }

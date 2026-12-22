@@ -307,5 +307,94 @@
       "vanilla": "window in a browser; globalThis everywhere"
     },
     "relatedTopic": "/frontend/javascript/the-this-keyword-in-different-contexts"
+  },
+  "prototype-chain": {
+    "term": "Prototype Chain",
+    "eli5": "The ladder of objects behind any object: if a name is not on the object itself, the engine looks on the one behind it, then the one behind that, until it finds the name or runs out of links. The links are live, so nothing is copied.",
+    "relatedTopic": "/frontend/javascript/prototypal-inheritance-prototype-chain"
+  },
+  "classical-inheritance": {
+    "term": "Classical Inheritance",
+    "eli5": "The style used by Java, C# and C++: a class is a type fixed when the program is compiled, and a subclass is laid out on top of its parent. Nothing about the type can change while the program runs, which makes it fast and completely static.",
+    "equivalents": {
+      "vanilla": "contrast: JavaScript types are not compiled, so nothing is fixed at run time"
+    },
+    "relatedTopic": "/frontend/javascript/classical-class-mechanics-vs-prototype-chains"
+  },
+  "prototypal-inheritance": {
+    "term": "Prototypal Inheritance",
+    "eli5": "JavaScript's style: objects are linked to other objects, and a missing property is found by walking those links instead of by copying anything. Because the link is live, a method added later reaches every object that relies on it.",
+    "relatedTopic": "/frontend/javascript/classical-class-mechanics-vs-prototype-chains"
+  },
+  "constructor-function": {
+    "term": "Constructor Function",
+    "eli5": "The pre-class way to build objects: a plain function that fills in this, paired with a prototype object that holds the methods and is wired together by new. Every class still compiles into exactly this pair.",
+    "equivalents": {
+      "vanilla": "a function used with new, plus its .prototype object"
+    },
+    "relatedTopic": "/frontend/javascript/classical-class-mechanics-vs-prototype-chains"
+  },
+  "composition-over-inheritance": {
+    "term": "Composition over Inheritance",
+    "eli5": "The design preference for building behaviour by owning small pieces instead of extending a parent. It trades a little forwarding code for dependencies that are visible, replaceable, and not silently broken by a change somewhere else.",
+    "relatedTopic": "/frontend/javascript/deep-vs-shallow-inheritance-hierarchies"
+  },
+  "fragile-base-class": {
+    "term": "Fragile Base Class",
+    "eli5": "The failure mode of inheritance: a subclass quietly depends on how the parent's methods call each other and in what order, so changing the parent breaks the child with no error and no warning. The deeper the chain, the more assumptions are hidden.",
+    "relatedTopic": "/frontend/javascript/deep-vs-shallow-inheritance-hierarchies"
+  },
+  "mixin": {
+    "term": "Mixin",
+    "eli5": "An object of methods copied onto a class or prototype, used to add behaviour without adding a level to the hierarchy. Because it is a copy and not a link, two mixins defining the same method silently conflict and instanceof learns nothing about them.",
+    "equivalents": {
+      "react": "a custom hook returning shared behaviour",
+      "vue": "a composable function, the replacement for mixins"
+    },
+    "relatedTopic": "/frontend/javascript/deep-vs-shallow-inheritance-hierarchies"
+  },
+  "delegation": {
+    "term": "Delegation",
+    "eli5": "Reusing behaviour by pointing at one shared object instead of copying it: the shared object answers the lookups, and each user object stores only its own data. One change to the shared object is visible to everything that delegates to it, immediately.",
+    "equivalents": {
+      "vanilla": "Object.create plus prototype lookup",
+      "angular": "an injected singleton service",
+      "react": "shared module helpers imported everywhere"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "shallow-copy": {
+    "term": "Shallow Copy",
+    "eli5": "A copy of an object's top level only: strings and numbers are duplicated, but nested objects and arrays are copied as pointers. Editing a nested value through the copy therefore changes the original too.",
+    "equivalents": {
+      "vanilla": "object spread, Object.assign, and array spread"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "deep-copy": {
+    "term": "Deep Copy",
+    "eli5": "A copy that duplicates every nested layer, so nothing is shared and nothing leaks back to the original. It costs time proportional to size, and it usually cannot copy functions, class methods or private state.",
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "structured-clone": {
+    "term": "Structured Clone",
+    "eli5": "The deep-copy mechanism behind structuredClone and message passing: it walks the object graph, keeps circular references, understands Date, Map, Set and binary buffers, and refuses functions. Class instances come back as plain objects, because it copies data rather than types.",
+    "equivalents": {
+      "vanilla": "structuredClone(); postMessage uses the same algorithm"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
+  },
+  "object-create": {
+    "term": "Object.create",
+    "eli5": "A call that makes a fresh object with nothing of its own and a chosen object behind it, so all sharing is delegation. Passing null gives an object with no chain at all, which is useful for dictionaries that must inherit nothing.",
+    "relatedTopic": "/frontend/javascript/prototypal-inheritance-prototype-chain"
+  },
+  "own-property": {
+    "term": "Own Property",
+    "eli5": "A property stored on the object itself rather than inherited through the chain. Copying walks own properties only, which is why a spread forgets inherited methods, and why hasOwn is the safe way to ask without being fooled by inheritance.",
+    "equivalents": {
+      "vanilla": "Object.hasOwn (formerly hasOwnProperty.call)"
+    },
+    "relatedTopic": "/frontend/javascript/prototype-delegation-vs-copying"
   }
 }

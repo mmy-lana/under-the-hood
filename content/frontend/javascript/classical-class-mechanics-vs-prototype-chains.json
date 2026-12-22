@@ -1,0 +1,116 @@
+{
+  "id": "classical-class-mechanics-vs-prototype-chains",
+  "title": "Classical class mechanics vs real prototype chains",
+  "category": "frontend",
+  "subcategory": "javascript",
+  "versionContext": "ES2015+ (class, extends, super); ES2022 (private fields)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "class",
+    "prototype-chain",
+    "new",
+    "super",
+    "inheritance",
+    "classical-inheritance",
+    "desugaring"
+  ],
+  "prerequisites": [
+    "Prototype chain basics: a missing property is looked up on the prototype",
+    "The this binding: the receiver comes from the call, not from the definition"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine two ways to run a workshop. In the first, every worker is handed their own printed copy of the instruction manual. The copies are identical, and if the manual changes you are handed a new copy. In the second, there is one master manual chained to a stand in the corridor, and every worker's card says only this: if the page is not on my card, go and read it in the master manual. Nobody copies anything, you walk to the stand and read it there. Now the interesting part: because that master manual is a real object someone can reach, a person can add a page to it in the middle of the night and every worker suddenly has that page, without being told. And if the stand is taken away, every worker who relied on its pages is stuck. JavaScript is the second kind of workshop, even though its classes are written to look like the first.",
+    "junior": "A class in JavaScript is not a type. It is a function with a companion object, and the keyword is mostly convenient spelling. Writing class Dog {} produces a function named Dog, which means typeof Dog is function, and a plain object at [[prototype|Dog.prototype]] that holds the methods. Calling new Dog() does four things in order: create a fresh object, link it to Dog.prototype, run the constructor body with that object as this, and return the object. A method you write inside the class body is stored once on Dog.prototype, so every instance reaches it by walking up one link; a field written as count = 0 is stored on each instance, because field initialisers run inside the constructor. The extends keyword adds two links, not one: Dog.prototype's own prototype becomes Animal.prototype, which is the link instances walk when they need a parent method, and Dog's own prototype becomes Animal, which is how static methods are inherited. That is why instanceof walks the [[prototype-chain|chain]] and asks whether Animal.prototype appears anywhere in it. The difference between [[classical-inheritance|classical]] and [[prototypal-inheritance|prototypal inheritance]] is worth stating plainly, because it explains most surprises: in Java, C# or C++, a class is a compile-time type with a fixed layout, methods live in a dispatch table, and the shape of a type cannot change while the program runs. In JavaScript nothing is fixed: you can add a method to a prototype at runtime and every existing instance gains it. The flip side is that JavaScript has no method overloading, no runtime interfaces, and its only genuinely private state is the hash-prefixed field, because private and abstract in TypeScript disappear when the code compiles.",
+    "senior": "The architectural consequence of class being delegation, not copying, is that a class is a live and public object rather than a compiled type. That cuts both ways. In its favour, it is what makes decorators, plugins, test doubles and framework instrumentation possible: replacing a method on a prototype changes behaviour for every instance at once, which is a feature when you are patching a third-party library and a hazard when you are production. Against it, every class you extend becomes an API commitment you cannot cheaply take back, because subclass code depends on the internal order of your constructor, on which methods call which, and on the exact shape of this during construction. That is the fragile base class problem, and it gets worse as the chain deepens. Two further points deserve attention in a TypeScript codebase. First, compile-time and runtime privacy are different mechanisms with different failure modes: private and abstract are erased, so nothing stops a determined runtime access, while hash-prefixed fields are enforced by the engine and survive transpilation only when the target supports them. Second, downlevelling changes the mechanics: if your build target is pre-ES2015, extends is transpiled into constructor calls plus Object.create, super becomes a call to the parent method on the prototype, and subclassing built-ins like Array or Error stops returning instances of your subclass from inherited methods. When not to reach for the keyword at all: when the relationship is has-a rather than is-a, when you only need to share three utility functions, when a second dimension of variation is coming, or when the subclass exists only to serve one caller. In those cases delegation through a field, a plain factory function, or a strategy object gives the same reuse with a far smaller contract to maintain.",
+    "underTheHood": "ClassDefinitionEvaluation builds three things: a [[constructor-function|constructor function object]] whose internal prototype is the superclass, a prototype object whose internal prototype is the superclass's prototype, and a constructor property pointing back from the prototype to the constructor. Each method also acquires a [[home-object|home object]] reference, which is the object whose prototype is searched for super lookups, and that is why super is not the same as reading this's prototype: it resolves against the class where the method was literally written. The construct operation runs OrdinaryCreateFromConstructor, which reads the new target's prototype property and creates the object, then initialises the instance fields in declaration order, then runs the body. A super call invokes the parent constructor with the same new target, not with the child's prototype, which is what keeps instanceof correct for multi-level chains. instanceof is OrdinaryHasInstance, a walk up the internal [[prototype-chain|prototype chain]] looking for the constructor's prototype object, so its cost grows with depth. In V8 a class constructor is marked so that calling it without new throws, methods are stored on the prototype object as ordinary properties, and the inline cache that makes method calls fast is keyed on the receiver's shape, so a hierarchy whose subclasses add fields creates several shapes and turns a monomorphic call site into a polymorphic one. Private fields live in an internal slot list on the instance rather than in an ordinary property, which is why they cannot be read with bracket notation, are invisible to Object.keys and JSON.stringify, and must be declared in the class that accesses them."
+  },
+  "rosettaStone": {
+    "react": "React deleted class components from the recommended path, but its own internals still extend classes for things like error boundaries, and custom elements or legacy widgets still arrive as classes. Where a component tree uses inheritance for reuse, the modern answer is composition through children and props instead.",
+    "angular": "Angular is the most classical of the four: components, services and directives are classes, the framework instantiates them through its injector, and lifecycle methods are inherited by design. Decorators then wrap the class at definition time, which is only possible because a class here is a mutable object rather than a compiled type.",
+    "vue": "Vue components are option objects rather than classes, so inheritance appears as the extends and mixins options, which copy or merge options instead of building a chain. Composition through composable functions replaced most of that, and it has no dispatch table to reason about.",
+    "svelte": "A Svelte component is a compiled function, not a class, so there is nothing to extend. Reuse happens through props, snippets and plain JavaScript modules, which means the classical-versus-delegation question simply does not arise at the component boundary."
+  },
+  "codeComparison": {
+    "title": "Hand-wiring constructor functions vs class and extends",
+    "summary": "The class keyword compiles into the same two objects a constructor function would build by hand: a function with a prototype, and a prototype whose own prototype is the parent's. Doing it manually means repeating three steps that are easy to get subtly wrong, and the mistakes are silent until a method goes missing or instanceof says no.",
+    "legacyOrBad": {
+      "label": "Manual prototype wiring",
+      "snippet": "function Dog(name) { Animal.call(this, name); } // ❌ parent constructor called as a plain function\nDog.prototype = Object.create(Animal.prototype); // ❌ easy to forget entirely",
+      "fullFile": {
+        "filename": "legacy-animals.js",
+        "language": "javascript",
+        "code": "// ❌ OLD: every link written by hand, and each omission fails silently.\nfunction Animal(name) {\n  this.name = name;\n}\nAnimal.prototype.speak = function () {\n  return this.name + ' makes a sound';\n};\n\nfunction Dog(name, breed) {\n  // ❌ 1. Calling the parent as a plain function works only if it never\n  //    returns an object, and it is invisible to a reader that this is\n  //    supposed to behave like super().\n  Animal.call(this, name);\n  this.breed = breed;\n}\n\n// ❌ 2. If this line is missing, Dog instances are not Animals at all:\n//    speak() is undefined and instanceof Animal is false.\nDog.prototype = Object.create(Animal.prototype);\n\n// ❌ 3. Replacing the prototype dropped the constructor property, so\n//    dog.constructor now points at Animal and logs lie about the type.\n// Dog.prototype.constructor = Dog;   // <- forgotten\n\nDog.prototype.speak = function () {\n  // ❌ 4. super.speak() has no equivalent here, so the parent is reached\n  //    through a hard-coded object reference that breaks if it is renamed.\n  return Animal.prototype.speak.call(this) + ' (a ' + this.breed + ') woofs';\n};\n\nvar d = new Dog('Rex', 'corgi');\nconsole.log(d.speak()); // works, by luck\nconsole.log(d instanceof Animal); // false, because step 2 was skipped\nconsole.log(d.constructor.name); // 'Animal' — misleading"
+      }
+    },
+    "modernOrGood": {
+      "label": "class with extends and super",
+      "snippet": "class Dog extends Animal {\n  speak() { return `${super.speak()}, woof`; } // ✅ super is resolved by the class body\n}",
+      "fullFile": {
+        "filename": "animals.js",
+        "language": "javascript",
+        "code": "// ✅ NEW: the same two objects, wired by the engine instead of by hand.\nclass Animal {\n  #name;\n\n  constructor(name) {\n    this.#name = name;\n  }\n\n  speak() {\n    return this.#name + ' makes a sound';\n  }\n}\n\nclass Dog extends Animal {\n  #breed;\n\n  constructor(name, breed) {\n    super(name); // ✅ the parent constructor, with instanceof kept correct\n    this.#breed = breed;\n  }\n\n  speak() {\n    // ✅ super resolves against THIS class body, not against this's prototype,\n    // so renaming or moving the parent does not break the override.\n    return super.speak() + ' (a ' + this.#breed + ') woofs';\n  }\n}\n\nconst d = new Dog('Rex', 'corgi');\nconsole.log(d.speak()); // Rex makes a sound (a corgi) woofs\nconsole.log(d instanceof Animal); // true\nconsole.log(Dog.prototype.constructor === Dog); // true\n\n// ✅ Private fields are enforced by the engine, not just by annotations:\n// d.#name would be a SyntaxError here, and d.name is undefined on purpose."
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does a class create at runtime, and is there such a thing as a class object in JavaScript?",
+      "contextIntro": "This is the fastest way to see whether a candidate knows that class is delegation over objects rather than a compiled type, which predicts almost every other answer about inheritance.",
+      "detailedAnswer": "A class declaration evaluates to a constructor function object, plus a prototype object, plus the link between them. The function carries the name and the body, the prototype object holds the methods, and the prototype's constructor property points back at the function, so typeof of the class is function and both halves are ordinary reachable objects. Because they are ordinary objects, they can be inspected, extended and modified at runtime, which is the opposite of a compiled type. The declaration itself is also lexically scoped and uninitialised until evaluated, so a class cannot be used before its declaration line the way a function declaration can — the class sits in the temporal dead zone.",
+      "trapWarning": "The junior answer is that a class is a type or a blueprint, which is the mental model the syntax invites and the runtime contradicts. The second trap is saying typeof gives class, which is not a typeof result at all. The third is expecting a class to be hoisted like a function, when it is a lexical binding in the temporal dead zone."
+    },
+    {
+      "question": "Walk through what new does, and then say exactly what extends adds to the picture.",
+      "contextIntro": "New and extends are the two mechanisms the whole classical-looking surface is built on, and the answer distinguishes someone who can list the steps from someone who can predict instanceof and static inheritance.",
+      "detailedAnswer": "A construct call reads the prototype property of the new target, creates a fresh object whose internal prototype is that object, initialises the instance fields in declaration order, runs the constructor body with the new object as this, and returns that object unless the body explicitly returns a different object. The extends clause adds two links: the subclass prototype's own prototype becomes the parent prototype, so instance method lookup continues into the parent, and the subclass constructor's own prototype becomes the parent constructor, so static members are inherited as well. A super call inside the subclass constructor invokes the parent constructor while keeping the original new target, which is what keeps instanceof stable across a chain of several levels.",
+      "trapWarning": "The junior answer is that new just runs the constructor function, which misses object creation, prototype linking and the field initialisation step. The second trap is thinking extends only links prototypes, forgetting the constructor-to-constructor link that static methods rely on. The third is believing super is equivalent to calling the parent with this, which breaks at the second level of a chain."
+    },
+    {
+      "question": "How does super find the method it calls, and why is it not the same as reading this's prototype?",
+      "contextIntro": "This separates people who have used super from people who know what it is anchored to, which matters the moment a method is borrowed or a class is moved between files.",
+      "detailedAnswer": "Each method is associated with the object that defined it, and super looks the property up on the prototype of that defining object, not on the prototype of whatever this happens to be at call time. That anchoring is what makes a super call behave the same whether the method runs on a subclass instance, on a borrowed object, or after the function was extracted and called elsewhere. It is also why super is only legal inside methods and class bodies: there is no defining object to anchor to anywhere else. A super call, as opposed to a super property access, additionally constructs through the parent constructor while preserving the original new target.",
+      "trapWarning": "The junior answer is that super calls the parent method on this's prototype, which is a reasonable guess and is wrong once methods are borrowed or a deeper chain is involved. The second trap is using super outside a class body, expecting it to work like a reference to the parent. The third is confusing super.method() with super() and assuming they behave the same in a constructor."
+    },
+    {
+      "question": "In TypeScript, is private the same thing as a hash-prefixed private field?",
+      "contextIntro": "This comes up in every typed codebase, and the answer decides whether you have real encapsulation or just a polite convention.",
+      "detailedAnswer": "No. A TypeScript private modifier is a compile-time rule: it is checked while compiling and then erased, so the property is an ordinary property at runtime, appears in Object.keys and JSON output, and can be reached by any code that casts or uses bracket notation. A hash-prefixed field is an engine mechanism: it lives in a private slot rather than as an ordinary property, it is invisible to enumeration and serialisation, and touching it from outside the class is a syntax-level error. The same distinction applies to abstract and to implements: they are erased, so there is no way to check an interface at runtime, which is why checking behaviour means testing for the methods you need instead of asking for a type.",
+      "trapWarning": "The junior answer is that they are the same because both look like access control. The practical trap is trusting a private modifier for security or for invariants that must survive serialisation round-trips. The third is trying to use instanceof against an interface, which cannot work because the interface does not exist at runtime."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is typeof for a class declaration, and why?",
+      "options": [
+        "'function' — a class evaluates to a constructor function object",
+        "'class' — classes have their own type",
+        "'object' — a class is a plain object holding methods",
+        "'undefined' — a class is not a value"
+      ],
+      "correctIndex": 0,
+      "explanation": "A class declaration produces a constructor function with a companion prototype object, so typeof reports function. Many built-in ways of treating classes as callable fail because of a separate guard that throws when a class is invoked without new, which is a different rule from its type."
+    },
+    {
+      "question": "Where do a method written in a class body and a field written as count = 0 each live?",
+      "options": [
+        "The method on the prototype (shared), the field on each instance (per object)",
+        "Both on the prototype, so instances stay small",
+        "Both on each instance, so instances stay independent",
+        "The method on each instance, the field on the prototype"
+      ],
+      "correctIndex": 0,
+      "explanation": "Methods are defined once on the prototype object and reached by walking one link, which is why a thousand instances share a single function. Field initialisers run inside the constructor, so each instance gets its own property slot — that is also why field arrows are per instance rather than shared."
+    },
+    {
+      "question": "class A {} class B extends A {} — which of these is true?",
+      "options": [
+        "Both links exist: B.prototype's prototype is A.prototype, and B's own prototype is A",
+        "Only B.prototype's prototype is A.prototype; static members are not inherited",
+        "Only B's own prototype is A; instance methods are not inherited",
+        "Neither link exists until the first B instance is created"
+      ],
+      "correctIndex": 0,
+      "explanation": "extends wires two chains: the instance chain through B.prototype to A.prototype, which instance method lookup walks, and the constructor chain through B to A, which is how static methods and properties are inherited. Static inheritance surprises people because it is a separate link from the one they learned about."
+    }
+  ]
+}
