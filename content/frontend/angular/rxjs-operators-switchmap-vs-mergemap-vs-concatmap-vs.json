@@ -1,0 +1,113 @@
+{
+  "id": "rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs",
+  "title": "RxJS operators: switchMap vs mergeMap vs concatMap vs exhaustMap",
+  "category": "frontend",
+  "subcategory": "angular",
+  "versionContext": "RxJS 7+ (Angular 17+); mergeMap concurrency parameter",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "rxjs",
+    "angular",
+    "switchmap",
+    "mergemap",
+    "concatmap",
+    "exhaustmap",
+    "higher-order-observables",
+    "cancellation"
+  ],
+  "prerequisites": [
+    "Observables and subscriptions: cold streams that do nothing until subscribed",
+    "map and filter as operators applied with pipe",
+    "Higher-order functions: a function returning another function, and flattening nested values"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A kitchen has one order window and several burners. A new order arrives while an old one is still cooking. Switch means the cook throws away whatever was on the burner and starts the newest order — old work is cancelled. Merge means every order goes on its own burner at once. Concat means one burner only: the new order waits in a queue until the current one is done, so everything finishes in order. Exhaust means the cook is busy and the order window is ignored until the burner is free, so a new order that arrived in the meantime is never cooked at all. Four operators, one question: while an inner task is running, does a new outer task cancel it, run beside it, queue behind it, or get dropped?",
+    "junior": "A [[higher-order-mapping|higher-order mapping]] operator takes a value from the outer stream, calls your project function to get an inner observable, and subscribes to it for you. The four differ only in what they do while an inner subscription is still running. [[switch-map|switchMap]] unsubscribes from the previous inner observable when a new outer value arrives — latest wins — which is why typeahead search and route-parameter loading use it. [[merge-map|mergeMap]] keeps all inner subscriptions alive and runs them concurrently, in no guaranteed order; it is for independent parallel work such as uploading several files, and takes a second argument to cap the concurrency. [[concat-map|concatMap]] waits for the current inner to complete before subscribing to the next, so results come out in order, which is what writes, ordered saves and step-by-step animations need. [[exhaust-map|exhaustMap]] ignores every outer value until the current inner completes — perfect for a login or submit button, because a double click is simply ignored while the first request is in flight. Picking the wrong one is a real bug rather than a style choice: mergeMap on a search box lets an older response arrive last and overwrite the newer results; switchMap on a save button cancels the first save when the second click starts, so a write is dropped; concatMap on a fast stream queues everything and lags far behind; exhaustMap on progress updates silently ignores updates you needed. An error inside an inner observable also completes the whole flattened stream unless you catch it inside the project function with catchError.",
+    "senior": "Choosing among the four is choosing a concurrency policy at a reactive boundary: cancellation, parallelism, ordering and back-pressure, each with a cost. switchMap buys freshness and no races at the price of dropping earlier work, so it belongs on read paths where only the latest result matters — never on writes unless the outer effect has already happened and cancellation only drops a stale response. mergeMap buys throughput, uses no ordering, and without its concurrency argument can flood a backend with unbounded parallel requests or saturate a browser with image decodes; setting the limit turns it into a bounded worker pool. concatMap buys order, and its queue is the cost: while one inner runs, outer values pile up in memory and every late task waits behind the backlog, so it fits sequences that are short or that must not overlap, not high-frequency streams. exhaustMap buys a natural debounce for repeatable triggers and ignores everything that arrives while the inner is busy; that is precisely wrong when each outer value represents work that must not be forgotten, which is a decision worth writing in a comment. Two structural concerns cut across all four: errors travel from the inner to the outer, so a failing request inside switchMap terminates the whole stream unless caught; and subscription lifetime matters, so Angular templates should use the async pipe or takeUntilDestroyed rather than subscribing by hand, and a stream subscribed twice (two async pipes or a template plus code) repeats the side effects — share it with shareReplay or turn it into a signal with toSignal. In practice the four are often combined with upstream operators that reduce how often they fire: debounceTime and distinctUntilChanged before switchMap for search, auditTime or a Subject gate for clicks before exhaustMap.",
+    "underTheHood": "All four are themselves higher-order: they subscribe to the source, and for each value subscribe to the inner observable returned by the project function. Internally they are built on the same machinery — an inner subscriber per active inner subscription and a buffer of pending source values — with different policies: switchMap holds at most one inner and unsubscribes it when a new source value arrives; exhaustMap also holds at most one inner but ignores new values rather than cancelling; mergeMap tracks a set of inners, up to an optional concurrency limit, buffering source values when the limit is reached; concatMap is literally mergeMap with a concurrency of one, which is why it buffers source values and calls the project function only when the previous inner completes, and why its buffer can grow without bound on a fast source. Unsubscribing from a flattened stream unsubscribes the current inners, which is how unsubscribing from an Angular HttpClient observable aborts the XHR rather than leaving it running. Errors propagate upward: a source error ends the stream, and an inner error ends the subscription unless caught inside the project function with catchError returning a fallback observable, which is why errors are handled where the inner is created rather than at the end of the pipe. Marble diagrams make the policy visible on a time line, and RxJS's TestScheduler runs those diagrams deterministically in tests. In Angular with the async pipe, the subscription lives and dies with the view: when route parameters emit again, the switchMap's previous inner is unsubscribed and its request aborted, which is the whole mechanism behind the familiar route-parameter loading pattern."
+  },
+  "rosettaStone": {
+    "react": "There is no RxJS in the core model: an effect that cancels the previous run when dependencies change is switchMap in prose, an AbortController is its unsubscribe, and a set of independent promises awaited with Promise.all is the mergeMap case. Concat is awaiting in sequence inside a loop; exhaust is a ref flag that ignores clicks while one is in flight.",
+    "angular": "The flattening operators are idiomatic here: switchMap for HttpClient requests keyed by a search term or route parameter, exhaustMap behind submit buttons, concatMap for ordered writes and mergeMap with a concurrency limit for parallel work. They pair with the async pipe or toSignal, and unsubscribing aborts the in-flight HttpClient request.",
+    "vue": "Vue code uses watchers rather than operator pipelines: a watcher re-runs on change, so cancellation is a cleanup function or a new request replacing the last one. RxJS can be used with Vue for complex streams, and the four operators behave identically when it is.",
+    "svelte": "A reactive statement or an awaited promise replaced by a new value is switchMap semantics, while sequentially awaited work is concat, and an in-flight guard flag is exhaustMap. RxJS can be adopted for real streams, with the same four policies."
+  },
+  "codeComparison": {
+    "title": "Wrong flattening operators vs the ones matching the domain",
+    "summary": "The first version uses mergeMap on a typeahead so responses race, and switchMap behind a save button so a second click cancels the first save. The second picks each operator from its concurrency policy: switchMap for the search, exhaustMap for the submit, concatMap for ordered saves, mergeMap with a limit for uploads.",
+    "legacyOrBad": {
+      "label": "One operator for every async call",
+      "snippet": "search$.pipe(mergeMap(q => api.search(q)))  // ❌ responses race, old can overwrite new\nsave$.pipe(switchMap(() => api.save()))      // ❌ a second click cancels the first save",
+      "fullFile": {
+        "filename": "search-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the flattening operator is picked by habit instead of by policy.\n@Component({ selector: 'app-search', template: `` })\nexport class SearchBox {\n  private readonly http = inject(HttpClient);\n  private readonly query$ = new Subject<string>(); // keydown stream\n  results: string[] = [];\n\n  search(): void {\n    this.query$\n      .pipe(\n        // ❌ mergeMap keeps every request alive and in no order: the response\n        //    for \"rea\" can land after \"react\" and overwrite the newer results.\n        mergeMap((q) => this.http.get<string[]>('/api/search?q=' + q))\n      )\n      .subscribe((rows) => (this.results = rows));\n  }\n\n  // ❌ A second click cancels the request started by the first, because\n  //    switchMap unsubscribes the previous inner — and unsubscribing an\n  //    HttpClient observable aborts the XHR, so the first save is dropped.\n  save(): void {\n    this.query$\n      .pipe(switchMap(() => this.http.post('/api/save', {})))\n      .subscribe();\n  }\n\n  // ❌ exhaustMap for progress: updates that arrive while one is in flight\n  //    are silently ignored, so the progress bar sticks at an old value.\n  progress(): void {\n    this.query$\n      .pipe(exhaustMap((p) => this.http.post('/api/progress', { p })))\n      .subscribe();\n  }\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Each stream gets the policy its domain asks for",
+      "snippet": "query$.pipe(debounceTime(300), switchMap(q => api.search(q))) // ✅ latest wins\nsave$.pipe(exhaustMap(() => api.save()))                     // ✅ ignore double click",
+      "fullFile": {
+        "filename": "search-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the operator answers one question — what happens to the inner\n// task still running when a new outer value arrives.\n@Component({ selector: 'app-search', template: `` })\nexport class SearchBox {\n  private readonly http = inject(HttpClient);\n  private readonly query$ = new Subject<string>(); // keydown stream\n  private readonly save$ = new Subject<void>(); // save button clicks\n  private readonly upload$ = new Subject<File>(); // files to upload\n  results: string[] = [];\n\n  // ✅ READ path: only the latest query matters, so switchMap cancels the\n  // previous request. debounceTime reduces how often we fire at all; an\n  // error is caught inside so one failure does not end the whole stream.\n  search(): void {\n    this.query$\n      .pipe(\n        debounceTime(300),\n        distinctUntilChanged(),\n        switchMap((q) =>\n          this.http.get<string[]>('/api/search?q=' + q).pipe(catchError(() => of([])))\n        ),\n        takeUntilDestroyed()\n      )\n      .subscribe((rows) => (this.results = rows));\n  }\n\n  // ✅ WRITE path, repeatable trigger: exhaustMap ignores a double click while\n  // the first save is still running, and the click that mattered is not lost.\n  save(): void {\n    this.save$\n      .pipe(\n        exhaustMap(() => this.http.post('/api/save', {})),\n        takeUntilDestroyed()\n      )\n      .subscribe();\n  }\n\n  // ✅ WRITE path, every save matters and order matters: concatMap queues the\n  // second request until the first completes, so neither is dropped.\n  saveInOrder(clicks$: Observable<void>): void {\n    clicks$\n      .pipe(concatMap(() => this.http.post('/api/save', {})), takeUntilDestroyed())\n      .subscribe();\n  }\n\n  // ✅ Independent parallel work: mergeMap runs uploads concurrently, and the\n  // concurrency limit stops a hundred files from flooding the network at once.\n  upload(): void {\n    this.upload$\n      .pipe(mergeMap((file) => this.uploadFile(file), 3), takeUntilDestroyed())\n      .subscribe((progress) => console.log(progress));\n  }\n\n  private uploadFile(file: File): Observable<number> {\n    const form = new FormData();\n    form.append('file', file);\n    return this.http.post<number>('/api/upload', form);\n  }\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between switchMap, mergeMap, concatMap and exhaustMap, and how do you pick one?",
+      "contextIntro": "The core question, and the strong answer is the concurrency policy table rather than four definitions in a row.",
+      "detailedAnswer": "All four map each outer value to an inner observable and subscribe to it, so the difference is the policy while an inner subscription is active. switchMap unsubscribes the previous inner when the next outer value arrives, so only the latest matters; it fits reads such as typeahead or route-parameter loading and cancels superseded work. mergeMap keeps every inner running concurrently and does not preserve order; it fits independent parallel work such as uploading a set of files, and its second argument caps concurrency. concatMap waits for the current inner to complete before subscribing to the next, preserving order; it fits writes and sequential work that must not overlap. exhaustMap ignores outer values while an inner is running, which fits repeatable triggers such as a submit button or a refresh click. The pick follows from three product questions: must every outer value run, must results arrive in order, and is it acceptable to cancel or drop what is in flight.",
+      "trapWarning": "The junior answer lists them as four kinds of map and picks mergeMap because it is the most concurrent. The second trap is using switchMap for writes, where cancelling the previous inner drops work the user asked for. The third is forgetting that mergeMap does not preserve order and can saturate the backend without a concurrency limit."
+    },
+    {
+      "question": "Why does switchMap sometimes make a save disappear, and what should that stream use instead?",
+      "contextIntro": "A concrete production bug that distinguishes knowing the definition from knowing the cancellation behaviour of an unsubscribed request.",
+      "detailedAnswer": "switchMap unsubscribes from the previous inner observable as soon as a new outer value arrives, and unsubscribing from an Angular HttpClient observable aborts its XHR, so if the user double-clicks save the first request is cancelled before it reaches the server. The same hazard applies to any side effect — analytics pings, log writes, progress reports — because cancellation is real, not just ignoring a response. If every trigger matters and order counts, use concatMap so the second save runs after the first completes; if duplicate triggers should be ignored while one is in flight, use exhaustMap; if every call must race independently, use mergeMap with a concurrency limit. If the point was to drop some work, keep switchMap on reads only and put the user-facing explanation in the UI. A related subtlety: even when switchMap on a write is acceptable, the client has already sent the request and the server may have processed it before the abort arrives, so aborting a client is not the same as cancelling a server transaction.",
+      "trapWarning": "The junior answer is that switchMap only ignores the response and lets the request complete, when HttpClient's subscription owns the XHR and unsubscribing aborts it. The second trap is fixing it with exhaustMap when order matters and both saves should happen. The third is switching to mergeMap for saves and getting out-of-order writes on the server."
+    },
+    {
+      "question": "A slow concatMap stream makes the browser freeze with memory growth, and an exhaustMap stream silently misses updates. Why?",
+      "contextIntro": "A question about the two policies that do not cancel, and their buffer or drop behaviour under a fast source.",
+      "detailedAnswer": "concatMap is implemented as mergeMap with a concurrency of one, so when the source emits faster than the inner completes, outer values accumulate in an internal buffer and wait. Each new value is held in memory, the project function is not called until the previous inner completes, and the delay before any value's work starts grows with the queue — a fast input with a slow inner turns into an unbounded queue. The fix is to reduce the source rate with debounceTime or throttle, to switch if only the latest matters, or to bound the inner time with a timeout. exhaustMap does the opposite: while an inner is active, every outer value is dropped rather than buffered, which is perfect for a submit button but silently loses updates when each value is real work — progress reports, document edits, or a queue of tasks that must all be saved. If every value must be processed, use concatMap; if only the latest matters, switchMap; exhaust is for triggers that are safe to ignore.",
+      "trapWarning": "The junior answer is that concatMap queues nothing and simply waits, missing that waiting is buffering in the flattened stream. The second trap is believing exhaustMap is a debounce, when it can drop the last and most important update of a burst. The third is adding a concurrency limit to concatMap in the hope of a queue size limit, when its concurrency is already one and the buffer is undefined."
+    },
+    {
+      "question": "An inner observable errors, and the whole page stops updating. What is happening and how do you keep the outer stream alive?",
+      "contextIntro": "This checks how errors travel through flattened streams and the standard catchError-inside-project pattern.",
+      "detailedAnswer": "When an inner observable errors, the flattened stream forwards that error to its subscriber and terminates the whole pipeline, so a single failed request inside a switchMap ends the search stream entirely and no further queries produce results. The fix is to catch where the inner is created: pipe catchError on the inner inside the project function, returning a fallback such as of(null) or of([]), so the flattened stream keeps the outer subscription alive while that one failure is handled in-band. Retries belong in the same place with retry or a retryWhen-style backoff, also inside the project so the number of retries is per request rather than per stream. Errors from the source are different and should normally end the stream; errors from the inner are usually local. The same reasoning means catching at the end of the pipe only tells you the stream died, and is why the handle is placed per inner in real code.",
+      "trapWarning": "The junior answer is to put catchError at the end of the pipe, which catches the error but only after the whole stream has already terminated. The second trap is assuming an inner error skips just that one value and continues, when it completes the subscription. The third is retrying the whole outer stream on error, which re-runs earlier side effects and can duplicate work."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A typeahead search fires a request per debounced keystroke. Which flattening operator keeps the newest query's results only?",
+      "options": [
+        "mergeMap, because all searches run in parallel",
+        "switchMap, because a new query unsubscribes the previous request",
+        "concatMap, because searches must finish in order",
+        "exhaustMap, because it ignores queries while one is loading"
+      ],
+      "correctIndex": 1,
+      "explanation": "Only switchMap cancels the in-flight request when a newer query arrives, so the last request to complete is the latest query and stale results cannot overwrite fresh ones. mergeMap would let responses arrive out of order, concatMap would queue searches and lag behind, and exhaustMap would drop most keystrokes."
+    },
+    {
+      "question": "Users double-click a save button. Which operator runs the first save and ignores the second click until it completes?",
+      "options": ["switchMap", "exhaustMap", "concatMap", "mergeMap"],
+      "correctIndex": 1,
+      "explanation": "exhaustMap ignores outer values while the inner is active, which suits repeatable triggers such as a submit button. switchMap would cancel the first save, concatMap would queue a second save for every click, and mergeMap would fire all of them at once."
+    },
+    {
+      "question": "Which statement about concatMap is true?",
+      "options": [
+        "It is mergeMap with a concurrency of one, so it buffers outer values and preserves order",
+        "It cancels the current inner when a new outer value arrives",
+        "It runs inners concurrently and drops values beyond a limit",
+        "It ignores outer values while an inner is running"
+      ],
+      "correctIndex": 0,
+      "explanation": "concatMap waits for each inner to complete before starting the next, which is exactly mergeMap at concurrency one; the price is a queue of pending outer values that grows when the source is faster than the inner. The other descriptions belong to mergeMap, exhaustMap and switchMap."
+    }
+  ]
+}

@@ -113,5 +113,36 @@
     "term": "viewProviders",
     "eli5": "A provider visible only to the component's own template, not to content projected into it through ng-content. It exists because projected children belong to the parent's context and would otherwise see the component's providers.",
     "relatedTopic": "/frontend/angular/dependency-injection-in-angular-providers-injection-tokens"
+  },
+  "higher-order-mapping": {
+    "term": "Higher-Order Mapping",
+    "eli5": "An operator that treats each value of a stream as a new stream and subscribes to it, so a stream of values becomes a stream of results. It is the reactive version of a function returning a promise per item.",
+    "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
+  },
+  "switch-map": {
+    "term": "switchMap",
+    "eli5": "The flattening operator where a new outer value cancels the previous inner subscription — only the latest matters. It is for reads such as typeahead and route parameters, and dangerous for writes because unsubscribing aborts the in-flight request.",
+    "equivalents": {
+      "vanilla": "replacing the previous AbortController when a new request starts",
+      "react": "useEffect with a cleanup that aborts the previous run",
+      "vue": "a watcher that ignores the old result",
+      "svelte": "an effect cleanup that cancels the previous promise"
+    },
+    "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
+  },
+  "merge-map": {
+    "term": "mergeMap",
+    "eli5": "The flattening operator that runs every inner subscription concurrently and merges their results in arrival order without preserving order. A second argument caps how many run at once.",
+    "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
+  },
+  "concat-map": {
+    "term": "concatMap",
+    "eli5": "mergeMap with a concurrency of one: each inner observable starts only after the previous one completes, so order is preserved and outer values are buffered while they wait. The buffer is the cost on a fast stream.",
+    "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
+  },
+  "exhaust-map": {
+    "term": "exhaustMap",
+    "eli5": "The flattening operator that ignores outer values while an inner subscription is running. Perfect behind a submit button, where a double click should not start a second save, and wrong when every value is real work that must not be dropped.",
+    "relatedTopic": "/frontend/angular/rxjs-operators-switchmap-vs-mergemap-vs-concatmap-vs"
   }
 }
