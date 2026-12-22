@@ -100,5 +100,30 @@
       "svelte": "updates flush together in a microtask"
     },
     "relatedTopic": "/frontend/react/usestate-internals"
+  },
+  "dependency-array": {
+    "term": "Dependency Array",
+    "eli5": "The list in useEffect that says which values the effect reads. React compares it element by element with Object.is after each render and re-runs the effect only when one changed; an omitted array means every render, an empty array means mount only.",
+    "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
+  },
+  "effect-cleanup": {
+    "term": "Effect Cleanup",
+    "eli5": "The function an effect returns, which React runs before re-running the effect and once on unmount. It is the mirror of the setup — unsubscribe from what you subscribed to, clear the timer you started, abort the request you began.",
+    "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
+  },
+  "exhaustive-deps": {
+    "term": "exhaustive-deps",
+    "eli5": "The lint rule that insists every reactive value an effect reads is in its dependency array. It is usually right: leaving a value out freezes it at the render the effect was created in, which is the stale-value bug.",
+    "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
+  },
+  "effect-race": {
+    "term": "Effect Race",
+    "eli5": "Two async effects overlapping so that an older response lands after a newer one and overwrites it. The fix is cleanup-driven: abort the previous request with AbortController, or track a request id and ignore responses that are no longer current.",
+    "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
+  },
+  "use-effect-event": {
+    "term": "useEffectEvent",
+    "eli5": "A newer React hook that wraps a callback whose values should always be the latest, without making the effect re-subscribe every time they change. It replaces the pattern of keeping a callback in a ref just to read current props inside a long-lived effect.",
+    "relatedTopic": "/frontend/react/useeffect-dependency-array-cleanup-common-bugs"
   }
 }

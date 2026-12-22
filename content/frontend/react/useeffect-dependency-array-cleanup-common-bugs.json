@@ -1,0 +1,117 @@
+{
+  "id": "useeffect-dependency-array-cleanup-common-bugs",
+  "title": "useEffect: dependency array, cleanup, common bugs",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (StrictMode double effects, AbortController, useEffectEvent in recent 19.x)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "react",
+    "useeffect",
+    "dependency-array",
+    "cleanup",
+    "race-conditions",
+    "exhaustive-deps",
+    "side-effects"
+  ],
+  "prerequisites": [
+    "useEffect runs after the render has committed and the browser has painted",
+    "State snapshots: each render closes over its own state and props",
+    "Closures and the stale value problem: a function sees the render that created it"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Think of a magazine subscription. The dependency array is the list of things you have said you care about: while those stay the same, the subscription keeps running untouched; when one of them changes, the old subscription is cancelled and a new one is started for the new details. Cleanup is the note you leave on the subscription: cancel the old one before you start the next, and cancel it for good when I move out. The classic bugs are all variants of forget the note: you change address, but the old magazine keeps arriving at the previous house; or the list says you care about something you never read, so a new subscription starts every time anything changes; or the list forgets something you do read, and the subscription keeps using the old address because that is the one it was drawn up with.",
+    "junior": "The [[dependency-array|dependency array]] tells React when to re-run an effect: leave it out and the effect runs after every render, pass an empty array and it runs once when the component mounts, list values and it re-runs after a render in which any of them changed according to Object.is. The return value of the effect is [[effect-cleanup|cleanup]]: a function React runs before the next run of the effect and once when the component unmounts, which is where you unsubscribe, clear a timer, abort a request or detach a listener. The rule for what belongs in the array is simple: list every reactive value the effect reads (props, state and anything derived from them), because React's lint rule [[exhaustive-deps|exhaustive-deps]] is usually right. Two immediate traps follow. An object, array or function created inline in the component is a new value every render, so putting it in the array re-runs the effect every time; move its creation inside the effect or memoise it. And setting state inside an effect whose array includes that state is an infinite render loop, so derive values during render instead. Async work needs care: the effect callback itself is synchronous, so define an async function inside and call it, and use an AbortController or an ignore flag so a response that arrives after the component unmounts or after a newer request does not overwrite anything. In development, Strict Mode mounts, cleans up and mounts every component again, so a cleanup that does not fully undo its setup is visible immediately.",
+    "senior": "An effect is a synchronisation hook between React and something outside it — a subscription, a network cache, the browser API — not a place for logic that could be computed during render or run in an event handler. The two rules that follow are worth stating as a design principle: do not use an effect to derive state (the value belongs in the render body, possibly in a memo or computed value), and do not use one to react to an event (the handler is where the response belongs). What remains is ownership, and cleanup is the ownership contract. Every external resource created by an effect needs its release path returned from the same effect: subscribe and unsubscribe, setInterval and clearInterval, addEventListener and removeEventListener, fetch and an abort signal. Because cleanup runs before the next execution as well as on unmount, setup and cleanup must be symmetric and idempotent; a Strict Mode mount-cleanup-mount cycle is the compiler proving that they are. On dependencies, the temptation is always to silence the linter for performance or to stop a loop. Both are the wrong fix. Omitting a dependency freezes the value the effect closed over, which is the stale-closure bug, and whatever value you are trying to protect should instead be restructured: move its creation into the effect, split one effect into two that do not share the dependency, keep a callback in a ref, or use a [[use-effect-event|effect event]] where the value is only read in response to something. Async [[effect-race|races]] need the same rigour: a request started in an effect can resolve after unmount or out of order, so the cleanup must abort or mark itself cancelled, and an effect that fetches should treat its own value as stale as soon as the signal is aborted. Finally, the newest value of a reactive value inside a long-lived effect is exactly the reason spec authors added an effect-event primitive: setup that must not re-subscribe can still read the latest value through it instead of being frozen at the first render.",
+    "underTheHood": "useEffect stores an effect object on the fiber's update queue: the create function, the dest function it returned last time, and the dependency array. During commit, after the browser has painted the render, React flushes passive effects: for each changed or newly mounted effect it runs the previous cleanup first, then the create function against the snapshot of values from that render, and remembers the returned cleanup. On unmount the cleanup runs once as the fiber is torn down. Dependencies are compared by index with Object.is; a different array length always counts as changed, and the same object reference as the last render counts as unchanged even if its contents were mutated, which is why mutating an object in the deps does not retrigger while a fresh literal always does. In Strict Mode development, React deliberately runs the effect create, its cleanup and then create again on mount, which exposes asymmetry between setup and teardown; concurrent rendering can also re-run effects after an abandoned render, so effects must be safe to execute more than once. Because the create function captures values from the render it was created in, an effect that runs much later — a timeout, a subscription callback — reads those captured values, not the current ones; that capture is the mechanism behind the stale closure bug, not an engine quirk. The order within a commit is layout effects first, then paint, then passive effects asynchronously, which is why a measurement belongs in useLayoutEffect and a subscription in useEffect; cleaning up in the effect's return is just the same function reference being invoked by React before it replaces it."
+  },
+  "rosettaStone": {
+    "react": "The dependency array must list every reactive value the effect reads, and each listed value is compared with Object.is, so inline objects and functions cause the effect to re-run every render. Cleanup returned from the effect runs before every re-run and on unmount. Effects run after paint, and Strict Mode in development mounts, cleans up and mounts again to prove the pair is symmetric.",
+    "angular": "An effect() tracks signals automatically — no dependency array is written, and the effect re-runs when any signal it read changes. Cleanup is registered with the onCleanup callback passed into the effect, and subscriptions in components are tied to a DestroyRef or taken until destroy. There is no list to get wrong, which removes the stale-deps bug class entirely.",
+    "vue": "watch(source, callback) names its sources explicitly and passes an onCleanup function to the callback, while watchEffect tracks whatever it reads automatically. A watcher created in a component is disposed with it, so cleanup hooks are usually needed only for resources the watcher acquires itself, such as a timer or a request.",
+    "svelte": "An $effect rune tracks the reactive values it reads automatically and returns a cleanup function, running again when any of those values change. There is no dependency array to lie to, but the same discipline applies: whatever the effect sets up must be undone by the cleanup, and state writes inside an effect can be a loop if they feed back into what it reads."
+  },
+  "codeComparison": {
+    "title": "A subscription effect without cleanup and with a stale dependency vs a symmetric effect",
+    "summary": "The first version never removes its listener, resubscribes on every render because an inline object is in the dependency list, and keeps an old value frozen in the callback. The second names what it reads, returns the matching removal, and cancels the previous fetch so a slow response cannot overwrite a newer one.",
+    "legacyOrBad": {
+      "label": "Effect without cleanup, an inline dependency and a stale capture",
+      "snippet": "useEffect(() => {\n  socket.on('message', () => setMessages([...messages, msg])); // ❌ stale + never removed\n}, []);",
+      "fullFile": {
+        "filename": "chat-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: an effect that leaks, re-runs constantly, and reads stale values.\nfunction Chat({ roomId }: { roomId: string }) {\n  const [messages, setMessages] = useState<Message[]>([]);\n  const [filter, setFilter] = useState('');\n\n  const options = { room: roomId }; // ❌ new object on every render\n\n  // ❌ 1. No cleanup: the socket listener is added again on every re-run and\n  //    is never removed on unmount. In Strict Mode it is added twice at mount.\n  useEffect(() => {\n    const socket = connect(options);\n    socket.on('message', (msg: Message) => {\n      // ❌ 2. `messages` is the empty array from the first render forever:\n      //    a missing dependency freezes the value in the closure.\n      setMessages([...messages, msg]);\n    });\n    // ❌ 3. options is a fresh object each render, so this effect re-runs\n    //    every render — reconnecting on every keystroke typed into filter.\n  }, [options]);\n\n  // ❌ 4. Async race: whichever response lands last wins, even if it is from\n  //    an older room or from a component that has already unmounted.\n  useEffect(() => {\n    async function load() {\n      const res = await fetch('/api/messages?room=' + roomId + '&q=' + filter);\n      setMessages(await res.json());\n    }\n    load();\n  }, [roomId, filter]);\n\n  return (\n    <input value={filter} onChange={(e) => setFilter(e.target.value)} />\n  );\n}"
+      }
+    },
+    "modernOrGood": {
+      "label": "Symmetric cleanup, honest dependencies and a cancellable fetch",
+      "snippet": "useEffect(() => {\n  const socket = connect(roomId);\n  const onMsg = (m: Message) => setMessages((prev) => [...prev, m]);\n  socket.on('message', onMsg);\n  return () => socket.off('message', onMsg); // ✅ removed with the same handler\n}, [roomId]);",
+      "fullFile": {
+        "filename": "chat-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: each effect owns one resource, returns the exact reverse, and\n// dependency values are primitives or managed references.\nfunction Chat({ roomId }: { roomId: string }) {\n  const [messages, setMessages] = useState<Message[]>([]);\n  const [filter, setFilter] = useState('');\n\n  // ✅ Subscribe with primitive dependencies only. The updater form reads the\n  // current list, and the cleanup removes the same handler it added.\n  useEffect(() => {\n    const socket = connect(roomId);\n    const onMessage = (msg: Message) => {\n      setMessages((prev) => [...prev, msg]);\n    };\n    socket.on('message', onMessage);\n    return () => socket.off('message', onMessage);\n  }, [roomId]);\n\n  // ✅ Fetch with cancellation: cleanup aborts the previous request, so an\n  // old response can neither overwrite a newer one nor report after unmount.\n  useEffect(() => {\n    const controller = new AbortController();\n    async function load() {\n      try {\n        const url = '/api/messages?room=' + roomId + '&q=' + filter;\n        const res = await fetch(url, { signal: controller.signal });\n        if (!res.ok) throw new Error('HTTP ' + res.status);\n        setMessages(await res.json());\n      } catch (error) {\n        if (error instanceof Error && error.name !== 'AbortError') {\n          console.error(error);\n        }\n      }\n    }\n    load();\n    return () => controller.abort();\n  }, [roomId, filter]);\n\n  // ✅ A value computed from other state is derived during render, not\n  // stored and synced with an effect.\n  const visible = messages.filter((m) => m.text.includes(filter));\n\n  return (\n    <div>\n      <input value={filter} onChange={(e) => setFilter(e.target.value)} />\n      <p>{visible.length} shown</p>\n    </div>\n  );\n}"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What does the useEffect dependency array actually control, and what do the three forms mean?",
+      "contextIntro": "The core question, and the strong answer explains both what triggers a re-run and how the comparison happens, because that is what explains the object and function traps.",
+      "detailedAnswer": "The array is the list of values the effect depends on. Omitted, the effect runs after every render; empty, it runs once on mount and its cleanup runs on unmount; with values, React compares the array element by element with Object.is after each render and re-runs the effect only if one changed. Before every re-run the previous cleanup is called, and the new effect sees the values from the render that scheduled it. Every reactive value the effect reads — props, state, and anything derived from them — belongs in the list, which is what the exhaustive-deps lint rule enforces; leaving one out freezes its value from the render the effect was created in. In development, Strict Mode runs each effect, cleans it up, and runs it again on mount, so an empty array does not mean the effect body runs only once during development.",
+      "trapWarning": "The junior answer is that the dependency array makes the effect run when the listed values change, which is right but silent about the Object.is comparison. The second trap is claiming an empty array guarantees one run, when Strict Mode mounts, cleans up and mounts again. The third is believing you can add or remove entries to control timing without changing behaviour, when each entry is part of the effect's correctness."
+    },
+    {
+      "question": "What exactly does the function returned from useEffect do, and when is it called?",
+      "contextIntro": "This checks whether the candidate treats cleanup as a general teardown callback or as a symmetric counterpart to setup, and whether they know it runs before every re-run.",
+      "detailedAnswer": "It is cleanup for the effect that returned it. React calls it before running the effect again after dependencies changed, and once when the component unmounts; it is not called on every render if the dependencies are unchanged. It runs after the render has committed, alongside the lifecycle of the effects, which is why it must not depend on new props or state — it closes over the render that created it. Setup and cleanup should mirror each other: subscribe and unsubscribe with the same handler, start a timer and clear the same id, attach and remove the same listener, start a fetch and abort it. When a component is mounted in Strict Mode development it is called between two runs to prove the symmetry, and when a component is abandoned mid-render, concurrent React can also re-run effects, so both functions must be idempotent.",
+      "trapWarning": "The junior answer is that cleanup runs only on unmount, which misses the far more common case of running before the next execution. The second trap is assuming cleanup can read the latest state from its closure, when it sees the render that created it. The third is cleanup that calls a stop function on something already stopped or removed, which throws because setup and cleanup were not symmetric."
+    },
+    {
+      "question": "Why does an effect sometimes loop forever, and why does putting an object or a function in the dependency array make it re-run every render?",
+      "contextIntro": "The bug question that comes up in real code review, and the strong answer distinguishes the infinite-loop case from the constant re-run case.",
+      "detailedAnswer": "Two mechanisms produce the loop. Setting state inside an effect and including that state in the dependency array makes every run change the state, which schedules another run; the fix is not to hold derived data in state, or to compute it in the render body instead. Putting an inline object, array or arrow function in the dependencies also causes a re-run on every render, because a literal created during render is a different object each time and Object.is says they differ; that is only a loop if the effect itself changes props or state it depends on, but it is wasteful and almost always wrong either way. The fixes are to list primitives, to move the creation inside the effect, to memoise a callback or value, or to split the effect so one concern subscribes and another reacts. Silencing the lint rule or removing the dependency to stop the loop usually trades the loop for a stale-closure bug.",
+      "trapWarning": "The junior answer is to remove the dependency, which stops this run but freezes that value in the effect forever. The second trap is adding useMemo around everything to quiet the loop without addressing what the effect really depends on. The third is fetching into state with an object dependency and assuming the loop is caused by something else."
+    },
+    {
+      "question": "You fetch inside useEffect and the UI sometimes shows the wrong room after typing quickly. What is happening and how do you fix it?",
+      "contextIntro": "A race question that separates someone who has only written effects from someone who has debugged a real network race inside one.",
+      "detailedAnswer": "Each render that changes the room or filter starts a new fetch, but responses do not arrive in order, so the response for the older query can resolve after the newer one and overwrite the results. Cleanup is where the fix lives: an AbortController is created with the effect, passed to fetch as its signal, and aborted in the returned cleanup, which cancels the in-flight request when dependencies change or on unmount. Where aborting is not possible the alternative is a cancelled flag set by cleanup and checked before setting state, or a monotonically increasing request id compared before committing the result. The error handler must ignore AbortError because an abort is intentional. Keeping the effect's dependencies honest, including the room and the filter, is what ensures the abort actually runs when those values change.",
+      "trapWarning": "The junior answer is to ignore the set of state after unmount, which React no longer warns about and which does not fix the out-of-order response. The second trap is a boolean flag created at module level shared by all requests, when it must be per effect and set by its cleanup. The third is adding a small delay to reduce the chance of a race instead of cancelling or sequencing the requests."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "An effect lists [userId] and the component renders three times with the same userId. How many times does the effect run?",
+      "options": [
+        "Three times, once per render",
+        "Once, because the dependency did not change — and again as a new run only if userId changes",
+        "Twice on every render because of Strict Mode",
+        "It does not run at all"
+      ],
+      "correctIndex": 1,
+      "explanation": "Targeted dependencies are compared in order with Object.is; the same userId means the effect does not re-run on those renders, and it runs again only when the value differs. With no dependency array at all it would run after every render, and Strict Mode adds a mount cleanup cycle in development on top."
+    },
+    {
+      "question": "useEffect(fn, []) — when does the function returned by fn run?",
+      "options": [
+        "Only when the component unmounts",
+        "Before every render",
+        "Before the effect runs again if dependencies change, and on unmount",
+        "Never — React ignores a return value from useEffect"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cleanup is called before the effect re-runs when dependencies change, and once on unmount. With an empty array the dependencies never change in normal operation, but in Strict Mode development React runs cleanup between the two mount effects, so cleanup must still be robust."
+    },
+    {
+      "question": "Which effect avoids the stale value AND the infinite loop?",
+      "options": [
+        "useEffect(() => { setCount(count + 1); }, [count]);",
+        "useEffect(() => { setCount(count + 1); }, []);",
+        "useEffect(() => { setCount((c) => c + 1); }, [roomId]);",
+        "useEffect(() => { const id = setInterval(() => setCount(count + 1), 1000); }, [roomId]);"
+      ],
+      "correctIndex": 2,
+      "explanation": "The updater form reads the latest pending state, so the closure never uses a stale count, and roomId in the dependencies means the effect re-runs only when the room changes. Setting count and depending on count loops, an empty array freezes count, and the interval without cleanup both leaks and captures the old count."
+    }
+  ]
+}
