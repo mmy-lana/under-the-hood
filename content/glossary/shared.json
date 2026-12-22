@@ -3423,5 +3423,30 @@
     "term": "Sharding",
     "eli5": "Horizontal partitioning of data across nodes by a shard key (hash/range). Solves single-node write/storage limits but breaks across-shard joins/transactions/aggregations (app-side scatter-gather, 2PC/outbox) and risks hot shards from monotonic keys (time-ordered IDs) — salt/hash/high-cardinality composite keys; rebalancing/migrations needed. Prefer indexes, replicas, caching, partitioning, Citus/NewSQL before manual sharding; NoSQL stores shard automatically (DynamoDB partitions/cassandra tokens) only once keys/access patterns are designed right.",
     "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
+  },
+  "index": {
+    "term": "Database Index",
+    "eli5": "A separate, database-maintained sorted lookup structure (default a B-tree) mapping column values to row locations. Lookup becomes O(log n) page reads + matching rows instead of an O(n) full table scan; also gives ORDER BY order, range scans, join lookups and UNIQUE enforcement. Not free: every INSERT/UPDATE/DELETE maintains all indexes (random I/O/page splits/WAL, bloat), uses disk/cache, and the cost-based planner skips it for low-selectivity/small-table/non-sargable queries.",
+    "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
+  },
+  "b-tree": {
+    "term": "B-tree Index",
+    "eli5": "Balanced sorted tree of 8KB pages used by SQL/NoSQL engines: root/branch/leaf pages, leaf entries = key + row pointer (TID in Postgres; PK in MySQL InnoDB secondary indexes). Height ~3-4 for tens of millions of rows; supports equality, ranges, BETWEEN, IN, prefix LIKE (with pattern_ops), ORDER BY (forward/backward), multicolumn leftmost prefix, INCLUDE columns, partial/expression/unique variants; dedupe (PG13+) and suffix truncation shrink it. Maintenance (inserts, splits, HOT updates avoidance, VACUUM/visibility map for index-only scans) drives most index write costs/bloat.",
+    "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
+  },
+  "composite-index": {
+    "term": "Composite (Multicolumn) Index",
+    "eli5": "An index over several columns in a specific order (`(tenant_id, status, created_at DESC, id DESC)`): serves queries that constrain a leftmost prefix (tenant_id; tenant_id+status; all), in any prefix order? no — leftmost columns only. Column order rule ESR: equality columns first, then sort/range column, then a unique tiebreaker for keyset pagination; add INCLUDE for covering columns. Wrong order ((status, tenant_id)) drops useful equality selectivity; redundant single-column indexes are covered by the composite's prefixes.",
+    "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
+  },
+  "covering-index": {
+    "term": "Covering Index / Index-Only Scan",
+    "eli5": "An index that contains all columns a query needs (key columns + `INCLUDE (payload)` / MySQL secondary indexes auto-include PK), so the engine answers from the index without visiting table/heap rows — Postgres `Index Only Scan` (needs visibility map: `Heap Fetches` low after VACUUM); MySQL `Using index`; SQLite/SQL Server equivalents. Only works for projected columns + predicates/sort; `SELECT *` defeats it. Trades bigger index/fewer heap reads.",
+    "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
+  },
+  "query-planner": {
+    "term": "Query Planner / Optimizer",
+    "eli5": "The cost-based component that chooses an execution plan: scans (Seq, Index, Index Only, Bitmap Index+Heap), join strategies (Nested Loop with index inner, Hash Join, Merge Join), sort/aggregate strategies, parallel workers — using `pg_statistic` estimates (MCV/histograms/ndistinct/correlation from ANALYZE), cost constants (seq_page_cost 1.0, random_page_cost 4.0, cpu_*, effective_cache_size), selectivity heuristics, and extended statistics for correlated columns. Read plans with `EXPLAIN (ANALYZE, BUFFERS)`: estimate vs actual rows, Rows Removed by Filter, Index Cond vs Filter, Sort/spills, Heap Fetches, buffers.",
+    "relatedTopic": "/backend/system-design/database-indexing-how-an-index-actually-speeds-up-a-query"
   }
 }
