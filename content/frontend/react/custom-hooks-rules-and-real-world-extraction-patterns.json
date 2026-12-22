@@ -1,0 +1,109 @@
+{
+  "id": "custom-hooks-rules-and-real-world-extraction-patterns",
+  "title": "Custom hooks: rules and real-world extraction patterns",
+  "category": "frontend",
+  "subcategory": "react",
+  "versionContext": "React 19 (hooks, effect events, renderHook testing)",
+  "lastUpdated": "2026-12-08",
+  "tags": ["react", "custom-hooks", "rules-of-hooks", "reuse", "extraction", "composition"],
+  "prerequisites": [
+    "useState, useEffect and useContext as the building blocks",
+    "Closures: each call of a component keeps the values of its own render",
+    "Hooks are called in a fixed order every render — that is how React matches them"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Imagine packing a lunchbox you take on every trip. Inside it are the snacks, the bottle and the small tools you always end up needing. A custom hook is that lunchbox: you make it once, give it a name, and take it with you whenever you need it, without unpacking how it works. There are two house rules for the lunchbox. First, it must be opened at the start of the trip, never in the middle of running or hopping, because everything inside has to be laid out in the same order every time. Second, its name must start with the word that tells everyone it is a lunchbox. Now, if you and your friend each bring your own lunchbox, the snacks in yours are not affected when your friend eats theirs — each box is filled separately.",
+    "junior": "A [[custom-hook|custom hook]] is a function whose name starts with use that calls one or more other hooks and returns something useful: a value, a pair like [value, setValue], or an object of values and functions. It exists to share logic, not markup, between components: useLocalStorage(key, initial), useDebouncedValue(value, delay), useFetch(url), useToggle(initial), useEventListener(type, handler). The [[rules-of-hooks|rules of hooks]] apply to anything it calls inside: call hooks only at the top level of the component or of another hook, never inside loops, conditions, callbacks or after an early return, and call the custom hook only from a component or another hook. The use prefix is not decoration; React's lint rules and the hooks runtime rely on it to know which functions may contain hooks. Two properties surprise people. First, calling the same hook in two components — or twice in one component — gives two independent states, because each call adds its own hook records to that component's own list; a custom hook is not a place to keep shared state. Second, a custom hook is just a plain function called during render, so it may return anything and call other custom hooks, which is how small hooks compose into bigger ones. A function that only transforms data and uses no hooks should stay a plain function rather than becoming a useSomething.",
+    "senior": "Custom hooks are React's answer to the reuse problem that higher-order components and render props solved awkwardly: they let stateful logic move out of a component without moving markup, without inventing another component, and without a wrapper in the tree. The design question is therefore what a hook owns. A good hook owns one resource or one concern completely — it opens the subscription and its cleanup, its state and the actions that preserve its invariants — so callers cannot forget the teardown and cannot access a half-updated state. Hooks that return raw setters and leave callers to do the work of three fields are not really extracted yet; returning an encapsulated API, or a reducer state plus dispatch, states the contract. The hard boundary to hold is per-instance versus shared: a custom hook's state lives in the calling component, so two components calling useLocalStorage have two independent values. If two components must see the same value, that is a context, a store or a server cache, never a module-level variable inside the hook, which would leak state between tests, between server-rendered requests and between component instances. Composition is cheap: hooks can call hooks in any nesting as long as every call runs on every render, so a single concern per hook is better than one giant useEverything whose dependency array grows forever. For fetching, the mature hook owns cancellation and a discriminated result — an idle, loading, success and error status — instead of a trio of booleans, and it leaves caching and deduplication to a data library because doing those in a single hook is a project of its own. Testability is another signal: a hook can be tested with renderHook and act without rendering a component, which is exactly what a component-heavy extraction cannot be.",
+    "underTheHood": "React has no concept of a custom hook. When the renderer calls your component, it sets a dispatcher on the internal module, and hooks read their state by walking the fiber's memoizedState linked list in call order. A custom hook is an ordinary function that runs in that same call stack, so any hook it invokes records on the same list in the order the function executes; if a condition skips a call, every hook after it reads the wrong record — which is the whole reason for the rules of hooks. Because the records live on the component's fiber, two instances of the same component calling the same custom hook get separate records, and calling the hook twice in one component produces two consecutive sets of records, which is why state is per call. In development React runs components twice under Strict Mode, so a hook's effects are mounted, cleaned up and mounted again and its state, reducers and memo functions may be evaluated twice; a custom hook that relies on side effects in the render body will misbehave. During server rendering the same functions run with a server dispatcher: effects do not run on the server, but module-level state or top-level browser access in a hook does leak across requests or crash, which is why browser APIs and timers belong inside effects and behind guards. Testing libraries render the hook in a minimal test component and drive updates with act, which shows that the hook itself only needs the renderer and nothing about the UI."
+  },
+  "rosettaStone": {
+    "react": "A custom hook is a use-prefixed function that calls hooks at the top level and returns values or functions for the caller. It shares logic between components while keeping state per component; state sharing belongs to context or a store, and fetching or subscription hooks own their own cleanup and cancellation.",
+    "angular": "A reusable function that calls inject inside an injection context is the closest equivalent: it can inject services, read signals and return computed values or functions. Class services are the bigger version, shared by injection rather than per call, and DestroyRef or takeUntilDestroyed gives the hook-like cleanup ownership.",
+    "vue": "Composables are the direct analogue: functions whose names start with use that call ref, computed, watch and lifecycle hooks inside setup and return reactive values or functions. They keep state per component instance, and Vue's automatic dependency tracking removes the dependency arrays a React hook has to maintain.",
+    "svelte": "Reusable logic is a plain function that creates and returns $state-backed values through getters, or a small class whose fields are $state — runes work inside ordinary functions. There is no hook-order rule because the compiler tracks the runes statically; DOM behaviour reuse takes the form of actions, which are functions returning lifecycle callbacks."
+  },
+  "codeComparison": {
+    "title": "One component juggling debounce, fetch and listeners vs two small hooks",
+    "summary": "The first version mixes three concerns in one component, duplicates the same code in the next screen, and loses its cleanup when a filter changes. The second splits the logic into a debounced-value hook and a fetch hook that owns its abort, so the components only choose what to display.",
+    "legacyOrBad": {
+      "label": "All logic inline, duplicated per screen",
+      "snippet": "useEffect(() => { fetch('/api?q=' + query).then(...); }, [query]); // ❌ per keystroke, no abort\nuseEffect(() => { window.addEventListener('resize', onResize); }, []); // ❌ never removed",
+      "fullFile": {
+        "filename": "search-bad.tsx",
+        "language": "tsx",
+        "code": "// ❌ OLD: debounce, fetch, resize and error state are all inline, so the\n// next screen copies all of it and the bugs with it.\nfunction SearchScreen({ query }: { query: string }) {\n  const [results, setResults] = useState<Item[]>([]);\n  const [loading, setLoading] = useState(false);\n  const [failed, setFailed] = useState(false);\n  const [error, setError] = useState<string | null>(null);\n  const [wide, setWide] = useState(window.innerWidth > 900); // ❌ window in render\n\n  // ❌ Fetch on every keystroke, no cancellation, and the booleans allow\n  // loading and failed to be true and data and error to both be set.\n  useEffect(() => {\n    setLoading(true);\n    fetch('/api/search?q=' + query)\n      .then((res) => res.json())\n      .then((data) => {\n        setResults(data); // ❌ an old response can overwrite a newer one\n        setLoading(false);\n      })\n      .catch((err) => {\n        setFailed(true); // ❌ loading is never cleared on failure\n        setError(String(err));\n      });\n  }, [query]);\n\n  // ❌ Listener added but never removed, and the handler reads stale state.\n  useEffect(() => {\n    const onResize = () => setWide(window.innerWidth > 900);\n    window.addEventListener('resize', onResize);\n  }, []);\n\n  return (\n    <div data-wide={wide}>\n      {loading && <Spinner />}\n      {failed && <Error message={error ?? 'unknown'} />}\n      <List items={results} />\n    </div>\n  );\n}\n\ninterface Item { id: string; name: string }\ndeclare function Spinner(): null;\ndeclare function Error(props: { message: string }): null;\ndeclare function List(props: { items: Item[] }): null;"
+      }
+    },
+    "modernOrGood": {
+      "label": "A debounced-value hook and a fetch hook that owns cancellation",
+      "snippet": "const q = useDebouncedValue(query, 300);          // ✅ waits for typing to settle\nconst result = useFetch<Item[]>('/api/search?q=' + q); // ✅ aborts the old request",
+      "fullFile": {
+        "filename": "search-good.tsx",
+        "language": "tsx",
+        "code": "// ✅ NEW: one concern per hook, each owning its own teardown.\nfunction useDebouncedValue<T>(value: T, delay: number): T {\n  const [debounced, setDebounced] = useState(value);\n  useEffect(() => {\n    const timer = setTimeout(() => setDebounced(value), delay);\n    return () => clearTimeout(timer); // ✅ cancels the previous run on every change\n  }, [value, delay]);\n  return debounced;\n}\n\n// ✅ A discriminated result, so loading, error and data can never coexist.\ntype FetchState<T> =\n  | { status: 'loading' }\n  | { status: 'error'; error: string }\n  | { status: 'success'; data: T };\n\nfunction useFetch<T>(url: string): FetchState<T> {\n  const [state, setState] = useState<FetchState<T>>({ status: 'loading' });\n  useEffect(() => {\n    const controller = new AbortController();\n    let cancelled = false;\n    setState({ status: 'loading' });\n    void (async () => {\n      try {\n        const res = await fetch(url, { signal: controller.signal });\n        if (!res.ok) throw new Error('HTTP ' + res.status);\n        const data = (await res.json()) as T;\n        if (!cancelled) setState({ status: 'success', data });\n      } catch (error) {\n        if (cancelled || (error instanceof Error && error.name === 'AbortError')) return;\n        setState({ status: 'error', error: String(error) });\n      }\n    })();\n    return () => {\n      cancelled = true;\n      controller.abort(); // ✅ a newer query cancels the old request\n    };\n  }, [url]);\n  return state;\n}\n\n// ✅ A third hook for a browser API: SSR-safe by reading inside the effect.\nfunction useMediaQuery(query: string): boolean {\n  const [matches, setMatches] = useState(false);\n  useEffect(() => {\n    const media = window.matchMedia(query);\n    const onChange = () => setMatches(media.matches);\n    onChange();\n    media.addEventListener('change', onChange);\n    return () => media.removeEventListener('change', onChange);\n  }, [query]);\n  return matches;\n}\n\n// ✅ The screen becomes composition and display; each hook keeps its own state.\nfunction SearchScreen({ query }: { query: string }) {\n  const debounced = useDebouncedValue(query, 300);\n  const result = useFetch<Item[]>('/api/search?q=' + encodeURIComponent(debounced));\n  const wide = useMediaQuery('(min-width: 900px)');\n\n  return (\n    <div data-wide={wide}>\n      {result.status === 'loading' && <Spinner />}\n      {result.status === 'error' && <Error message={result.error} />}\n      {result.status === 'success' && <List items={result.data} />}\n    </div>\n  );\n}\n\ninterface Item { id: string; name: string }\ndeclare function Spinner(): null;\ndeclare function Error(props: { message: string }): null;\ndeclare function List(props: { items: Item[] }): null;"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "Does a custom hook share state between components that call it?",
+      "contextIntro": "The most common misconception, and the answer decides whether the candidate will reach for a module-level variable to share data, which is a real bug source.",
+      "detailedAnswer": "No. A custom hook is an ordinary function that gets called during a component's render, and the state it creates lives on that component's own hook records, so two components calling useLocalStorage or useToggle have two independent values, and calling the same hook twice inside one component produces two independent sets. Sharing state between components requires lifting it to a common ancestor and passing it down, or a context or an external store; a variable declared at module level inside the hook is not a feature but a bug that leaks state between instances, between tests, and between server-rendered requests. What a custom hook does share is logic: the same transitions and effects, wired separately for every caller.",
+      "trapWarning": "The junior answer is that hooks share state because both components call the same function, which would make every useToggle in an app share one boolean. The second trap is fixing sharing with a module-level variable, which introduces cross-request leaks in server rendering. The third is reaching for context when the state really is only used in one component."
+    },
+    {
+      "question": "What are the rules of hooks, and why does React care so much?",
+      "contextIntro": "The rules are usually memorised as a list; the strong answer explains the storage mechanism that makes them necessary.",
+      "detailedAnswer": "Hooks must be called at the top level of a component or another hook, not inside conditions, loops, nested callbacks or after an early return, and only from components or hooks, which is why the use prefix lets the lint rules check it. The reason is how React stores them: each hook's state is a record in a linked list on the fiber, and a hook call takes the next record in order. If a condition skips one call, every hook after it shifts onto the wrong record, reading another hook's state or crashing. Calling a hook from a plain function that is not a component or hook breaks the same way, because there is no render in progress and no dispatcher set, which is the Invalid hook call error. The rules make hook identity depend on call position, which is what allows state to be attached to a plain function call at all.",
+      "trapWarning": "The junior answer is that hooks cannot be used in conditions because React forbids it, with no mechanism named. The second trap is believing a condition that never changes at runtime is safe. The third is calling a hook inside useEffect or a handler, where no render is running and no state list exists."
+    },
+    {
+      "question": "When should logic be extracted into a custom hook, and when should it stay a plain function?",
+      "contextIntro": "This is about judgment: the candidate who wraps everything in useX is as wrong as the one who extracts nothing.",
+      "detailedAnswer": "Extract a custom hook when the logic itself uses hooks — its own state, effects, timers or subscriptions — or when it composes other hooks, and especially when the same stateful behaviour appears in more than one component or the component has become hard to read. The hook can own the lifecycle of whatever it starts, returning values and actions rather than raw setters. Leave it as a plain function when it only transforms values: formatting, validation rules, sorting, building URLs. Renaming those useSomething adds a hook layer and indirection without state or lifecycle, and can tempt someone to call them conditionally. A hook used by one component is not a failure — it still isolates a concern and makes it testable — but a wrapper around a single hook that only renames it is noise.",
+      "trapWarning": "The junior answer is that all reusable helpers should be custom hooks, which turns pure utilities into fake hooks. The second trap is one giant useApp hook that bundles unrelated concerns and grows a dependency list nobody dares edit. The third is a custom hook that starts module-scoped timers or requests at import time, which breaks tests and server rendering."
+    },
+    {
+      "question": "How do you make a custom hook safe in tests and on the server?",
+      "contextIntro": "This probes the environment boundaries where hooks commonly break, which is where a senior candidate shows practical experience.",
+      "detailedAnswer": "For tests, render the hook through a testing library's renderHook, which mounts a tiny test component so hooks can run, and drive changes with act. Avoid module-level state inside the hook, because it survives between tests and makes each test depend on the previous one. On the server, browser globals such as window, document and localStorage do not exist, so anything touching them must happen inside an effect, behind an if typeof window check, or in an initialiser that is safe on the server. Effects themselves do not run during server rendering, so a hook that starts a subscription or fetch must own its cleanup for the client and must not run at module scope. And because Strict Mode mounts, cleans up and mounts again in development, a hook whose setup and cleanup do not mirror each other will leak listeners or requests.",
+      "trapWarning": "The junior answer is to access window at the top of the hook body, which crashes during server rendering. The second trap is a module-level cache in the hook, which crosses server requests and users. The third is testing the component rather than the hook, which makes the hook untestable and the component test carry all the noise."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Two components call useToggle(false). What do they get?",
+      "options": [
+        "Two independent booleans, one per component",
+        "One shared boolean, because both call the same function",
+        "An error, because a custom hook can only be used once",
+        "One boolean per render, because toggles are recreated"
+      ],
+      "correctIndex": 0,
+      "explanation": "A custom hook is a plain function whose hooks record state on the component that called it, so each caller owns its records. Sharing a value requires lifting it, a context or a store, while a module-level variable inside the hook would leak state between instances, tests and server requests."
+    },
+    {
+      "question": "Why must a hook never be called inside an if statement?",
+      "options": [
+        "Because the linter complains and lint errors fail builds",
+        "Because hooks are stored in call order on the component's hook list, so a skipped call shifts every later hook onto the wrong record",
+        "Because React forbids conditionals inside hooks",
+        "Because it makes the component render twice"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each hook call consumes the next record on the fiber's linked list, so conditional calls would make the next hook read another hook's state. A condition that is constant in practice still breaks the moment it changes, and the same ordering rule is why hooks must be called only from components and other hooks."
+    },
+    {
+      "question": "Which logic is the best candidate for a custom hook rather than a plain function?",
+      "options": [
+        "formatMoney(amount, currency)",
+        "sortByDate(items)",
+        "useDebouncedValue(value, delay), which owns a timer effect and cleanup",
+        "buildUrl(path, params)"
+      ],
+      "correctIndex": 2,
+      "explanation": "Stateful logic that uses hooks, owns an effect and its cleanup, and returns something for the component belongs in a custom hook. Pure transformations such as formatting, sorting or building a URL stay plain functions, which live outside the hook rules entirely and need no use prefix."
+    }
+  ]
+}

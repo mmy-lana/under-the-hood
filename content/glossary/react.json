@@ -304,5 +304,21 @@
       "svelte": "a form element read with FormData in a submit handler"
     },
     "relatedTopic": "/frontend/react/controlled-vs-uncontrolled-components"
+  },
+  "custom-hook": {
+    "term": "Custom Hook",
+    "eli5": "A function whose name starts with use that calls other hooks and returns values or actions for a component to use. It shares stateful logic between components, never state — each component calling it has its own copy of the state.",
+    "equivalents": {
+      "angular": "a reusable function calling inject() in an injection context",
+      "vue": "a composable function using ref and lifecycle hooks",
+      "svelte": "a function creating and returning $state values through getters",
+      "vanilla": "a factory function returning closures"
+    },
+    "relatedTopic": "/frontend/react/custom-hooks-rules-and-real-world-extraction-patterns"
+  },
+  "rules-of-hooks": {
+    "term": "Rules of Hooks",
+    "eli5": "Call hooks only at the top level of a component or another hook — never in conditions, loops, callbacks or after a return — and only from components or hooks. React stores hooks in call order, so a skipped call shifts every later hook onto the wrong state.",
+    "relatedTopic": "/frontend/react/custom-hooks-rules-and-real-world-extraction-patterns"
   }
 }
