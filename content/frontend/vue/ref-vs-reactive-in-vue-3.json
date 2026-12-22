@@ -1,0 +1,118 @@
+{
+  "id": "ref-vs-reactive-in-vue-3",
+  "title": "ref() vs reactive() in Vue 3",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+ (ref, reactive, shallowRef, toRefs, unref)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "ref",
+    "reactive",
+    "reactivity",
+    "proxy",
+    "torefs",
+    "shallowref",
+    "composition-api"
+  ],
+  "prerequisites": [
+    "Vue reactivity: reactive state makes templates and computed updates re-run",
+    "JavaScript object references: copying a value versus copying a reference",
+    "Composition API basics: script setup, ref, computed"
+  ],
+  "progressiveExplaining": {
+    "eli5": "Two ways to keep things in a reactive kitchen. A ref is a small labelled box with one slot: the label is the box itself, so you can hand the box to anyone, put a new thing in the slot, and everyone still recognises the box and sees the change. A reactive object is a table with drawers: you reach in and change what is in a drawer directly, and it is easier to write, but if you take a drawer out of the table you are holding a loose piece of paper that no longer knows about the table, and if you swap the whole table for another one, everyone who was watching the original table keeps watching the empty original. So boxes travel well, tables are comfortable at home, and the conversion tools exist to turn drawers back into boxes when you need to pass them around.",
+    "junior": "[[vue-ref|ref(value)]] creates a reactive wrapper whose single value property is read and written as .value in script and unwrapped automatically in templates, so {{ count }} works while count.value += 1 is how you change it. It accepts any type — numbers, strings, booleans, arrays and objects, including null and undefined — and is the only option for primitives. [[vue-reactive|reactive(obj)]] creates a reactive proxy around an object or array and lets you read and write its properties directly, state.count += 1, with no .value. The two pitfalls follow from that difference: destructuring a reactive object or array pulls out plain values that are no longer connected, so const { count } = state loses reactivity unless you wrap them back with [[to-refs|toRefs(state)]], and reassigning the reactive variable replaces the proxy with a new plain object, breaking every effect that was tracking the old one — with a ref, you reassign count.value and tracking follows. Nested objects inside either one are made reactive too, because ref internally wraps objects in reactive, and refs nested in reactive objects are unwrapped when accessed as properties. When performance matters, shallowRef and shallowReactive keep only the top level reactive, which is right for large, immutable data you replace wholesale, and readonly() gives a read-only view of either.",
+    "senior": "The default in modern Vue is ref everywhere, and reactive for a group of properties owned in one place. The reasoning is about identity and movement: a ref is a stable handle that keeps its identity when its contents are replaced, works for any value, and can be passed to a composable as an in-and-out parameter without losing the connection — that is why composables return refs, why toRef and toRefs exist, and why props are wrapped in reactive objects but exposed as ref-like getters. A reactive object is convenient when several fields belong together and the code mutates them in place, such as a form model or an editor state, but that convenience comes with the destructuring trap and the replacement trap, and with the fact that the proxy is a different object from the plain data you passed in. Deep reactivity is a proxy over each nested object, which is cheap on small data and wasteful on large immutable structures: [[shallow-ref|shallowRef, shallowReactive]] and markRaw exist to opt out of deep proxying for big lists or third-party instances that should never become reactive, and toRaw returns the plain underlying object when you must not leak a proxy to a library. TypeScript follows the same split: a Ref<T> type flows through composables and narrows nicely with unref, while reactive<T> helpers and generics can lose literal types more easily. When mixing, remember that nested refs are unwrapped when read as properties of reactive objects but not when they sit inside arrays or collections, and that [[ref-unwrapping|templates unwrap top-level refs only]].",
+    "underTheHood": "A ref is an object of the RefImpl class: a single value getter and setter that track the current effect on read and trigger dependants on write, with a plain private field holding the value. When the value assigned to a ref is an object, it is converted with reactive() internally, which is why a ref to an array or object is deeply reactive too. reactive() returns a Proxy over the target with handler traps: get calls track(target, key) and returns the value, set compares and calls trigger(target, key), and delete has its own trap; arrays and collections get separate handlers so push or a Map get can be intercepted too. The same target always gets the same proxy because proxies are cached in a WeakMap keyed by target, which keeps identity comparisons working and lets toRaw recover the original. ReactiveEffect is the machinery underneath: an effect sets itself as the active effect while running, every tracked read records it in the target's dependency map, and a write triggers the effects whose deps changed. toRefs builds an object whose properties are getters returning refs backed by the original property, which is how destructuring keeps the link; toRef does it for one key. shallowRef and shallowReactive simply skip the recursive reactive conversion; markRaw marks a value so conversion is skipped everywhere, and unref returns .value for a ref and the value unchanged otherwise. Vue 2's defineProperty-based reactivity could not see new keys or array index writes, which is the reason Vue 3 moved to proxies and why ref and reactive can use the same tracking core."
+  },
+  "rosettaStone": {
+    "react": "useState returns a value and a setter, which behaves like a ref box that only changes by calling the setter, while a reducer or state object holding several fields is closer to a reactive object you replace rather than mutate. React state is immutable, so there is no proxy and no destructuring trap: every update produces a new value, and stale reads come from closures instead.",
+    "angular": "A signal is the closest thing to a ref: read by calling it, write with set or update, share it by passing the signal around and it keeps identity. Angular has no built-in deep reactive proxy, so a plain object of related fields plus computed and signals covers the group-of-fields case, and nothing auto-unwraps refs in templates the way Vue does.",
+    "vue": "ref wraps any value behind .value and unwraps in templates, holding a stable handle when the value is replaced; reactive proxies an object for direct field access but loses reactivity when destructured or when the whole variable is reassigned. toRefs, shallowRef, markRaw and toRaw cover the edges.",
+    "svelte": "A $state variable behaves like both at once for primitives and plain assignment, and objects become deeply reactive when accessed through the proxy. There is no .value and no separate reactive helper; the compiler and the runtime wrap the object for you when needed."
+  },
+  "codeComparison": {
+    "title": "A reactive form model that loses reactivity on destructure and replace vs refs and toRefs",
+    "summary": "The first composable destructures a reactive object and later reassigns it, so the values it handed back are disconnected and the replacement breaks every watcher. The second keeps the model as a ref so replacing it stays connected, and exposes the fields as refs through toRefs, which is the pattern that survives passing values around.",
+    "legacyOrBad": {
+      "label": "Destructuring and reassigning a reactive object",
+      "snippet": "const state = reactive({ name: '', email: '' });\nconst { name, email } = state;            // ❌ plain strings, no longer reactive\nexport function reset() { state = reactive({ name: '', email: '' }); } // ❌ loses watchers",
+      "fullFile": {
+        "filename": "use-form-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: the reactive object is destructured and later replaced wholesale,\n// so the values handed out are disconnected and tracking breaks.\nimport { reactive } from 'vue';\n\nexport function useFormBad() {\n  let state = reactive({ name: '', email: '' });\n\n  // ❌ Destructuring reads the current properties into plain strings: the\n  //    returned name no longer tracks anything, so a template using it\n  //    never updates when the form changes.\n  const { name, email } = state;\n\n  function reset() {\n    // ❌ Reassigning the variable replaces the proxy with a brand-new object.\n    //    Effects watching the original target never see this object change.\n    state = reactive({ name: '', email: '' });\n  }\n\n  return { state, name, email, reset };\n}\n\n// ❌ And a second trap in the same file: passing the whole object around and\n// then destructuring it in the component has the same problem again.\n// In the component:\n//   const { state } = useFormBad();\n//   const { name } = state; // plain string again, no tracking"
+      }
+    },
+    "modernOrGood": {
+      "label": "A ref model with toRefs for fields and toRef for one",
+      "snippet": "const state = ref({ name: '', email: '' }); // ✅ replaceable handle\nconst { name, email } = toRefs(state.value);  // ✅ refs, still connected\nstate.value = { name: '', email: '' };       // ✅ replacement keeps tracking",
+      "fullFile": {
+        "filename": "use-form-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: the model is a ref, so its identity never changes even when its\n// contents are replaced; fields are exposed as refs, which travel safely.\nimport { ref, toRefs, computed } from 'vue';\n\nexport function useFormGood() {\n  // ✅ A ref wraps the object deeply (internally reactive), and .value is the\n  //    stable handle the composable hands out.\n  const state = ref({ name: '', email: '' });\n\n  // ✅ toRefs makes each property its own ref backed by state.value, so a\n  //    component can destructure them and still be reactive.\n  const { name, email } = toRefs(state.value);\n\n  function reset() {\n    // ✅ Replacing the whole object is a write to the ref's value, so every\n    //    effect that read it (or a field via toRefs) is notified.\n    state.value = { name: '', email: '' };\n  }\n\n  const isValid = computed(() => email.value.includes('@'));\n\n  // ✅ Return refs, not plain fields: callers keep the connection whichever\n  //    way they choose to read them.\n  return { state, name, email, isValid, reset };\n}\n\n// ✅ When a group of fields is owned in one place and never destructured,\n// reactive() is fine and reads better:\n//   const form = reactive({ name: '', email: '' });\n//   form.name = next; // direct access, deep and tracked\n// ✅ For a huge list you replace instead of mutate, skip deep proxying:\n//   const rows = shallowRef<Row[]>([]);\n//   rows.value = await loadRows(); // one write, no per-item proxy cost\n// ✅ And if a library must not see a proxy, pass the original:\n//   sendToSdk(toRaw(form));\n// ✅ Refs nested inside reactive objects unwrap on property access, but refs\n//    inside an array are not unwrapped — read them as .value there."
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "What is the difference between ref() and reactive(), and when do you choose each?",
+      "contextIntro": "The core question, and the strong answer is about what each wraps, how it is read and how it survives being passed around.",
+      "detailedAnswer": "ref creates a stable object with a value property that is reactive; it accepts any value including primitives, reads and writes go through .value in script, and templates unwrap it. Its identity survives replacing the content, which is why it is the default for composables and for anything that will be passed around. reactive creates a proxy over an object or array so properties can be read and written directly without .value and nested objects are deep-reactive; it only works on objects, loses reactivity if destructured into plain values or if the variable is reassigned, and the proxy differs from the original object. The practical rule is ref by default, reactive for a coherent group of fields owned in one place that is mutated directly, and toRefs when a reactive object must be destructured or its fields handed out — with shallowRef and shallowReactive available when deep proxying large data is wasteful.",
+      "trapWarning": "The junior answer is that reactive is the newer, better syntax and ref is legacy, when they are two wrappers over the same tracking system with different trade-offs. The second trap is expecting reactive to work on a number or string, which it cannot wrap. The third is destructuring a reactive object in a composable and returning plain values that silently stop updating the UI."
+    },
+    {
+      "question": "Why does destructuring a reactive object or a props object lose reactivity?",
+      "contextIntro": "A concrete Vue bug question about the difference between reading a property now and keeping a live link to it.",
+      "detailedAnswer": "Destructuring copies the current value of each property into a new variable: for a primitive that is a plain number or string, no longer connected to the proxy, so changes to the object will not update the variable and changes to the variable do not update the object. The helper toRefs takes a reactive object and returns an object whose properties are getters exposing each field as a ref backed by the original object, so destructuring toRefs(state) gives refs that stay connected; toRef does it for a single key. Skipping toRefs is only safe if the object is never destructured or the component uses the object directly in its template — which is why props, which are a reactive object reached through the template, are fine to read as props.name while destructuring props would give plain values. Composables should return refs for the same reason: the caller can then destructure freely and keep reactivity, and the object's identity does not have to travel.",
+      "trapWarning": "The junior answer is that destructuring breaks reactivity because reactive is shallow, which is the wrong reason. The second trap is destructuring only the first level and assuming the nested objects that remain are connected, when the outer property read already returned a plain object snapshot unless it went through a ref or the proxy was kept. The third is writing const { count } = toRefs(state) and then forgetting that count is now a ref needing .value in script."
+    },
+    {
+      "question": "A composable's reactive state stops updating after a reset function reassigns it. Why, and how does a ref fix it?",
+      "contextIntro": "A lifecycle question about proxy identity versus ref identity, the second half of the destructuring trap.",
+      "detailedAnswer": "reactive returns a proxy over a specific target object. Writing state = reactive(newObject) changes only the local variable to point at a new proxy; every effect, computed and template that was tracking the original target still watches the old proxy, and because the old object is no longer the one being mutated nothing updates. A ref solves this because the handle stays the same object: replacing the contents is a write to its value, which notifies every dependant of that ref, and any field refs created with toRefs point through the same ref so they also see the replacement. Where a reactive object must be kept, the fix is to mutate its fields rather than reassign the variable — Object.assign(state, defaults) — or to move the reactive state into a ref of an object. The same identity reasoning applies to passing state into a function: passing a reactive object shares the proxy, passing a ref shares the handle, and only one of the two survives replacement.",
+      "trapWarning": "The junior answer is to mark the reactive variable as let and assume the watchers follow it, when they follow the object, not the variable name. The second trap is fixing it by using Object.assign on a reactive object that is already being tracked in a computed, which can still miss new keys unless the code replaces the object behind a ref. The third is exposing a reactive state's fields from a composable as plain values so the reset works in the composable but the component never updates."
+    },
+    {
+      "question": "When do nested refs unwrap in Vue, and when should you reach for shallowRef or markRaw?",
+      "contextIntro": "A refined question about deep proxies and the exceptions to unwrapping, which separates people who have hit the limits from those who have only used ref and reactive.",
+      "detailedAnswer": "Templates unwrap top-level refs only, and reactive objects unwrap refs when they are read as properties, which is why { count } held as a property of a reactive object behaves like a plain number on access. Refs inside an array or a Map or Set are not unwrapped, because the container traps would have to know which entries are refs and do so; you read those as .value. shallowRef and shallowReactive keep only the top level reactive and skip converting nested objects into proxies, which is the right choice for large immutable collections you replace wholesale, for typed arrays and third-party instances you do not want a proxy inside, and whenever deep proxying shows up as a profile cost. markRaw marks an object so that neither ref nor reactive will wrap it anywhere, and toRaw recovers the original plain object from a proxy, which matters for libraries that check identity or for structured data sent across boundaries. None of these change the programming model; they are escape hatches for the edges of deep reactivity.",
+      "trapWarning": "The junior answer is that refs always unwrap themselves wherever they appear, which misses arrays and collections. The second trap is reaching for shallowRef for ordinary small objects and losing reactivity on their nested fields, when the reason to use it is large data or an unproxyable instance. The third is passing the proxy to a third-party library that mutates its internals and being surprised by performance or identity problems, when toRaw or markRaw is the tool for that boundary."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which of these is created correctly in script setup with TypeScript?",
+      "options": [
+        "const count = reactive(0)",
+        "const count = ref(0); count.value += 1",
+        "const count = ref(0); count += 1",
+        "const count = reactive({ value: 0 }); count.value += 1"
+      ],
+      "correctIndex": 1,
+      "explanation": "reactive only wraps objects and arrays, so a number cannot be reactive directly; ref(0) wraps the number and is read and written through .value in script, while templates unwrap it. A reactive object holding a value field would be reactive but is not how a single scalar is usually held, and forgetting .value on a ref replaces the ref object with a number in the variable instead of updating it."
+    },
+    {
+      "question": "const state = reactive({ name: '' }); const { name } = state; state.name = 'Ada'; — why does name still show an empty string?",
+      "options": [
+        "Because reactive is shallow and does not track string properties",
+        "Because destructuring copied the current value into a plain string, which is no longer connected to the proxy",
+        "Because name should have been assigned with set()",
+        "Because the reactive proxy blocks reassignment after the first read"
+      ],
+      "correctIndex": 1,
+      "explanation": "Destructuring reads the property value at that moment: a plain string is copied and nothing links it back to the object. toRefs(state) would return refs whose getters read the original property, so destructuring those stays reactive. It has nothing to do with shallow reactivity or a setter, both of which do not exist for plain script access."
+    },
+    {
+      "question": "You hold a list of ten thousand rows that you replace wholesale, with a shallowRef. What do you get compared with ref?",
+      "options": [
+        "No reactivity at all",
+        "Replacing rows.value notifies consumers, but the individual row objects are not turned into deep reactive proxies, so the setup is much cheaper",
+        "Reactivity only for the first row",
+        "Deep reactivity identical to ref, because shallowRef just calls ref internally"
+      ],
+      "correctIndex": 1,
+      "explanation": "shallowRef tracks reads and writes of the .value itself and returns the assigned objects untouched, so replacing the array notifies views that read it, while per-row mutation is not tracked unless the row is itself reactive. For a large immutable list that is replaced as a whole, that is the right trade; deep proxy creation over thousands of objects costs time and memory."
+    }
+  ]
+}

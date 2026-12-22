@@ -57,5 +57,25 @@
       "svelte": "a function returning $state getters or a class"
     },
     "relatedTopic": "/frontend/vue/vue-3-composition-api-vs-options-api"
+  },
+  "vue-reactive": {
+    "term": "reactive() (Vue)",
+    "eli5": "Vue's deep proxy for objects and arrays: properties are read and written directly without .value, and nested objects become reactive too. Its proxy is a different object from the data passed in, and destructuring or reassigning the variable breaks the connection.",
+    "relatedTopic": "/frontend/vue/ref-vs-reactive-in-vue-3"
+  },
+  "to-refs": {
+    "term": "toRefs / toRef",
+    "eli5": "Helpers that turn each property of a reactive object into its own ref backed by the original property, so destructuring keeps reactivity. toRefs does all fields, toRef one.",
+    "relatedTopic": "/frontend/vue/ref-vs-reactive-in-vue-3"
+  },
+  "shallow-ref": {
+    "term": "shallowRef / shallowReactive",
+    "eli5": "Refs and reactive objects that only track the top level and skip converting nested objects into proxies. They are the escape hatch for large immutable data or third-party instances, where deep proxying costs too much.",
+    "relatedTopic": "/frontend/vue/ref-vs-reactive-in-vue-3"
+  },
+  "ref-unwrapping": {
+    "term": "Ref Unwrapping",
+    "eli5": "The rule for when .value disappears: templates unwrap top-level refs, and reactive objects unwrap refs stored as properties. Refs inside arrays, Maps and Sets are not unwrapped, so they must be read with .value.",
+    "relatedTopic": "/frontend/vue/ref-vs-reactive-in-vue-3"
   }
 }
