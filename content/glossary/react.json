@@ -639,5 +639,30 @@
     "term": "V8 Isolate",
     "eli5": "An isolated instance of V8's JavaScript engine with its own heap inside a shared process, used by edge and worker platforms. Isolates start in milliseconds and do not share state with each other, which is why module-level caches do not work at the edge.",
     "relatedTopic": "/frontend/nextjs/edge-runtime-vs-node-runtime-in-next-js"
+  },
+  "react-testing-library": {
+    "term": "React Testing Library",
+    "eli5": "A library that renders a React tree into a simulated DOM and gives you queries and user events that mirror how a person finds and uses the page — roles, labels, text — so tests check behaviour instead of internal structure. It pushes tests toward integration-style component tests.",
+    "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
+  },
+  "user-event": {
+    "term": "user-event",
+    "eli5": "The companion library for driving tests the way a user does: async click, type and keyboard calls that dispatch the full sequence of browser events, respect disabled and focus states, and flush React updates. It replaces fireEvent's single raw dispatch.",
+    "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
+  },
+  "jsdom": {
+    "term": "jsdom",
+    "eli5": "A JavaScript implementation of the DOM used by test runners: it gives tests a document with elements, events and accessibility information, but no layout engine, CSS or real browser. Layout and real navigation tests need a real browser such as Playwright.",
+    "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
+  },
+  "data-testid": {
+    "term": "data-testid",
+    "eli5": "An attribute a test can query by when an element has no semantic role or accessible text — a virtualised row, a canvas wrapper. It is the documented last resort in Testing Library's query priority, after role, label and text.",
+    "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
+  },
+  "act": {
+    "term": "act()",
+    "eli5": "React's helper that flushes pending state updates and effects inside a test so assertions see the resulting DOM. An update outside act (a late promise or timer) triggers the act warning and can leave a stale screen.",
+    "relatedTopic": "/frontend/testing/react-testing-library-philosophy"
   }
 }
