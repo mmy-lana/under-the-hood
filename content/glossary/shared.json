@@ -2718,5 +2718,30 @@
     "term": "model_validate()",
     "eli5": "Pydantic v2's entry point for validating raw data without manual instantiation: User.model_validate(obj) (or model_validate_json) returns a validated model or raises ValidationError with structured field errors; model_dump()/model_dump_json() serialise it.",
     "relatedTopic": "/backend/fastapi/pydantic-validation-pipeline"
+  },
+  "spring-boot": {
+    "term": "Spring Boot",
+    "eli5": "The opinionated Spring starter: @SpringBootApplication (= @Configuration + @ComponentScan + @EnableAutoConfiguration), starters as curated dependency bundles, embedded Tomcat/Netty so `java -jar` runs, auto-configuration defaults driven by the classpath and properties, externalised config (application.yml/profiles/env), actuator health/metrics and test slices.",
+    "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
+  },
+  "spring-bean": {
+    "term": "Spring Bean",
+    "eli5": "Any object managed by the Spring container: declared by stereotype annotations found via component scan (@Component/@Service/@Repository/@Controller) or by @Bean methods in @Configuration; created, wired (DI by type), proxied (AOP/@Transactional) and lifecycle-managed (scopes, @PostConstruct/@PreDestroy). Singletons by default and must be stateless/thread-safe.",
+    "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
+  },
+  "application-context": {
+    "term": "ApplicationContext (IoC Container)",
+    "eli5": "Spring's container: a registry of bean definitions (BeanFactory) plus environment/property sources, events, resource loading and BeanPostProcessors. On refresh it scans configuration, runs auto-configuration conditions, instantiates singletons, injects dependencies by type (qualifiers/@Primary) and wraps beans in AOP proxies.",
+    "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
+  },
+  "autowired": {
+    "term": "@Autowired",
+    "eli5": "Spring's injection marker: on a constructor (optional when there is a single constructor — constructor injection is preferred), setter or field (discouraged: hidden deps, no final). Resolves candidates by type, then @Qualifier/@Primary; missing required dependencies fail at startup.",
+    "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
+  },
+  "starter": {
+    "term": "Spring Boot Starter",
+    "eli5": "A curated dependency bundle (spring-boot-starter-web, -data-jpa, -security, -actuator, -validation, -test) that puts the right libraries on the classpath; auto-configuration classes then react to those classes with defaults that back off when you define your own beans or properties.",
+    "relatedTopic": "/backend/java/spring-boot-core-concepts-beans-di-container-auto"
   }
 }
