@@ -3043,5 +3043,30 @@
     "term": "hchan",
     "eli5": "The runtime struct behind a Go channel: buffer pointer, element size/count (qcount, dataqsiz), sendq/recvq FIFO wait queues of parked goroutines (sudog), a mutex and close flag. Send/receive fast paths bypass the lock when a waiter is already queued or the ring buffer has room (chanhchan/chansend/chansend1).",
     "relatedTopic": "/backend/go/channel-hchan-mutex"
+  },
+  "golang": {
+    "term": "Go (golang)",
+    "eli5": "Google's compiled, statically typed, garbage-collected language for network services: ~25 keywords, structs + interfaces + embedding, explicit error returns, `gofmt`/`go vet`/`go test`, goroutines + channels, fast compiles and a single static binary. Generics since 1.18 (basic); no annotations/sum types. Go 1.22+ stdlib ServeMux does method/wildcard routing.",
+    "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
+  },
+  "static-binary": {
+    "term": "Static Binary (CGO_ENABLED=0)",
+    "eli5": "`go build` with CGO_ENABLED=0 links the Go runtime + dependencies into one self-contained executable with no libc dependency — copy it to a scratch/distroless container and run; ms startup, small RSS, easy cross-compile (GOOS/GOARCH). Needs CA certs/zoneinfo in minimal images (or embedded `time/tzdata`). CGO_ENABLED=1 reintroduces libc/dynamic linking.",
+    "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
+  },
+  "gomemlimit": {
+    "term": "GOMEMLIMIT / GOGC",
+    "eli5": "Go's GC tuning: GOGC is the heap growth percentage (100 default: GC when heap doubles); GOMEMLIMIT is a soft memory limit (bytes) so GC works harder as the heap approaches the container limit — often set to ~80-90% of the pod memory limit (with GOGC default or off for latency). Works with the scavenger returning memory to the OS.",
+    "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
+  },
+  "errgroup": {
+    "term": "errgroup (golang.org/x/sync)",
+    "eli5": "Fan-out helper for goroutines: `g, ctx := errgroup.WithContext(ctx); g.Go(func() error {...}); err := g.Wait()` — cancels siblings on first error, returns the first error, and `g.SetLimit(n)` caps concurrency so big payloads don't spawn unbounded goroutines.",
+    "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
+  },
+  "cgo": {
+    "term": "cgo",
+    "eli5": "Calling C from Go. Enabling it (CGO_ENABLED=1, or cgo-only dependencies) pulls in libc, dynamic linking, a C toolchain for cross-compiles and slower builds; it also switches the DNS resolver to libc. Pure-Go builds use CGO_ENABLED=0 for static binaries.",
+    "relatedTopic": "/backend/go/why-go-is-popular-for-cloud-infra-apis"
   }
 }
