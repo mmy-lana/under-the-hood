@@ -2178,5 +2178,30 @@
     "term": "CORS Credentials",
     "eli5": "Cross-origin requests with cookies/auth need the client to opt in (fetch credentials: 'include' or XHR withCredentials) and the server to send an exact Access-Control-Allow-Origin plus Access-Control-Allow-Credentials: true — never * with credentials. Preflights still carry no credentials.",
     "relatedTopic": "/frontend/browser/cors-why-it-exists-and-how-to-actually-debug-it"
+  },
+  "cookies": {
+    "term": "Cookies",
+    "eli5": "Small key-value pairs (~4 KB each) stored by the browser and sent automatically with matching HTTP requests, so the server can read them. Attributes control scope and safety: HttpOnly (hidden from JS), Secure, SameSite, Domain, Path, Max-Age — the home for sessions, not bulk data.",
+    "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
+  },
+  "local-storage": {
+    "term": "localStorage",
+    "eli5": "A synchronous per-origin string key-value store (~5 MB), persisted until cleared, readable by any script on the origin and never sent to the server. Fits small non-sensitive preferences and drafts; XSS reads it, and large values parsed on the main thread cause jank.",
+    "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
+  },
+  "session-storage": {
+    "term": "sessionStorage",
+    "eli5": "The same Web Storage API as localStorage but scoped to one tab and cleared when the tab closes (copied only to windows the tab opens). Fits per-tab state like a multi-step wizard.",
+    "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
+  },
+  "indexeddb": {
+    "term": "IndexedDB",
+    "eli5": "An asynchronous, transactional object database in the browser: object stores with indexes and cursors, structured-clone values including Blobs and ArrayBuffers, large quotas, versioned schema. Use it (via idb/Dexie) for offline data, caches, queues and large datasets.",
+    "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
+  },
+  "storage-quota": {
+    "term": "Storage Quota / Eviction",
+    "eli5": "How much data an origin may keep (browser-dependent, shared across cookies, caches and storage, reported by navigator.storage.estimate()). Best-effort data can be evicted under disk pressure unless navigator.storage.persist() is granted, so never keep critical state only there.",
+    "relatedTopic": "/frontend/browser/cookies-vs-localstorage-vs-sessionstorage-vs-indexeddb"
   }
 }
