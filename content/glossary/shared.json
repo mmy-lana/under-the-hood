@@ -2253,5 +2253,30 @@
     "term": "ID Token",
     "eli5": "An OIDC JWT identifying the user to the client: sub, iss, aud (your client_id), exp, nonce and profile claims, signed by the provider. The server verifies signature/issuer/audience/expiry/nonce before trusting it; it is not an API access token.",
     "relatedTopic": "/frontend/browser/oauth2-oidc-login-flow"
+  },
+  "websocket": {
+    "term": "WebSocket",
+    "eli5": "A full-duplex, binary-capable channel opened by an HTTP Upgrade handshake (101) and kept open for small framed messages in both directions. No built-in reconnect, heartbeat or protocol semantics — you (or Socket.IO) add them; CORS does not apply, so the server must check Origin and authenticate the handshake.",
+    "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
+  },
+  "server-sent-events": {
+    "term": "Server-Sent Events (SSE)",
+    "eli5": "A one-way server-to-client stream over plain HTTP: the response stays open as text/event-stream and the server writes text events. Native EventSource reconnects automatically with Last-Event-ID, works through proxies and multiplexes on HTTP/2; text-only and no custom headers on EventSource.",
+    "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
+  },
+  "eventsource": {
+    "term": "EventSource",
+    "eli5": "The browser API for SSE: new EventSource(url) opens the stream, dispatches message events from `data:` frames, reconnects on errors, and sends Last-Event-ID on resume. It cannot POST or set Authorization headers — use cookies or fetch-streaming for those.",
+    "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
+  },
+  "polling": {
+    "term": "Polling",
+    "eli5": "Repeating an HTTP request on a timer to check for updates. Simple, stateless and everywhere-supported; costs empty requests, adds up to one interval of latency, and scales with clients rather than events. ETag/cursor conditionals and visibility-aware intervals make it cheap.",
+    "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
+  },
+  "long-polling": {
+    "term": "Long Polling",
+    "eli5": "The client opens a request and the server holds it until an event occurs or a timeout expires, then answers and the client immediately reopens. Near-realtime over plain HTTP, at the cost of idle held connections and timeout/proxy awareness.",
+    "relatedTopic": "/frontend/browser/web-sockets-vs-server-sent-events-vs-polling"
   }
 }
