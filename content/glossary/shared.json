@@ -3523,5 +3523,30 @@
     "term": "Edge Cache (CDN Cache)",
     "eli5": "Shared HTTP cache at CDN PoPs near users (Cloudflare/Fastly/CloudFront/Akamai): serves public GET/HEAD responses using RFC 9111 semantics (`s-maxage` overrides `max-age`, `public`/`private`/`no-store`, `Vary`, ETag/304, `stale-while-revalidate`), cache key = normalised URL + allowlisted headers/query params, purge via URL/tags/surrogate keys, origin shield/request collapsing; never store authenticated/per-user data precisely (use private/no-store, avoid web cache deception), never reflect unkeyed headers/params (cache poisoning), version assets with hashed URLs; monitor hit ratio/origin offload.",
     "relatedTopic": "/backend/system-design/caching-layers-redis-cdn-application-level-caching"
+  },
+  "message-queue": {
+    "term": "Message Queue",
+    "eli5": "Async broker pattern: producers publish messages/jobs, consumers/workers process them later; decouples latency, failures and spikes from the request path and enables fan-out/retries. Two families: work/task queues (RabbitMQ, SQS, Celery/Sidekiq, BullMQ — a job is delivered to one competing worker, acked and removed; routing/TTL/DLQ/priorities) and event logs (Kafka, Pulsar, Kinesis — append-only partitioned retained log, consumer groups with offsets, replay, multiple independent readers). Reliability requires persistent messages + publisher confirms/acks=all, transactional outbox (no dual writes), at-least-once + idempotent consumers, retries with backoff + DLQ, lag/age monitoring, graceful shutdown; queues are not source-of-truth databases and not everything should be async.",
+    "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
+  },
+  "kafka": {
+    "term": "Apache Kafka",
+    "eli5": "Distributed, partitioned, replicated append-only event log: topics → partitions (ordered per partition, key-based routing, parallelism unit; cannot shrink, increasing can break key ordering), retention by time/size or compaction (latest per key + tombstones for changelog/state), consumer groups with offsets (`__consumer_offsets`), rebalances, pull consumers, producer batching/compression, `acks=all`+`min.insync.replicas`+`enable.idempotence` for durability, transactions/`read_committed`+offset-in-txn for EOS inside Kafka (consume-transform-produce / Streams, not DB+queue atomicity), KRaft metadata, Connect/CDC (Debezium) and Streams state stores; fits high-throughput event streams, replay/fan-out/analytics/event sourcing, not per-message TTL/routing/priority task queues.",
+    "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
+  },
+  "rabbitmq": {
+    "term": "RabbitMQ",
+    "eli5": "AMQP 0-9-1 work-queue broker: exchanges (direct/topic/fanout/headers) route to bound queues; competing consumers; messages removed after manual ack; persistent messages + durable/quorum queues (Raft HA; classic mirrored removed in 4.x) + publisher confirms for reliability; manual ack/nack, prefetch (`basic.qos`), unacked redelivery on connection loss/heartbeat; TTL + dead-letter exchange + `x-death` attempt counts for retry/backoff/DLQ (or retry queue/delayed exchange), priorities, `x-single-active-consumer`, max-length overflow, streams for replayable log use; memory/disk alarms block publishers; management API/Prometheus metrics (ready/unacked/consumers/redeliveries); fits task queues/routing/retries/background jobs; no replay of acked messages or global ordering (streams/single consumer otherwise).",
+    "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
+  },
+  "consumer-group": {
+    "term": "Consumer Group",
+    "eli5": "A set of consumers that share the work of a topic/queue: in Kafka each partition is assigned to one consumer in the group (parallelism ≤ partitions) and the group tracks its own offsets (so other groups independently read the same retained stream — fan-out vs competing consumers); members rebalance on join/leave/crash (eager vs cooperative-sticky, static membership to avoid restarts), `max.poll.interval.ms`/session timeout fencing slow consumers, commit offsets after processing (auto-commit can duplicate/lose), lag = log-end offset − committed offset. RabbitMQ equivalent = competing consumers on a queue (each message to one consumer; queue, not group, holds position).",
+    "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
+  },
+  "dead-letter-queue": {
+    "term": "Dead-Letter Queue (DLQ)",
+    "eli5": "A parking queue for messages that keep failing or are poison (invalid schema/permanent errors): after capped retries with backoff (attempt counts via RabbitMQ `x-death`/retry queue TTL+DLX, SQS `maxReceiveCount`+RedrivePolicy, Kafka retry topics + `DefaultErrorHandler`/dead-letter topic), the message moves to the DLQ with context instead of requeuing forever; permanent errors go there immediately. Requires alerts (DLQ > 0), retention long enough for response (SQS ≤14d/TTL), triage/inspection by eventId, and a replay/redrive runbook after fixing code/data (idempotent consumers absorb repeats); never silent or unmonitored.",
+    "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
   }
 }
