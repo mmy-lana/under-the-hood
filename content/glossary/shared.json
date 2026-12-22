@@ -1376,5 +1376,30 @@
     "term": "Fake Timers",
     "eli5": "Swapping the global timers and clock for a controllable one, so setTimeout and setInterval can be jumped with advanceTimersByTime and the date fixed with setSystemTime. The async advance flushes microtasks between ticks, and real timers must be restored afterwards.",
     "relatedTopic": "/frontend/testing/jest-vitest-basics-mocks-spies-stubs"
+  },
+  "playwright": {
+    "term": "Playwright",
+    "eli5": "A browser automation library and test runner that drives Chromium, Firefox and WebKit from outside the page through automation protocols. It gives fresh browser contexts per test, native parallel workers and sharding, multi-tab and multi-origin flows, role-based auto-waiting locators, network interception and a trace viewer.",
+    "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
+  },
+  "cypress": {
+    "term": "Cypress",
+    "eli5": "An E2E framework that runs tests inside the browser alongside the app, with an interactive runner, time-travel DOM snapshots, retry-able command chains, cy.intercept network stubbing, cy.session login caching and cy.origin for other origins. Chromium-family browsers and Firefox with WebKit experimental.",
+    "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
+  },
+  "browser-context": {
+    "term": "Browser Context",
+    "eli5": "An isolated browsing profile inside a browser process, with its own cookies, storage and cache. Playwright creates one per test so tests cannot leak into each other and can run in parallel cheaply.",
+    "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
+  },
+  "command-queue": {
+    "term": "Command Queue (Cypress)",
+    "eli5": "Cypress's chained API is not a promise chain: each cy command is pushed onto a queue and executed serially, re-running a query or should assertion until it passes or times out (retry-ability). That is why arbitrary awaits between commands are discouraged.",
+    "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
+  },
+  "storage-state": {
+    "term": "storageState",
+    "eli5": "Playwright's saved snapshot of cookies and localStorage from an authenticated session that a test context can start with, so tests skip the UI login and run independently. Cypress does the same with cy.session.",
+    "relatedTopic": "/frontend/testing/playwright-vs-cypress-for-e2e"
   }
 }
