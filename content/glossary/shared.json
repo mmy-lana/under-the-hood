@@ -1808,5 +1808,30 @@
     "term": "Render Tree",
     "eli5": "The tree of nodes that will actually be rendered — visible DOM elements with their computed styles, combined from DOM and CSSOM. display:none nodes are excluded, visibility:hidden nodes stay. Layout and paint work from this tree.",
     "relatedTopic": "/frontend/browser/dom-cssom-render-tree-construction"
+  },
+  "semantic-html": {
+    "term": "Semantic HTML",
+    "eli5": "Choosing the element that describes what a thing is — nav, main, button, a[href], h1-h6, ul/ol/li, table/th, label — so the browser gives role, name, state, keyboard behaviour and focus for free, and assistive tech can navigate by landmarks and headings.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria": {
+    "term": "ARIA (Accessible Rich Internet Applications)",
+    "eli5": "Attributes that add or override accessibility-tree roles, names and states — role=\"button\", aria-expanded, aria-label, aria-describedby, aria-live — for widgets HTML cannot express. It changes what is announced but adds no keyboard or focus behaviour: first rule, don't use ARIA when a native element works.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "accessibility-tree": {
+    "term": "Accessibility Tree (AX Tree)",
+    "eli5": "The browser's tree of roles, accessible names, states and values derived from the DOM and exposed to screen readers through the platform accessibility API. Native elements map into it automatically; divs without roles are generic. DevTools' Accessibility pane shows it.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "wcag": {
+    "term": "WCAG (Web Content Accessibility Guidelines)",
+    "eli5": "The W3C standard for accessibility, organised under four principles (perceivable, operable, understandable, robust) with levels A, AA, AAA. Most legal requirements target AA (2.2 is current). Automated checkers cover only part of it; manual keyboard and screen-reader testing is still required.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "screen-reader": {
+    "term": "Screen Reader",
+    "eli5": "Assistive software (VoiceOver, NVDA, JAWS, TalkBack) that reads the accessibility tree aloud and lets users navigate by headings, landmarks, links, forms and lists. It can only work with the semantics the page exposes.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
   }
 }
