@@ -3218,5 +3218,30 @@
     "term": "std::error::Error Trait",
     "eli5": "Rust's standard error trait (`Debug + Display`, `source() -> Option<&dyn Error>`; `core::error::Error` since 1.81 for no_std): the basis for error chains, downcasting (`dyn Error + 'static`), `?` conversions into `Box<dyn Error>`/anyhow, logging `{:#}`/Debug chains and `#[source]`/thiserror. Rust errors carry no stack trace by default; context chains are the 'stack'.",
     "relatedTopic": "/backend/rust/rust-s-result-t-e-vs-exceptions-in-other-languages"
+  },
+  "kotlin": {
+    "term": "Kotlin",
+    "eli5": "JetBrains' JVM language (also Android/JS/Wasm/Native): compiles to the same JVM bytecode as Java, runs on the same JDK/GC/JIT and Spring/Hibernate/Jackson stack. Adds type-level null safety (`T` vs `T?`, `?.`, `?:`), data classes, sealed interfaces + exhaustive `when`, extension functions, default/named args, no checked exceptions, properties, coroutines + Flow, Gradle Kotlin DSL. Interop with Java is seamless (platform types from Java are `T!`).",
+    "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
+  },
+  "java": {
+    "term": "Java (JVM backend)",
+    "eli5": "The default JVM language: huge hiring pool, ecosystem and legacy estates; Java 17-25 added records, sealed interfaces, switch pattern matching, text blocks, `var`, streams/Optional and virtual threads (JDK 21, Loom). Null safety only via annotations/static analysis (JSpecify/NullAway), checked exceptions remain, more verbose than Kotlin; same JVM/GC/JIT and Spring Boot stack, so mixed Java+Kotlin builds are common.",
+    "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
+  },
+  "kotlin-coroutines": {
+    "term": "Kotlin Coroutines",
+    "eli5": "Compiler + library async model: `suspend fun` compiles to a state machine taking a `Continuation`, suspending returns `COROUTINE_SUSPENDED`, dispatchers (`Default` CPU pool, `IO` up to ~64 threads, `Main`) resume it; `launch`/`async` build a structured Job tree, cancellation is cooperative, `Flow` gives cold/hot streams. Works on any JVM (and Android/KMP), explicit `suspend` colouring; not threads, not OS-level.",
+    "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
+  },
+  "virtual-threads": {
+    "term": "Java Virtual Threads (Loom)",
+    "eli5": "JDK 21+ lightweight JVM threads (JEP 444): blocking I/O parks the virtual thread by copying its stack frames to the heap and freeing the carrier thread (ForkJoinPool), so ordinary blocking code scales at thread-per-request style (`Thread.ofVirtual()`, `Executors.newVirtualThreadPerTaskExecutor()`, Spring Boot 3.2+ `spring.threads.virtual.enabled=true`). JDK 24 JEP 491 removes `synchronized` pinning; `StructuredTaskScope`/`ScopedValue` round out the model; needs JDK 21+, cancellation/Flow ergonomics are weaker than coroutines.",
+    "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
+  },
+  "ktor": {
+    "term": "Ktor",
+    "eli5": "JetBrains' Kotlin-first, coroutine-based web framework (no Spring container): `Application.module()` + `install(ContentNegotiation/StatusPages/CallLogging/CORS/Authentication/RateLimit)` + `routing { get(\"/orders/{id}\") { call.parameters; call.receive<T>(); call.respond(...) } }`; engines Netty/CIO; kotlinx.serialization DTOs; DI manual/Koin, DB Exposed/JOOQ/Hibernate; `testApplication`; Ktor client. Lightweight microservices/KMP/streaming, but lacks Spring Security/Data/Actuator/Batch equivalents.",
+    "relatedTopic": "/backend/kotlin/kotlin-for-backend-vs-plain-java"
   }
 }
