@@ -2518,5 +2518,30 @@
     "term": "JSON Schema (route validation)",
     "eli5": "A declarative JSON document describing a payload's shape. Fastify compiles per-route schemas with ajv for high-speed validation (with coercion) and uses them for response serialisation (fast-json-stringify, stripping undeclared fields) and OpenAPI generation.",
     "relatedTopic": "/backend/nodejs/express-vs-fastify-vs-nestjs-when-to-pick-which"
+  },
+  "nest-module": {
+    "term": "NestJS Module (@Module)",
+    "eli5": "A feature boundary class declaring imports (modules whose exported providers it can use), controllers, providers (services/repositories it owns) and exports (providers other modules may inject). Modules are singletons and make up the application's module tree rooted at AppModule.",
+    "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
+  },
+  "nest-controller": {
+    "term": "NestJS Controller (@Controller)",
+    "eli5": "A thin route class: @Controller('orders') plus method decorators (@Get, @Post, @Patch, @Delete) and parameter decorators (@Body, @Param, @Query, @Headers) map HTTP onto methods; it validates/delegates to providers and returns plain values or throws HttpException.",
+    "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
+  },
+  "nest-provider": {
+    "term": "NestJS Provider (@Injectable)",
+    "eli5": "A service, repository, adapter or factory that the DI container instantiates and injects through constructors. Declared in a module's providers, private to that module unless exported; default scope is a per-app singleton.",
+    "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
+  },
+  "global-module": {
+    "term": "@Global() Module",
+    "eli5": "Marks a module's exports as available everywhere without importing it — convenient for genuinely app-wide infrastructure (config, logger, database connection) but an encapsulation bypass; overuse hides the module graph and makes tests require the whole app.",
+    "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
+  },
+  "nest-request-scope": {
+    "term": "Scope.REQUEST / TRANSIENT",
+    "eli5": "Non-default NestJS provider scopes: REQUEST creates an instance per request (via a per-request context) and TRANSIENT per injection. A request-scoped provider forces every consumer up the dependency chain to be request-scoped too, adding per-request cost — keep it at the edge.",
+    "relatedTopic": "/backend/nodejs/nestjs-architecture-modules-controllers-providers-di"
   }
 }
