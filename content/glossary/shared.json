@@ -2033,5 +2033,35 @@
     "term": "Design Tokens",
     "eli5": "Named design decisions — colour roles, spacing, radii, type — held as variables instead of hardcoded values. Two tiers (primitive palette and semantic roles) let a theme rebind semantic tokens only, so components written against roles re-theme automatically.",
     "relatedTopic": "/frontend/css/css-custom-properties-for-theming"
+  },
+  "container-query": {
+    "term": "Container Query (@container)",
+    "eli5": "A CSS rule that styles elements based on the size of their nearest query container rather than the viewport. The same component adapts whether it sits in a narrow sidebar or a wide hero, declared with container-type and queried with @container.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "media-query": {
+    "term": "Media Query (@media)",
+    "eli5": "A CSS rule conditioned on viewport, device or user preferences — width breakpoints, orientation, prefers-color-scheme, prefers-reduced-motion. It is global to the page, so reusable components cannot adapt to the space they are placed in.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "container-type": {
+    "term": "container-type",
+    "eli5": "Declares an element as a query container for containment: inline-size queries only the width axis, size both axes, normal none. It establishes the container query context the nearest ancestor lookup resolves against and enforces containment on that axis.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "breakpoint": {
+    "term": "Breakpoint",
+    "eli5": "A width threshold at which a layout changes (often via a media query). Viewport breakpoints must be coordinated across pages and reusable components; container queries move that decision into the component's own container width instead.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "cqi": {
+    "term": "Container Query Units (cqi, cqw…)",
+    "eli5": "Length units relative to a query container: cqi is 1% of its inline size (width in horizontal writing), cqw/cqh are 1% of width/height, cqmin/cqmax take the smaller/larger axis. They let type and spacing scale with the component's own width.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
+  },
+  "container-name": {
+    "term": "container-name",
+    "eli5": "Gives a container a name so a nested @container query can target a specific ancestor container rather than the nearest one. It matters when an outer component container and an inner one both exist.",
+    "relatedTopic": "/frontend/css/container-queries-vs-media-queries"
   }
 }
