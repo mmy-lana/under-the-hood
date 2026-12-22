@@ -1,0 +1,119 @@
+{
+  "id": "computed-properties-vs-watchers-in-vue",
+  "title": "Computed properties vs watchers in Vue",
+  "category": "frontend",
+  "subcategory": "vue",
+  "versionContext": "Vue 3.4+ (computed, watch, watchEffect, watcher flush timing)",
+  "lastUpdated": "2026-12-08",
+  "tags": [
+    "vue",
+    "computed",
+    "watch",
+    "watchers",
+    "reactivity",
+    "derived-state",
+    "side-effects",
+    "composition-api"
+  ],
+  "prerequisites": [
+    "Vue reactivity: ref and reactive values and the effects that read them",
+    "computed caches on dependency change; watch subscribes explicitly",
+    "Side effects: anything outside the application's data",
+    "Composition API basics: script setup and ref"
+  ],
+  "progressiveExplaining": {
+    "eli5": "A kitchen has two kinds of helper. The first is a calculator: you give it the numbers, it gives you the answer, and if you change one of the numbers it quietly recalculates when you ask again — it never does anything else. The second is a lookout: it watches one thing and when that thing changes it goes and does something out in the world — starts a delivery, calls the warehouse, writes in the logbook. A well-run kitchen uses the calculator for every answer that can be worked out from what is already on the bench, and a lookout only for the things that genuinely need someone to walk outside. The classic mistake is to get a lookout to watch a number just to write the calculated answer on another sheet of paper: the answer could have been a calculator, and now there is a second sheet that can be out of date and shows a wrong value for one moment before it catches up.",
+    "junior": "A [[vue-computed|computed property]] is a cached derivation: computed(() => first.value + ' ' + last.value) or a computed option returns a ref whose value is recalculated only when its tracked dependencies change, and only when someone reads it. Use computed for anything that can be calculated from existing state: full names, totals, filtered lists, whether a form is valid. A [[vue-watch|watcher]] runs a function in response to a change: watch(source, (newValue, oldValue) => { ... }) is lazy and explicit about what it watches, while [[watch-effect|watchEffect]](() => { ... }) runs immediately and tracks whatever reactive values its body reads. Use watchers for side effects: making a request, writing to localStorage, calling an imperative DOM API, logging analytics. Three habits follow. Do not use a watcher to copy a derived value into another ref — a computed replaces that whole pattern and removes the extra render and the window where the two disagree. Do not use a computed for an async call or a side effect; a computed must be a pure function of its dependencies. Choose sources carefully: a watcher on a ref fires when .value is reassigned, a watcher on a reactive object is deep, and a getter like () => user.name watches only that path. Both are cleaned up automatically when created in script setup, and a watcher with an async callback should cancel its previous request in a cleanup function.",
+    "senior": "Choosing between them is a design decision about which values are derived and which actions are external. If a value can be computed from state, it should be a computed — one source of truth, no synchronisation, no ordering problem, cached reads, and a dependency graph Vue maintains for you, which also means a computed is a value a template, another computed or a watcher can read. A watcher is for the things a pure function cannot do: synchronising a form to storage, firing a search request on a debounced change, scrolling an element after data renders, or reacting to a route change. Using a watcher to write derived state is the most common Composition API anti-pattern: it needs an extra ref, a flush cycle and an immediate option to be right, produces a rendered frame where the derived ref is stale, and can loop if the write feeds back into the watch source. Watchers have subtleties worth knowing because they are where async bugs live. A watcher's callback receives the new and old values, but for objects they are the same reference when deep is on; a default flush of pre runs the callback before the component's DOM updates, while flush: 'post' runs after the DOM is in place, which matters if the callback measures or focuses; watchEffect runs immediately and tracks dynamic dependencies, so the set of things it watches can change as the code branches; and the cleanup function passed to the callback (or onWatcherCleanup) is the place to abort an in-flight request so a slow earlier response cannot overwrite a newer one. Watchers created inside setup are automatically stopped when the component unmounts, but a watcher created later needs its stop handle called. Computed values can be writable with a getter/setter pair, which is the clean way to expose a derived value to v-model; and like anything tracked, a computed should not contain side effects or async work, because its evaluation timing is controlled by whoever reads it, not by the code that wrote it.",
+    "underTheHood": "A computed is a ComputedRefImpl wrapping a lazy ReactiveEffect with a dirty flag: reading its value checks the flag, and only if a dependency changed since the last read does it re-run the getter and replace the cached value; each dependency has a version counter, so a dirty computed that is never read costs nothing, and reading it many times in one render recalculates once. When a dependency changes, Vue marks the computed dirty and propagates the notification to the effects and computeds that depend on it, which is why a computed can sit in the dependency graph like a normal ref. A watcher is an effect with a scheduler and a small state machine: the source is normalised into a getter — a ref becomes () => ref.value, a reactive object gets a deep traverse walk, a getter function is called as-is, an array of sources becomes a combined getter — and the effect re-runs that getter when its dependencies change; the old and new values are compared with Object.is (traversed values never match, which is why deep watchers always fire), and the callback runs only when they differ or with immediate: true. The callback schedule follows flush: pre jobs are queued before the component's update job, post jobs after it, and sync runs inline — the scheduler uses the same job queue as the render effects, which is how ordering between a watcher and the DOM update is decided. Cleanup is an array of callbacks registered during a watcher's run and invoked before the next run and when the watcher stops; watchers created in a component's setup are owned by the component's effect scope and stop at unmount, while a detached watcher must be disposed through its stop handle or it keeps watching forever."
+  },
+  "rosettaStone": {
+    "react": "useMemo is React's computed: cache the result of a calculation until the dependencies change, with the dependency list written by hand. useEffect is React's watcher: run a side effect when listed values change and clean it up afterwards, with the same warning against using an effect to derive state that render can just compute.",
+    "angular": "A computed signal is the derivation: it recalculates lazily when a signal it read changes. effect() is the watcher: it runs after the component renders and tracks the signals read inside it, and the Angular guidance is the same — derive with computed, use an effect only to touch something outside Angular.",
+    "vue": "computed returns a cached derived ref that recalculates lazily; watch runs a callback when an explicit source changes; watchEffect runs immediately and tracks whatever it reads. Use computed for derived values and watch only for side effects, with cleanup for async work and flush timing when the callback touches the DOM.",
+    "svelte": "$derived is the computed: it recalculates when the values it reads change, lazily and without a dependency list. $effect is the watcher: it runs after the DOM updates, tracks its reads, and returns a cleanup function for teardown — the same split between deriving and external action."
+  },
+  "codeComparison": {
+    "title": "Watching a value to copy it into another ref vs computing it and watching only the side effect",
+    "summary": "The first version watches the filter to write the filtered list into a second ref, then watches that ref for the request, so every keystroke runs two watchers and renders a frame where the list is stale. The second derives the filtered list with a computed and uses a single watcher with a cleanup for the request that genuinely goes outside.",
+    "legacyOrBad": {
+      "label": "Watchers used as a synchronisation pipeline",
+      "snippet": "watch(filter, (f) => { filtered.value = items.value.filter(...) }) // ❌ derived state via watch\nwatch(filtered, (list) => fetchResults(list))                  // ❌ second watcher, stale frame",
+      "fullFile": {
+        "filename": "search-bad.ts",
+        "language": "typescript",
+        "code": "// ❌ OLD: a watcher writes a derived value into another ref, then a second\n// watcher reacts to that — two steps and a render where the list is stale.\nimport { ref, watch } from 'vue';\n\nexport function useSearchBad(initial: string) {\n  const query = ref(initial);\n  const items = ref<Item[]>([]);\n  const filtered = ref<Item[]>([]); // ❌ derived state that should not exist\n\n  watch(query, (value) => {\n    // ❌ copies a derived value into another ref; reactive and instant in\n    //    code, but the render that reads filtered can happen before this runs\n    filtered.value = items.value.filter((item) =>\n      item.name.toLowerCase().includes(value.toLowerCase())\n    );\n  });\n\n  watch(filtered, (list) => {\n    // ❌ a second watcher fires a request for every keystroke, with no\n    //    debounce and no cancellation, so slow responses arrive out of order.\n    void fetch('/api/search?n=' + list.length).then((res) => res.json());\n  });\n\n  // ❌ And a classic watcher loop waiting to happen: watching a ref and then\n  //    writing back into the same ref from inside the callback.\n  watch(query, (value) => {\n    if (value.trim().length > 20) query.value = value.trim();\n  });\n\n  return { query, items, filtered };\n}\n\ninterface Item { id: string; name: string }"
+      }
+    },
+    "modernOrGood": {
+      "label": "Computed for the derived list, one watcher with debounce and cleanup",
+      "snippet": "const filtered = computed(() =>\n  items.value.filter((i) => i.name.includes(query.value)) // ✅ cached, no copy\n);\nwatch(query, async (q, _, onCleanup) => {\n  const c = new AbortController(); onCleanup(() => c.abort()); // ✅ cancels the old request\n}, { flush: 'post' });",
+      "fullFile": {
+        "filename": "search-good.ts",
+        "language": "typescript",
+        "code": "// ✅ NEW: derived values are computed, and the only watcher is the one\n// that performs a real external action, with cleanup for the stale request.\nimport { ref, reactive, computed, watch } from 'vue';\n\nexport function useSearchGood(initial: string) {\n  const query = ref(initial);\n  const items = ref<Item[]>([]);\n  const error = ref<string | null>(null);\n\n  // ✅ Derived, cached, no second ref: the filtered list is a pure function of\n  //    state that any template or computed can read without synchronisation.\n  const filtered = computed(() =>\n    items.value.filter((item) =>\n      item.name.toLowerCase().includes(query.value.toLowerCase())\n    )\n  );\n\n  // ✅ A watcher for the effect that is genuinely external: fetch on change,\n  //    debounce it, and abort the previous request in the cleanup.\n  let timer: ReturnType<typeof setTimeout> | undefined;\n  watch(\n    query,\n    (value, _old, onCleanup) => {\n      const controller = new AbortController();\n      onCleanup(() => {\n        clearTimeout(timer);\n        controller.abort(); // ✅ a newer query cancels the previous request\n      });\n      timer = setTimeout(async () => {\n        try {\n          const res = await fetch('/api/search?q=' + encodeURIComponent(value), {\n            signal: controller.signal\n          });\n          items.value = (await res.json()) as Item[];\n        } catch (caught) {\n          if (caught instanceof Error && caught.name !== 'AbortError') {\n            error.value = caught.message;\n          }\n        }\n      }, 300);\n    },\n    { flush: 'post', immediate: false }\n  );\n\n  // ✅ A component-level effect that must run immediately uses watchEffect\n  //    and registers cleanup the same way:\n  watchEffect((onCleanup) => {\n    const onKey = (event: KeyboardEvent) => {\n      if (event.key === 'Escape') query.value = '';\n    };\n    window.addEventListener('keydown', onKey);\n    onCleanup(() => window.removeEventListener('keydown', onKey)); // ✅ removed\n  });\n\n  // ✅ computed is read-only unless a setter is provided, which is how a\n  //    derived value can still back a v-model:\n  const linked = computed({\n    get: () => query.value.trim(),\n    set: (value: string) => (query.value = value)\n  });\n\n  return { query, items, error, filtered, linked };\n}\n\n// ✅ Both watchers are created inside setup, so they stop when the component\n// unmounts. A watcher created in an async callback returns a stop handle that\n// must be called explicitly.\n\ninterface Item { id: string; name: string }"
+      }
+    }
+  },
+  "interviewGotchas": [
+    {
+      "question": "When do you use a computed property and when a watcher?",
+      "contextIntro": "The core question, and the strong answer frames it as deriving a value versus performing an action outside the state.",
+      "detailedAnswer": "A computed is for a value that can be worked out from other reactive state: it is lazy, cached until one of its dependencies changes, and pure, so it belongs to anything derived such as a full name, a total, a filtered list or whether a form is valid. A watcher is for an effect that happens when something changes: a request, localStorage, an imperative DOM call, analytics, or a synchronisation with something Vue does not track. The tests are simple: if the result is a value, compute it; if it is an action in the world, watch it. A computed should never perform a side effect or be async, and a watcher should never be used to copy a derived value into another ref, because that value could have been a computed and the copy introduces a stale frame and a second thing to keep in sync. watchEffect is the shorthand for a watcher that should run immediately and track whatever it reads, typically for a setup or teardown of something external.",
+      "trapWarning": "The junior answer is that computed is for state and watch is for state too, just with a callback, with no rule about derivation versus side effect. The second trap is putting a fetch inside a computed to get lazy loading, when a computed must be synchronous and pure. The third is watching a value to assign it to another ref that the template displays, which is the classic case that a computed replaces with less code and no glitch."
+    },
+    {
+      "question": "Why is watching a value just to assign it into another ref considered an anti-pattern?",
+      "contextIntro": "A design question about synchronisation versus derivation, and the answer should name both the extra render and the feedback risk.",
+      "detailedAnswer": "The value being assigned can be calculated from its sources, so a computed expresses it directly without a second piece of state. Writing it through a watcher means the derived ref only updates after the watcher callback runs, so there is a moment — and a rendered frame — where the template or another computed reads the old value while the source is already new. Add immediate to cover the first value and the watcher starts behaving like a synced copy, but the sync still has to be maintained by hand, and if the callback also writes to something the watch source depends on it creates a loop. The computed version has one source of truth, is cached, and its dependants are notified as part of the same flush. A watcher remains right when the effect is external and cannot be derived — a request, storage writes, focus management — and the derived values that feed it should still be computed.",
+      "trapWarning": "The junior answer is that watchers are how Vue makes things reactive, which confuses reactivity with notification. The second trap is fixing the glitch by adding immediate and a flush option to the watcher instead of computing the value, which leaves two sources of truth. The third is putting the watch and the assignment in an effect scope and assuming that removes the staleness, when it only changes lifetime."
+    },
+    {
+      "question": "What does flush control on a watcher, and when does a watcher's cleanup function run?",
+      "contextIntro": "A mechanics question about Vue's scheduler and watcher lifetime that catches people who always use the default flush.",
+      "detailedAnswer": "flush controls when the watcher callback runs relative to the component's own update. The default pre runs the callback before the component's DOM update, in the same queue that batches reactivity work, so the component re-render sees any state the callback changed. flush: 'post' queues the callback after the DOM has been updated, which is what measuring, focusing or scrolling an element needs; watchPostEffect is the shorthand. flush: 'sync' runs the callback immediately on every change, skipping batching, which is rarely needed and can cause extra work or synchronisation loops. The cleanup function passed as the third argument to the callback, or registered with [[watcher-cleanup|onWatcherCleanup]], runs before the watcher is re-triggered and when the watcher is stopped, so an in-flight request can be aborted or a timer cleared before the next run. Watchers created synchronously inside setup or a composable called from setup are owned by the component's effect scope and stop on unmount; a watcher created later returns a stop handle that must be called.",
+      "trapWarning": "The junior answer is that pre and post are about debounce timing, when both are about placement relative to the DOM update. The second trap is using flush: 'sync' to make a value current for the next line of code, which can fire the callback on every intermediate write and cause loops. The third is expecting cleanup to run only on unmount, when it also runs before each re-execution — that is where cancelling the previous async request belongs."
+    },
+    {
+      "question": "When does a watcher actually fire, and why does watching a reactive object behave differently from watching a ref?",
+      "contextIntro": "A source-shape question about deep versus shallow watching that separates people who have read the rules from those who have only watched primitives.",
+      "detailedAnswer": "The source determines what is tracked: watching a ref fires when .value is reassigned (reading or mutating inside the object is not tracked unless deep: true), watching a getter such as () => user.name tracks exactly the properties the getter reads, and watching a reactive object traverses it deeply and fires on nested mutations. The old and new values passed to the callback are the same object reference for deep and reactive sources, so a watcher that needs the previous value of an object has to copy it itself; and a watcher only invokes the callback when the tracked value changed according to Object.is, except that deep traversal makes any nested change count. An array of sources fires when any of them changes, with the new and old values as arrays. For a big object, watching a getter over the specific fields used is cheaper than deep watching the whole structure.",
+      "trapWarning": "The junior answer is that watch always deep-watches, so mutating an object inside a ref would fire it, when reassigning a ref only tracks .value without deep: true. The second trap is expecting the old value to be a snapshot of the previous object, when for deep watchers it is the same object already mutated. The third is deep watching a large list or store and wondering why every small change costs so much."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "A template shows a filtered list derived from items and a search term. Which is the best implementation?",
+      "options": [
+        "A watcher on the search term that assigns the filtered list to a ref",
+        "A computed that filters items by the search term",
+        "A watcher on items and on the search term that both push into an array",
+        "A method called from the template on every render"
+      ],
+      "correctIndex": 1,
+      "explanation": "The filtered list is a pure function of items and the term, so a computed caches it, updates in the same flush and cannot go stale; no second state is needed. Watchers add synchronisation and staleness, pushing into an array is stateful and duplicative, and a template method runs on every render with no caching."
+    },
+    {
+      "question": "watch(() => user.name, () => {...}) versus watch(user, () => {...}) where user is reactive. What is the difference?",
+      "options": [
+        "The first tracks only user.name and fires when it changes; the second deep-watches the whole reactive object",
+        "They are identical because user is reactive either way",
+        "The first is shallow so it never fires",
+        "The second only fires when the whole object is reassigned"
+      ],
+      "correctIndex": 0,
+      "explanation": "A getter watcher tracks exactly the properties it reads, so it fires only when user.name changes; watching a reactive object traverses it deeply and fires on any nested mutation, which is more expensive. Watching a ref that holds the object (rather than a reactive object) would fire only when .value is reassigned unless deep is set."
+    },
+    {
+      "question": "A watcher callback starts a fetch and the user types quickly. What is the correct way to avoid an older response overwriting a newer one?",
+      "options": [
+        "Use flush: 'sync' so callbacks run in order",
+        "Use immediate: true so the first request starts at once",
+        "Register a cleanup with the callback's onCleanup that aborts the previous request or clears the timer",
+        "Watch the result array instead so the request only runs when data arrives"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cleanup runs before the watcher runs again and when it stops, so aborting the previous AbortController or clearing the pending timer there prevents a stale response from landing. Sync flush makes ordering worse rather than cancelling, immediate only affects the first run, and watching the result would create the very feedback loop the cleanup avoids."
+    }
+  ]
+}

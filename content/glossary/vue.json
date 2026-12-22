@@ -98,5 +98,25 @@
     "term": "Patch Flags",
     "eli5": "Compiler hints attached to Vue's compiled render function that say what kind of thing can change in a node — text, class, props — so the runtime patch checks only those and skips the rest explicitly.",
     "relatedTopic": "/frontend/vue/vue-s-reactivity-system-vs-react-s-virtual-dom-diffing"
+  },
+  "vue-computed": {
+    "term": "computed (Vue)",
+    "eli5": "Vue's cached derivation: it recalculates only when a reactive value it read changes, and only when something reads it. It should be a pure function of its dependencies — no side effects, no async — and is read-only unless a setter is provided.",
+    "relatedTopic": "/frontend/vue/computed-properties-vs-watchers-in-vue"
+  },
+  "vue-watch": {
+    "term": "watch() (Vue)",
+    "eli5": "Vue's explicit watcher: watch(source, (newValue, oldValue) => {}). The source can be a ref, a getter, a reactive object (deep by default) or an array of them; the callback runs on change and can register cleanup for the next run.",
+    "relatedTopic": "/frontend/vue/computed-properties-vs-watchers-in-vue"
+  },
+  "watch-effect": {
+    "term": "watchEffect",
+    "eli5": "A watcher that runs immediately and tracks whatever reactive values its body reads, re-running when any of them changes. It is for effects with no single explicit source, such as registering a listener or reading state in branches.",
+    "relatedTopic": "/frontend/vue/computed-properties-vs-watchers-in-vue"
+  },
+  "watcher-cleanup": {
+    "term": "Watcher Cleanup",
+    "eli5": "The function registered through the callback's third argument or onWatcherCleanup that runs before the watcher fires again and when it stops. It is where an in-flight request is aborted or a timer cleared so an older effect cannot land late.",
+    "relatedTopic": "/frontend/vue/computed-properties-vs-watchers-in-vue"
   }
 }
