@@ -1833,5 +1833,35 @@
     "term": "Screen Reader",
     "eli5": "Assistive software (VoiceOver, NVDA, JAWS, TalkBack) that reads the accessibility tree aloud and lets users navigate by headings, landmarks, links, forms and lists. It can only work with the semantics the page exposes.",
     "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "role-attribute": {
+    "term": "role Attribute",
+    "eli5": "Sets what a custom element is announced as — role=\"button\", role=\"dialog\", role=\"tab\", role=\"status\". It changes the accessibility tree's role only: keyboard behaviour, focus and state still have to be implemented or come from the native element.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria-label": {
+    "term": "aria-label",
+    "eli5": "Provides an element's accessible name when no visible text does — for example an icon-only button. It overrides other naming sources, so it must match visible text where there is any (label-in-name) and should not be used on non-interactive generic elements.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria-expanded": {
+    "term": "aria-expanded",
+    "eli5": "A state attribute on a button or disclosure control saying whether the thing it controls is open (\"true\") or closed (\"false\"). It must be kept in sync with the visual state or screen readers announce the wrong thing.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria-live": {
+    "term": "aria-live",
+    "eli5": "Marks a region as live so changes inside it are announced — polite waits for a pause, assertive interrupts. Use it on a small dedicated status element for async messages (role=\"status\" implies polite), not on large existing content.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria-describedby": {
+    "term": "aria-describedby",
+    "eli5": "Points an element at another element's id to use its text as the accessible description — typically a hint or an error message next to a field. It adds description without changing the field's name or visible label.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
+  },
+  "aria-hidden": {
+    "term": "aria-hidden",
+    "eli5": "Removes an element from the accessibility tree — decorative icons and repeated content — but not from the tab order or the DOM. Putting it on something focusable creates an invisible tab stop, so pair it with focus management or hide the real element.",
+    "relatedTopic": "/frontend/accessibility/semantic-html-and-why-divs-for-everything-hurts"
   }
 }
