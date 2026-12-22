@@ -3018,5 +3018,30 @@
     "term": "JIT (PHP 8)",
     "eli5": "A DynASM-based tracing JIT bolted onto the Zend VM: hot function/loop traces are compiled to machine code with runtime type guards and deopt to the interpreter. Needs OPcache + `jit_buffer_size`; gains 10-30% on CPU-heavy kernels and long-running workers/CLI, but marginal on short FPM web requests (traces rarely warm; I/O-bound). Not comparable to AOT (Go/Rust) or JVM/V8's tiered JIT.",
     "relatedTopic": "/backend/laravel/why-php-s-reputation-lags-its-actual-modern-performance"
+  },
+  "goroutine": {
+    "term": "Goroutine",
+    "eli5": "A lightweight user-space thread managed by the Go runtime: starts with a ~2KB growable stack, multiplexed onto OS threads (M) by the GMP scheduler, created with `go f(...)`. Cheap to create thousands; blocks are handled by parking the goroutine and running another. Communicates via channels (share memory by communicating).",
+    "relatedTopic": "/backend/go/goroutine-scheduler-gmp"
+  },
+  "channel": {
+    "term": "Go Channel (`chan T`)",
+    "eli5": "A typed, thread-safe FIFO queue for goroutine communication and synchronisation: unbuffered channels rendezvous send/receive; buffered channels (`make(chan int, 3)`) hold N items; closing signals completion; implemented as an `hchan` struct with a mutex and wait queues of parked goroutines.",
+    "relatedTopic": "/backend/go/channel-hchan-mutex"
+  },
+  "gmp-scheduler": {
+    "term": "GMP Scheduler",
+    "eli5": "Go's goroutine scheduler: G = goroutine (2KB growable stack), M = OS thread, P = processor (logical CPU with a local run queue); work-stealing between Ps, sysmon thread for preemption/netpoll, netpoller (epoll/kqueue) parks goroutines on I/O without blocking threads; GOMAXPROCS controls parallel Ps.",
+    "relatedTopic": "/backend/go/goroutine-scheduler-gmp"
+  },
+  "select-statement": {
+    "term": "select Statement",
+    "eli5": "Go's multiplexer over channel operations: `select { case v := <-ch1: ... case ch2 <- x: ... default: ... }` waits for whichever case can proceed, picks randomly if several are ready, and with `time.After`/`ctx.Done()` implements timeouts and cancellation.",
+    "relatedTopic": "/backend/go/channel-hchan-mutex"
+  },
+  "hchan": {
+    "term": "hchan",
+    "eli5": "The runtime struct behind a Go channel: buffer pointer, element size/count (qcount, dataqsiz), sendq/recvq FIFO wait queues of parked goroutines (sudog), a mutex and close flag. Send/receive fast paths bypass the lock when a waiter is already queued or the ring buffer has room (chanhchan/chansend/chansend1).",
+    "relatedTopic": "/backend/go/channel-hchan-mutex"
   }
 }
