@@ -203,5 +203,36 @@
       "svelte": "an initial $state value set once in the script"
     },
     "relatedTopic": "/frontend/react/usereducer-vs-usestate"
+  },
+  "context": {
+    "term": "Context (React)",
+    "eli5": "React's built-in way to pass a value down a component tree without threading it through every prop. A provider at the top publishes the value and any descendant can read it, but it is not a selector store: when the value changes, every consumer re-renders.",
+    "equivalents": {
+      "angular": "an injectable service (hierarchical injector) or a signal in it",
+      "vue": "provide and inject, or a shared composable",
+      "svelte": "createContext and getContext",
+      "vanilla": "a module-level shared value or event"
+    },
+    "relatedTopic": "/frontend/react/context-propagation-bailout"
+  },
+  "use-context": {
+    "term": "useContext",
+    "eli5": "The hook that reads a context's current value inside a component. It records a dependency on that context, so a change to the provider's value always re-renders the component, even if it only reads one field.",
+    "relatedTopic": "/frontend/react/context-propagation-bailout"
+  },
+  "context-splitting": {
+    "term": "Context Splitting",
+    "eli5": "Splitting one big context into several small ones — for example a state context and a dispatch context — so consumers only re-render when the part they read actually changes. It is the main structural fix for context re-render cost.",
+    "relatedTopic": "/frontend/react/context-propagation-bailout"
+  },
+  "context-dependency": {
+    "term": "Context Dependency",
+    "eli5": "The record React attaches to a component when it reads a context, so a provider value change can find it without walking the tree. React uses it to decide which components must re-render after a value update.",
+    "relatedTopic": "/frontend/react/context-propagation-bailout"
+  },
+  "context-propagation": {
+    "term": "Context Propagation",
+    "eli5": "The step where a provider whose value changed walks its descendants and marks every consumer with the new update lane. It is why context has no selector subscriptions: a changed value marks all consumers, not only those that care.",
+    "relatedTopic": "/frontend/react/context-propagation-bailout"
   }
 }
