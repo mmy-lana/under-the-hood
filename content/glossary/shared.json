@@ -3398,5 +3398,30 @@
     "term": "BFF (Backend-for-Frontend / Token Handler)",
     "eli5": "A same-origin backend that sits between the browser and APIs: the browser holds only a `__Host-` HttpOnly session cookie (+ CSRF token); the BFF stores OAuth access/refresh tokens server-side (encrypted Redis/DB), refreshes them server-side, calls APIs and renders/relays responses. Tokens never reach JavaScript (XSS can't exfiltrate long-lived tokens); logout/revocation instant (delete session + revoke refresh family); avoids third-party cookie/CORS credential issues for SPAs; OWASP-recommended for SPAs using OIDC. Costs: a stateful session store/hop and OAuth client complexity in the BFF.",
     "relatedTopic": "/backend/system-design/session-based-auth-vs-token-based-auth"
+  },
+  "sql": {
+    "term": "SQL / Relational Database",
+    "eli5": "Tables with typed columns, rows, primary/foreign keys, constraints (UNIQUE/CHECK/NOT NULL), joins, aggregates, window functions, indexes (B-tree/GIN), a cost-based planner and ACID transactions (MVCC snapshots; isolation levels; WAL durability; async read replicas). PostgreSQL/MySQL/SQLite; Postgres adds JSONB+GIN, full-text search, arrays, upserts, RLS, partitioning, logical replication/CDC, extensions (pgvector/PostGIS/Citus). Default system of record for relational, transactional, ad-hoc-queried business data.",
+    "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
+  },
+  "nosql": {
+    "term": "NoSQL (database families)",
+    "eli5": "Specialised non-relational stores trading joins/transactions/ad-hoc queries for a specific requirement: document (MongoDB/Firestore: flexible JSON docs, schema-on-read/app-validated, sharding; multi-doc transactions exist with limits), key-value (Redis in-memory; DynamoDB PK/SK single-table, GSIs, serverless capacity, streams), wide-column (Cassandra/ScyllaDB: query-first, tunable consistency, massive writes, LWW), columnar OLAP (ClickHouse/BigQuery/Snowflake), search (Elasticsearch/Lucene), graph (Neo4j), time-series, vector DBs. 'No schema' really means app-enforced schema; consistency/transaction guarantees vary per family.",
+    "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
+  },
+  "cap-theorem": {
+    "term": "CAP Theorem (and PACELC)",
+    "eli5": "CAP: under a network partition a distributed store must choose Consistency (fail/block some requests to avoid stale data) or Availability (answer, possibly stale). PACELC adds: even without partitions you trade Latency vs Consistency — strong cross-region consistency costs quorum round trips (Spanner TrueTime/commit-wait, Raft consensus), while eventual reads (DynamoDB default/GSIs, Cassandra LOCAL_QUORUM, async replicas, caches) are fast but stale. Consistency is per operation: strong for money/stock/inventory; eventual for search, feeds, analytics.",
+    "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
+  },
+  "denormalization": {
+    "term": "Denormalization",
+    "eli5": "Deliberately duplicating/storing redundant data (precomputed totals, embedded copies, duplicated columns) to make reads faster/avoid joins, at the cost of update fan-out/inconsistency risk — start normalised in a relational DB and denormalise only for measured read hot paths; in document/key-value/wide-column stores denormalisation (embedding/copying/query-first tables) is the default design, so writes must update all copies atomically/in order.",
+    "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
+  },
+  "sharding": {
+    "term": "Sharding",
+    "eli5": "Horizontal partitioning of data across nodes by a shard key (hash/range). Solves single-node write/storage limits but breaks across-shard joins/transactions/aggregations (app-side scatter-gather, 2PC/outbox) and risks hot shards from monotonic keys (time-ordered IDs) — salt/hash/high-cardinality composite keys; rebalancing/migrations needed. Prefer indexes, replicas, caching, partitioning, Citus/NewSQL before manual sharding; NoSQL stores shard automatically (DynamoDB partitions/cassandra tokens) only once keys/access patterns are designed right.",
+    "relatedTopic": "/backend/system-design/sql-vs-nosql-when-each-actually-wins"
   }
 }
