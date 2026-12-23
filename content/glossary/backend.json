@@ -223,5 +223,30 @@
     "term": "SLI / SLO / Error Budget",
     "eli5": "SLI = user-relevant measurement (success ratio, % requests <300ms, freshness); SLO = target over window (e.g. 99.9%/30d); error budget = allowed bad fraction (0.1%, ~43m/month). Alert on error-budget burn rate with multiwindow rules (14.4×/1h + 5m → page; 6×/6h/30m → ticket; 1×/3d → review), not causes (CPU) — symptom-based paging only, runbook+owner+dashboard links, Alertmanager grouping/inhibition/silences/no-data. Include synthetic/external probes (LB/CDN/DNS/TLS failures not visible server-side); define good/total precisely (exclude client 4xx carefully); budget policy gates risky deploys/flags; review postmortems.",
     "relatedTopic": "/backend/system-design/logging-monitoring-observability"
+  },
+  "base62": {
+    "term": "Base62 Encoding",
+    "eli5": "Encoding integers using 62 alphanumeric chars (0-9, A-Z, a-z): 7 chars = 62^7 ≈ 3.5 trillion codes; 64-bit IDs encode to ~11 chars. URL-safe (no +/-/_), compact; used for short codes, IDs, shard routing. Sequential base62 is predictable/enumerable → shuffle or encrypt/permute (Feistel) for opaque codes; random base62 from CSPRNG needs unique-constraint collision handling; modulo bias avoided via rejection sampling; alphabet ordering/case-sensitivity affects usability.",
+    "relatedTopic": "/backend/system-design/designing-a-url-shortener"
+  },
+  "snowflake-id": {
+    "term": "Snowflake ID",
+    "eli5": "64-bit distributed ID: timestamp (41 bits ms) + worker/datacenter (10 bits) + sequence (12 bits) → roughly time-ordered unique IDs across nodes without coordination (~4096/ms per node), decode to ~11-char base62. Needs clock-skew handling (wait/reject backwards clock), node-ID assignment (config/ZooKeeper/etcd/cloud), and time-order reveals creation time/guessability → encrypt/permute if codes must be opaque; alternatives ULID (48-bit ms + 80 random), TSID, DB/Redis range sequences (KGS); timestamp bits too short for very long lives? plan epoch/custom epoch.",
+    "relatedTopic": "/backend/system-design/designing-a-url-shortener"
+  },
+  "key-generation-service": {
+    "term": "Key Generation Service (KGS)",
+    "eli5": "Standalone service that pre-generates unique short codes and hands them out in ranges (e.g. 1k–10k keys per lease) via etcd/ZooKeeper counter/Redis INCR/DB `UPDATE ... RETURNING step`; shortener instances draw from memory → no per-request coordination, no collision check on write, shuffled keys make codes non-sequential. Crashes waste unused keys (acceptable) — never reuse keys to avoid collisions; marks used keys in trash/never-reissue; persistence/availability of KGS critical (or fallback random+unique retry); monitor buffer low/exhaustion.",
+    "relatedTopic": "/backend/system-design/designing-a-url-shortener"
+  },
+  "short-code": {
+    "term": "Short Code",
+    "eli5": "The unique short string identifying a short link (e.g. base62 7 chars ≈ 3.5T space; random CSPRNG or sequential-encoded/permuted or KGS). Requirements: uniqueness (DB UNIQUE/atomic claim/ON CONFLICT retry; custom alias reserved/validated), unguessability for private links (≥48–64 bits entropy; avoid sequential/plain timestamps), URL-safe charset, length bounded, no confusion with reserved paths/API routes, case sensitivity policy; codes are public identifiers, not secret tokens unless signed/authenticated; expiry/takedown status tied to code; never reuse expired codes.",
+    "relatedTopic": "/backend/system-design/designing-a-url-shortener"
+  },
+  "clickhouse": {
+    "term": "ClickHouse (Analytics Store)",
+    "eli5": "Column-oriented OLAP database for fast aggregations over huge event volumes (clicks, logs, metrics): MergeTree tables sorted by ORDER BY key + sparse index, columnar compression, vectorized execution, materialized views for rollups, batch/async inserts from Kafka/streams, TTL/partition retention, ReplacingMergeTree dedupe (event_id); SQL. Not OLTP (no point updates/transactions/row lookups); in URL shortener, stores async click events keyed (code, ts) for top-links/geo/referrer dashboards while redirects stay on cache/KV; alternatives BigQuery/Snowflake/Redshift/DuckDB; cost/retention tiers; never block request path on ingest.",
+    "relatedTopic": "/backend/system-design/designing-a-url-shortener"
   }
 }
