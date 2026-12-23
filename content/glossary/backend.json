@@ -23,5 +23,30 @@
     "term": "Transactional Outbox",
     "eli5": "Dual-write fix: in ONE local DB transaction write business state + outbox row (`topic, payload, eventId, idempotencyKey`); a relay/worker polls (`FOR UPDATE SKIP LOCKED`) or CDC reads WAL/logical replication and publishes/calls external systems with confirms and deterministic idempotency keys, marking sent; at-least-once delivery → consumers dedupe by eventId; retries reuse the same provider key; no network calls inside DB transactions; backlog/lag alerts + DLQ; exactly-once effect via at-least-once + idempotency + reconciliation.",
     "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  },
+  "vertical-scaling": {
+    "term": "Vertical Scaling (Scale Up)",
+    "eli5": "Giving one node more resources: bigger/faster CPU, more RAM, faster NVMe/IOPS, bigger managed DB/cache instance; resize/failover causes brief downtime. Simple, preserves transactions/joins/single-node semantics, keeps working set in RAM, often cheapest steady-state; limits: max instance size, superlinear cost, single point of failure (HA still needed), serial bottlenecks unchanged (single-writer DB, GC/event loop). First move for stateful DBs/caches/monoliths before read replicas/partitioning/sharding.",
+    "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
+  },
+  "horizontal-scaling": {
+    "term": "Horizontal Scaling (Scale Out)",
+    "eli5": "Adding more identical copies behind a load balancer: stateless app/API/worker replicas (X), split by function/domain (Y), split data by shard/tenant (Z). Elastic/granular, no-downtime scaling, redundancy/rolling deploys, independent tier scaling; requires stateless nodes (sessions Redis/JWT, uploads object storage, config env, idempotent requests), LB health checks/connection draining, bounded pools/PgBouncer, leader election for cron/migrations, shared caches/rate limits; DB remains bottleneck (replicas don't scale writes; N replicas multiply connections/locks); adds distributed-state and ops complexity.",
+    "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
+  },
+  "stateless-service": {
+    "term": "Stateless Service",
+    "eli5": "A service instance that keeps no authoritative state between requests: sessions in Redis/JWT, files in object storage, config from env, caches optional; any replica can serve any request, so you can add/remove instances safely. Requires idempotent request handling, bounded DB pools, no per-instance cron/singleton (CronJob/leader election/queue), readiness/liveness probes and graceful SIGTERM drain. Sticky sessions/local files/in-memory Maps break scaling and failover.",
+    "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
+  },
+  "auto-scaling": {
+    "term": "Autoscaling",
+    "eli5": "Automatically adjusting replica count based on metrics: HPA/KEDA (Kubernetes CPU/memory or custom RPS/concurrency/latency/queue lag via Prometheus/KEDA), AWS ASG target tracking/step/scheduled/predictive, Cloud Run concurrency. Scale out fast, scale in slow (stabilization windows/cooldowns, draining), min replicas for HA/warm start, max replicas + rate limits/backpressure to protect DB/downstream; chose RPS/concurrency/queue lag over CPU alone (async apps idle-wait on I/O); expect node provisioning/cold-start lag, warm pools, scheduled scaling for known peaks, cost of idle floor, avoid thrash/flapping; workers scale on queue lag/oldest age.",
+    "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
+  },
+  "read-replica": {
+    "term": "Read Replica",
+    "eli5": "A streaming copy of the primary database (async WAL/binlog replay) serving read queries to scale reads and offload analytics; writes still go to the single primary (single-writer WAL/locks/commit path — replicas do not scale writes). Async replication lag causes stale reads / read-your-writes violations: route own-writes reads to primary, wait on LSN/sync standby for critical reads; replicas have their own cache/IO and can lag under heavy analytics/replay; monitor lag (`pg_stat_replication`), failover/promotion (Patroni/RDS Multi-AZ), N+1 capacity for HA; next steps after vertical scale + replicas are partitioning/CQRS/CDC/sharding.",
+    "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
   }
 }
