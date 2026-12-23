@@ -130,5 +130,16 @@
       "vue": "Composition API/composables replace mixins (mixin still legacy option); `extends`/`mixins` options exist; props/slots composition; TS interfaces for contracts",
       "svelte": "Component composition via slots/snippets and props; actions/runes reuse logic; TS interfaces for contracts; classes/mixins rare"
     }
+  },
+  "thread-vs-process-vs-goroutine-vs-coroutine-vs-worker": {
+    "term": "Thread vs Process vs Goroutine vs Coroutine vs Worker",
+    "eli5": "A process is a separate house with its own address and fridge; a thread is an extra cook inside the same house (everyone shares the kitchen counters, each cook has own hands/stack); a goroutine is a tiny ultra-cheap Go helper the runtime schedules onto cooks; a coroutine is a function that can pause at a checkpoint and let another function run, then resume where it stopped; a worker is a general 'helper on shift' (often a background thread/process/browser worker doing jobs). Plain English: process = OS-isolated program instance with own memory (IPC via sockets/pipes/shared memory; crash-isolated; heavier); thread = OS-scheduled execution unit sharing the process address space (data races, locks; stack ~MBs; context switch cost); goroutine = Go runtime M:N lightweight thread (tiny growable stack, multiplexed over OS threads, `GOMAXPROCS`; channels/CSP; millions possible); coroutine = cooperatively suspended function (async/await in JS/Python/C#, Kotlin coroutines, generators; suspension points; single-thread concurrency or thread-backed); worker = generic role word: browser Web Worker/Node `worker_threads` (separate isolate, message passing), worker processes/pools (HTTP/API workers, Celery/Sidekiq/BullMQ), compute worker.",
+    "equivalents": {
+      "vanilla": "JS browser/Node: single main thread event loop (async/await are coroutine-like syntax on promises), Web Workers (`postMessage` structured clone, no DOM; SharedArrayBuffer/Atomics for shared memory), Node `worker_threads` (separate V8 isolate per worker), `cluster` for worker processes; no shared-memory threads in browser main JS",
+      "react": "UI runs on main thread; heavy compute offloaded to Web Workers; React 18 concurrent rendering time-slices work cooperatively (coroutine-like scheduling); components are not threads",
+      "angular": "Main thread; Web Workers (`ng generate web-worker`) for heavy tasks; RxJS async pipelines/schedulers (async/animation/queue); change detection runs on main thread; no raw threads",
+      "vue": "Main thread; Web Workers for heavy compute; async/await in setup; reactivity flush scheduled in microtasks; no threads",
+      "svelte": "Main thread; Web Workers for heavy compute; async/await and `$effect` scheduling on microtasks; no threads"
+    }
   }
 }
