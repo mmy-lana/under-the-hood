@@ -42,5 +42,16 @@
       "vue": "`.vue`/composable modules + npm packages; Vue is a framework (reactivity/render calls components); plugins/libraries extend it",
       "svelte": "`.svelte`/JS modules + npm packages; Svelte compiles components (framework/compiler), runtime libraries (@sveltejs/kit) sit on top"
     }
+  },
+  "component-vs-widget-vs-directive-vs-view": {
+    "term": "Component vs Widget vs Directive vs View",
+    "eli5": "A component is a reusable Lego brick with its own face and brain; a widget is a ready-made gadget on a dashboard (Flutter/desktop UI element); a directive is an instruction tag hanging on an element that changes its behavior; a view is the final picture the user sees (or the screen layer that draws it). Plain English: a component is a reusable UI unit with template/render + own state and lifecycle; a widget is a UI-element term (Flutter: everything is a Widget; desktop toolkits; dashboard widgets) — functionally a component; a directive (Angular) attaches behavior to DOM or components without its own template (attribute/structural); a view is the rendered UI subtree/screen or the MVC view layer (iOS UIView/Android View/view templates).",
+    "equivalents": {
+      "vanilla": "Custom elements/Web Components (shadow DOM) for reusable UI units; a directive has no native equivalent (DOM manipulation functions/attributes); view = rendered DOM/template",
+      "react": "Component = function returning JSX (class components legacy); directives typically become hooks-ish props/refs or JSX attributes; view = what components render (or the screen in app architecture)",
+      "angular": "Component = class + template + styles; Directive = `@Directive`/`@Component` superclass, attribute or structural (`*ngIf`, ngClass) without template; View = rendered template tree/`ViewContainerRef`",
+      "vue": "Component = `.vue` SFC (template + script + style); directives (`v-if`, `v-show`, custom `v-*`) modify DOM; view = rendered component output/router view",
+      "svelte": "Component = `.svelte` file; no directives (use blocks/actions/runes/attributes like `use:` or `{#if}`); view = rendered DOM"
+    }
   }
 }
