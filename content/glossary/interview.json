@@ -330,5 +330,25 @@
   "api-contract": {
     "term": "API Contract & Data Model",
     "eli5": "The interface and schema you commit to on the whiteboard: endpoints and methods (POST /shorten → 201 {code, shortUrl}; GET /:code → 302 Location; errors 400/404/409/429; feed POST /posts, GET /timeline?cursor=), idempotency keys, auth/rate limits, then tables/indexes/partition keys (links: id, code UNIQUE, long_url, owner, created_at, expires_at; follows; posts; timeline cache) and click/event model. Clarifying status codes, uniqueness, expiry and pagination semantics early prevents hand-wavy architecture; validate input/SSRF/scheme and document data lifecycle."
+  },
+  "web-performance": {
+    "term": "Web Performance (Interview Story)",
+    "eli5": "How fast a page loads and responds for real users: LCP (largest content), INP (input responsiveness), CLS (layout stability), TTFB/FCP/TBT. Answer interview stories with a measured process: define metric/impact/users-device-network → baseline (field RUM p75 + lab Lighthouse/DevTools with throttling, cold/warm cache) → diagnose (trace/long tasks, network waterfall, bundle analyzer, profiler re-renders, images) → fix architectural bottlenecks (route code splitting/tree-shaking, responsive images/preload, virtualization/memoization, caching/CDN, fonts/third-party) → verify same conditions (before/after + secondary metrics) → guard (CI budget/RUM alerts)."
+  },
+  "bundle-analysis": {
+    "term": "Bundle Analysis",
+    "eli5": "Inspecting what JavaScript/CSS actually ships in each route/chunk before users download it: Vite/webpack/esbuild analyzers (rollup-plugin-visualizer, webpack-bundle-analyzer), build stats, source-map/coverage tools, gzip/brotli sizes. Find eager heavy libraries imported everywhere (moment, lodash, chart libs, polyfills), duplicate versions, prod source maps, missing tree-shaking/code splitting; quantify initial JS KB before/after and add CI size budgets/bundle-diff bots to prevent regression. Pair with network waterfall and Performance trace."
+  },
+  "profiling": {
+    "term": "Performance Profiling (Traces & Flamegraphs)",
+    "eli5": "Recording where time goes: Chrome DevTools Performance panel/flamegraph (scripting, rendering, layout/paint, long tasks), Lighthouse/Trace, React DevTools Profiler/Angular DevTools (which components re-render and why), network waterfall, PerformanceObserver/Long Tasks API. Use profiling before guessing: identify blocking scripts/parse/eval, unnecessary re-renders, layout thrash, render-blocking resources, main-thread work; every optimization claim should reference tool evidence and before/after traces; retest under throttled mobile conditions."
+  },
+  "lighthouse": {
+    "term": "Lighthouse (Lab Performance Audit)",
+    "eli5": "Automated Chrome audit for performance/accessibility/best-practices/SEO, giving lab metrics (LCP, TBT/TTI, CLS, FCP, Speed Index) and opportunities (render-blocking resources, image formats, unused JS). Shows trace-like diagnostics; use mobile throttling and defined conditions, but remember lab is synthetic — validate with field RUM p75 (real devices/network/cache). Run in CI with budgets (Lighthouse CI) to block regressions; also audit accessibility; don't chase the score alone."
+  },
+  "performance-budget": {
+    "term": "Performance Budget (Guardrails)",
+    "eli5": "Numeric limits enforced automatically to stop regressions: max initial JS KB per route/chunk (size-limit/bundler checks), image byte budgets, Lighthouse CI metric thresholds (LCP/CLS/TBT), request count, long-task limits, RUM p75 alert thresholds. Fail PRs/CI when exceeded, show bundle diffs, assign route owners, review budgets periodically. Pairs with real-user monitoring (web-vitals beacon/PerformanceObserver) and a PR checklist; perf work without a budget tends to creep back within sprints."
   }
 }
