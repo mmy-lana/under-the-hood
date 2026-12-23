@@ -3573,5 +3573,30 @@
     "term": "Bounded Context (DDD)",
     "eli5": "An explicit boundary where a domain model and its terms mean one consistent thing (Order in Sales vs Billing); maps to module boundaries in a modular monolith and service/data ownership in microservices. Integrate contexts via published APIs/events + anti-corruption layers; align teams and deploys with contexts; avoid splitting by technical layer/entity (chatty nanoservices); boundaries evolve as domain understanding grows.",
     "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
+  },
+  "api-gateway": {
+    "term": "API Gateway",
+    "eli5": "Single public (north-south) entry point for APIs: routing/rewrite to services, TLS, JWT/JWKS authentication + coarse authorization, stripping spoofable identity headers, rate limiting/quotas, CORS, request/response limits, edge caching of public GETs, timeouts/circuit breaking, observability/correlation IDs, versioning/canary and developer/API management. Thin, stateless, HA across AZs, config-as-code; business logic/pricing/orchestration/DB stays in domain services (or bounded BFF read aggregation with timeouts/fallbacks). Distinct from reverse proxy (generic), L4/L7 load balancer (instances), service mesh (east-west internal), BFF (client-specific shaping), GraphQL federation (schema composition).",
+    "relatedTopic": "/backend/system-design/api-gateway-pattern"
+  },
+  "reverse-proxy": {
+    "term": "Reverse Proxy",
+    "eli5": "A server that sits in front of origin servers and forwards client requests: TLS termination, host/path routing, header rewrites, compression, caching, static serving, load balancing to upstreams, basic access control. NGINX/HAProxy/Envoy/Traefik/CDN edges are reverse proxies; an API gateway is an API-aware reverse proxy adding authn/z policies, rate limits/quotas, API lifecycle/developer features, transforms, allowlists and observability. It hides internal topology and normalizes requests (path/header/query) to avoid smuggling/poisoning; must be HA/stateless and propagate trace/request ids.",
+    "relatedTopic": "/backend/system-design/api-gateway-pattern"
+  },
+  "service-mesh": {
+    "term": "Service Mesh",
+    "eli5": "Infrastructure layer for service-to-service (east-west) traffic: sidecar proxies (Envoy) or ambient nodes handle mTLS identity, retries/timeouts, circuit breaking/outlier detection, load balancing, traffic shifting and telemetry, configured by a control plane (Istio/Linkerd). Solves internal networking/zero-trust consistently across services but adds latency (~1–3 ms) and memory/CPU per pod plus complexity; does NOT replace the north-south API gateway/ingress (external authn/rate limits/APIs), though gateway products share Envoy tech (Gateway API, Istio Ingress). Don't rely on mesh for app-level idempotency/saga correctness.",
+    "relatedTopic": "/backend/system-design/api-gateway-pattern"
+  },
+  "graphql-federation": {
+    "term": "GraphQL Federation / Gateway",
+    "eli5": "A GraphQL gateway composes multiple subgraph services into one schema and plans each query across them (entity fetches via `@key`, batching/DataLoader to avoid N+1, parallel per-entity calls). Offers client-shaped data fetches without BFF hand-coding but adds complexity: query cost/depth limits, persisted/trusted documents, timeouts/partial data, per-subgraph schemas/composition CI, caching harder than HTTP URLs, introspection lockdown; must bound fan-out/query complexity to prevent DoS and latency blowups. Compare REST + BFF/API composition.",
+    "relatedTopic": "/backend/system-design/api-gateway-pattern"
+  },
+  "api-composition": {
+    "term": "API Composition",
+    "eli5": "Gateway/BFF pattern for reads spanning services when you can't join tables: call each service owning part of the data and combine in memory (parallel bounded fan-out with per-call timeouts; partial/degraded fallback). Simple but latency = slowest call, availability multiplies across calls, and large joins cause chatty N+1 requests; alternatives: CQRS/read-model projections fed by events, denormalized views, caching. Business logic stays in services; composition only shapes responses.",
+    "relatedTopic": "/backend/system-design/api-gateway-pattern"
   }
 }
