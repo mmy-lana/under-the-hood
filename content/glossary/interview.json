@@ -38,5 +38,25 @@
   "professional-exit": {
     "term": "Professional Exit / Handover",
     "eli5": "How you leave the current job: give proper notice per contract (vendor/contract vs permanent in Indonesia differ), keep the team relationship, document/handover cleanly, don't badmouth employer/clients (Bank Mandiri/Bea Cukai), respect confidentiality. In interviews, stating a clean handover lowers hiring risk; be consistent with HR about notice/start date and never use confidential client details as examples."
+  },
+  "debugging-loop": {
+    "term": "Debugging Loop",
+    "eli5": "Systematic cycle for hard bugs: reproduce (deterministic/minimal) → observe evidence (logs/metrics/traces/network/profiler) → form falsifiable hypotheses → isolate (bisect, flags, probes, env comparison) → fix root cause (mitigate users first: rollback/flag off) → verify (test/metric) → prevent (regression test, guard, alert, postmortem). Strong interview stories show each step with concrete tools and data, plus a mistaken hypothesis you discarded."
+  },
+  "root-cause-analysis": {
+    "term": "Root-Cause Analysis (RCA)",
+    "eli5": "Finding the real mechanism behind a symptom so the fix prevents recurrence — not restarting the pod, adding setTimeout, or retrying away the issue. Method: 5 Whys/fault tree, timeline of evidence, distinguish trigger vs underlying cause, confirm with an experiment (minimal repro) and verify with tests/metrics; capture prevention actions (regression test, type/lint/contract guard, monitor/alert, runbook, postmortem item). In interviews contrast symptom mitigation (flag/rollback/hotfix) with the root fix that closed the issue for good."
+  },
+  "race-condition": {
+    "term": "Race Condition (Async Ordering Bug)",
+    "eli5": "When the outcome depends on timing/ordering of concurrent operations: e.g. two fetches in flight and the older response resolves last and overwrites newer state; lost updates in read-modify-write; double-submit. In frontend: switch accounts/filters quickly → stale response wins; fix with AbortController/cancellation, request sequence tokens/keys, ignoring stale responses, disabling submit + idempotency keys, or atomic updates on server. Reproduce deterministically with network throttling/fake timers/logging; verify with regression test; often a [[heisenbug|Heisenbug]] (disappears when observed/slow)."
+  },
+  "minimal-repro": {
+    "term": "Minimal Reproducible Example (Minimal Repro)",
+    "eli5": "The smallest deterministic scenario that still shows the bug (fewest files/steps, fixed data/clock/network, no unrelated noise) — makes debugging/collaboration/regression-testing possible and proves you understand the cause. Build by binary search (toggle flags/inputs/git bisect), strip to one component/request/test; for intermittent/race bugs use throttling, fake timers, controlled random/clock, stress loops. In a bug story, name how you got from 'sometimes in prod' to a repeatable scenario."
+  },
+  "heisenbug": {
+    "term": "Heisenbug",
+    "eli5": "A bug that changes/disappears when you observe it (adding logging, running under debugger, slowing down) — typical of timing/race conditions, uninitialized memory, or compiler/JIT effects. To catch it: make timing deterministic (fake clocks/timers, mocks, pins), add low-overhead probes/tracing, stress/loop reproduction, increase observation without changing timing (network/CPU throttling), bisect inputs/versions, and reason about the ordering mechanism. In interviews, describing how you stabilized a Heisenbug shows senior debugging maturity."
   }
 }
