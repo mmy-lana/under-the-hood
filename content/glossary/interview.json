@@ -370,5 +370,29 @@
   "security-review": {
     "term": "Security & Privacy Review in PRs",
     "eli5": "Checking changes for security/privacy risk: never trust client-side validation — verify server validation/authz/ownership (IDOR, role checks), session/CSRF/CORS, XSS (avoid unsafe HTML injection), open redirects; no secrets/API keys/tokens in code or comments (rotate if exposed); dependency review (new/unpinned/supply-chain, audit/license); PII hygiene — don't log/analytics unmasked emails/account numbers, respect retention/consent and audit logging for regulated flows (banking/customs); feature flags/rollback for risky behavior. In UI PRs combine with accessibility checks and manual verification; treat security blockers non-negotiably even under deadline pressure."
+  },
+  "testing-philosophy": {
+    "term": "Testing Philosophy",
+    "eli5": "Using tests as a safety net rather than a scoreboard: risk-based, behavior over implementation, confidence per cost. Fast unit tests for pure logic (validators/formatters/reducers, edge-case tables); component/integration tests with Testing Library + user-event + MSW at the sweet spot (roles/labels, visible outcomes, loading/empty/error/disabled/race states); contract tests at API seams; few stable E2E smoke tests for critical journeys; manual/exploratory + accessibility/perf checks. Every bug gets a failing regression test first; deterministic timers/fixtures; mock at boundaries; flakes quarantined and root-caused; coverage is a signal, not a target."
+  },
+  "testing-trophy": {
+    "term": "Testing Trophy / Frontend Test Mix",
+    "eli5": "Frontend-flavoured adaptation of the pyramid: a broad base of fast unit tests for pure logic, a very thick middle of integration/component tests (rendered real components with providers + network mocked at boundary via MSW + user-event), a smaller layer of contract tests, and a thin top of E2E smoke for critical journeys. Rationale: frontend bugs mostly live in wiring/interaction/state/async behaviour that component-level tests catch cheaply and deterministically. Use level selection by risk/confidence/cost, not dogma; E2E/unit ratios vary by product and change frequency."
+  },
+  "tdd": {
+    "term": "TDD (Red-Green-Refactor)",
+    "eli5": "Test-driven development cycle: write a failing test for the desired behaviour/bug (red), implement the simplest code to pass (green), then refactor safely with the test as a net. Valuable for tricky logic/algorithms, bug reproductions (escaped bug → failing regression test first), API/component contracts, and design feedback; not a religion for exploratory UI/spikes or prototypes where the shape is unknown — tests written after still need behavior-focused assertions. In interviews explain when you use it and when you don't."
+  },
+  "test-double": {
+    "term": "Test Double (Mock/Stub/Spy/Fake)",
+    "eli5": "Stand-ins for dependencies in tests: stubs (canned responses), mocks (expect calls), spies (record calls, optionally pass through), fakes (working lightweight implementation like in-memory API/MSW handler), dummies. Good practice: double at boundaries you don't own (network/MSW, clock/time, randomness, storage, analytics) and keep the unit under test real; avoid over-mocking collaborators — over-mocked tests pass green while integration is broken; assert user-visible outcomes as primary, use spies sparingly for side-effect contracts (analytics event emitted)."
+  },
+  "arrange-act-assert": {
+    "term": "Arrange–Act–Assert (AAA)",
+    "eli5": "Test structure for clarity: Arrange (set up data/props/mocks/state and render), Act (perform the user action or call the function — one behaviour per test), Assert (check observable outcome, not internals: visible text/role/aria attributes/return value). Pairs with Given-When-Then naming; keeps tests small, readable and diagnostic. In DOM tests: render via helper with providers, use `user-event` for typing/clicking, assert via roles/labels (`getByRole`/`findByRole`), avoid state/props/class/snapshot-everything assertions; separate setup helpers/builders reduce noise without hiding behaviour."
+  },
+  "regression-test": {
+    "term": "Regression Test (Bug → Test First)",
+    "eli5": "A test that reproduces a bug/escaped defect so it can never return: first write a failing test that captures the user-visible wrong behaviour (red), fix the bug minimally until it passes (green), refactor safely; keep the test near the behavior/contract. Every production bug fix should add one; postmortems turn into regression tests/guards (lint, contract, perf budget, alert). Avoid tests that assert internals/sleep; reproduce races deterministically with deferred promises/fake timers; link PR to issue and reference test run in CI."
   }
 }
