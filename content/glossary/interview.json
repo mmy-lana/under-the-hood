@@ -350,5 +350,25 @@
   "performance-budget": {
     "term": "Performance Budget (Guardrails)",
     "eli5": "Numeric limits enforced automatically to stop regressions: max initial JS KB per route/chunk (size-limit/bundler checks), image byte budgets, Lighthouse CI metric thresholds (LCP/CLS/TBT), request count, long-task limits, RUM p75 alert thresholds. Fail PRs/CI when exceeded, show bundle diffs, assign route owners, review budgets periodically. Pairs with real-user monitoring (web-vitals beacon/PerformanceObserver) and a PR checklist; perf work without a budget tends to creep back within sprints."
+  },
+  "code-review": {
+    "term": "Code Review",
+    "eli5": "Reviewing a peer's change before merge to catch defects and share context: understand intent/acceptance criteria, then inspect risk layers — correctness/edge cases (async races, null, states), tests (meaningful, deterministic, regression), security/PII (server validation, authz, XSS, secrets, logging), accessibility/UX for UI, performance/maintainability; comment with severity labels + why/concrete example; decide approve or request changes clearly; keep feedback kind, specific and scoped. Use tooling (lint/types/CI/a11y checks) so human review focuses on design/risk; small PRs, self-review, fast turnaround, follow-up tickets for non-blockers."
+  },
+  "pull-request": {
+    "term": "Pull Request (Merge Request)",
+    "eli5": "A proposed code change from a branch ready for review and merge: description + linked ticket/acceptance criteria, screenshots/video for UI, test plan, small scoped diff, CI results, feature flags/rollback notes, self-review. Reviewers read the description, pull/run the branch, ask for walkthrough/split on huge PRs, leave line comments/suggestions, and approve/request changes. Good PR culture: small PRs (~<400 lines), clear context, drafts for early feedback, CODEOWNERS/rosters, prompt re-review, no unreviewed logic under deadline."
+  },
+  "review-checklist": {
+    "term": "Review Checklist",
+    "eli5": "A saved mental/template list to make reviews consistent: intent/requirements; correctness + edge cases (empty/loading/error/disabled/offline, race/async, null/off-by-one, i18n); tests (new behavior, regression, deterministic assertions, CI); security/privacy (server-side validation, authz/IDOR, XSS, secrets, PII/logs, deps); accessibility (labels, aria-invalid/describedby/live region, keyboard/focus); performance (render keys/virtualization, N+1/requests, bundle); maintainability (reuse, types, naming nit, docs/observability, rollback); scope/size; decision + follow-up tickets. Use as a checklist in the interview and link it in PR templates."
+  },
+  "review-etiquette": {
+    "term": "Review Etiquette (Feedback Tone)",
+    "eli5": "How to give useful, respectful review feedback: assume good intent; critique code not the person; ask questions before judging; explain why/impact and give a concrete example or suggestion; label severity — [blocker] bugs/security/data loss/missing tests vs [question], [suggestion] non-blocking, [nit] optional taste, [praise] good work; separate style preferences from correctness; avoid vague/harsh words ('wrong/obviously/never'); keep scope tight with follow-up tickets; respond/re-review promptly; on disagreement use data/repro/spec or escalate to RFC/third reviewer; follow up missed bugs blamelessly with regression test/checklist fix. Mirror EN/ID politeness."
+  },
+  "security-review": {
+    "term": "Security & Privacy Review in PRs",
+    "eli5": "Checking changes for security/privacy risk: never trust client-side validation — verify server validation/authz/ownership (IDOR, role checks), session/CSRF/CORS, XSS (avoid unsafe HTML injection), open redirects; no secrets/API keys/tokens in code or comments (rotate if exposed); dependency review (new/unpinned/supply-chain, audit/license); PII hygiene — don't log/analytics unmasked emails/account numbers, respect retention/consent and audit logging for regulated flows (banking/customs); feature flags/rollback for risky behavior. In UI PRs combine with accessibility checks and manual verification; treat security blockers non-negotiably even under deadline pressure."
   }
 }
