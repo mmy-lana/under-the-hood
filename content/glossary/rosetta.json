@@ -196,5 +196,16 @@
       "vue": "Services = composables/plugin objects (`useAuth`, api client) provided app-wide via plugins or `provide/inject`; microservice = backend server; no DI class requirement",
       "svelte": "Services = plain TS/JS modules (`$lib/api`, stores) imported directly; no DI container; microservice/OS service are distinct layers"
     }
+  },
+  "provider-three-meanings": {
+    "term": "Provider (three meanings)",
+    "eli5": "A 'provider' is whoever hands you something: a cloud/telecom provider hands you servers and internet; a dependency-injection provider hands out object instances according to a recipe; a React/Angular/Vue provider hands a value down the component tree. Plain English: cloud/infrastructure provider = company/platform supplying servers/network (AWS/GCP/Azure/ISP) — and OIDC/identity provider = auth server (Google/Keycloak/Auth0) issuing tokens; DI provider = configuration in an injector telling it how to create/resolve a token (`{provide: Token, useClass|useValue|useFactory}` in Angular, Nest/Spring/`IServiceProvider` providers arrays); framework context provider = `<MyContext.Provider value={...}>` (React), `provide/inject` (Vue/composition), Angular `providers`; also payment provider etc. Context tells which: `useClass`/factory = DI, `<Provider>`/`inject` = component context, cloud/identity = external company/service.",
+    "equivalents": {
+      "vanilla": "JS: no built-in DI provider — factory functions/objects act as providers; auth identity provider = OIDC server (external); cloud provider = hosting/ISP; no `<Provider>` component",
+      "react": "`<MyContext.Provider value={...}>` supplies values to descendant `useContext` consumers; wrapper provider components (theme/auth/store providers) compose at app root; OIDC provider wraps auth/token",
+      "angular": "providers: `[{provide: Token, useClass: Impl}]`, `useValue`, `useFactory`, `useExisting`, `multi`; `InjectionToken`; `@Injectable`; hierarchical injectors (root/platform/component); external OAuth/OIDC providers",
+      "vue": "`app.provide('key', value)` + `inject('key')`; plugin objects with `provide`; avoid provider component; external OAuth/cloud providers separate",
+      "svelte": "Context via `setContext`/`getContext` in component init (no Provider component); modules as providers; external OAuth/cloud providers separate"
+    }
   }
 }
