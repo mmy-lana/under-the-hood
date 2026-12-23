@@ -122,5 +122,25 @@
   "learning-loop": {
     "term": "Learning Loop (Learn → Build → Verify → Share)",
     "eli5": "Repeatable process for learning something fast under pressure: define the smallest useful goal → choose trustworthy sources (official docs/specs, existing code/tests) → map onto a known mental model → build a tiny end-to-end slice/spike → ask focused questions with context → get early review/feedback → ship/test a real result → write cheat-sheet/teach back → state remaining gaps and deepen later. Proves understanding with practice and evidence rather than 'I learn fast' self-labels; pairs with timeboxing and verification (tests/review/explaining every line)."
+  },
+  "salary-expectations": {
+    "term": "Salary Expectations Question",
+    "eli5": "Interview/HR question checking band fit, market awareness, communication and retention risk. Best practice: research monthly gross range for role/level/city/industry; answer with a researched range anchored near the top of your honest range, mention total package (base, THR/bonus, allowances, BPJS/benefits, remote/learning, gross vs net), tie flexibility to scope/level, ask their band, keep numbers consistent, and be honest about current salary/offers (never bluff). Early stages may defer politely unless HR screening insists."
+  },
+  "salary-range": {
+    "term": "Salary Range (Anchoring)",
+    "eli5": "A researched low–high band (e.g., Rp 20–25 juta gross/month) rather than one number: anchor near the upper end of what you can justify with the role's scope/level; separate target from walk-away minimum; adjust for city, company type (bank/BUMN/enterprise/startup/vendor), permanent vs contract, and total package; always state time unit/currency and gross vs net; ask the company's band/level back to align expectations before later rounds."
+  },
+  "total-compensation": {
+    "term": "Total Compensation (Total Package)",
+    "eli5": "All value beyond base salary: THR/bonus, tunjangan (transport/meal/phone), BPJS Kesehatan & Ketenagakerjaan, private health insurance, leave, remote/WFH, learning budget, sign-on/relocation, stock/RSU, overtime, and tax treatment (gross vs net PPh21). Compare offers annually on total value, not just monthly base — a higher-gross vendor/contract role can be worse than a permanent role with benefits, security and growth; clarify contract type/probation and variable components (don't treat bonus as guaranteed)."
+  },
+  "market-rate": {
+    "term": "Market Rate Research",
+    "eli5": "Gathering recent, role/level/location/industry-specific salary data from multiple sources: job boards with ranges (JobStreet/Kalibrr/Glints/LinkedIn), salary sites (Glassdoor/Levels.fyi/Payscale), salary reports (Robert Walters/Michael Page/Hays Indonesia, community surveys), recruiter conversations and peers. Triangulate; adjust for city cost of living, enterprise vs startup vs vendor, permanent vs contract, scarcity of your stack/domain (React/Angular/TypeScript + banking/customs compliance); cite the reasoning when asked 'why that range?'."
+  },
+  "batna": {
+    "term": "BATNA / Walk-Away (Salary)",
+    "eli5": "Best Alternative To a Negotiated Agreement — what you'll do if this offer fails (current job, another offer, continue searching); combined with your minimum acceptable total value it defines your walk-away. Know it before salary talks; gives confidence to negotiate collaboratively without bluffing. ZOPA = overlap between your minimum and the company's band; if no overlap, decide early rather than forcing a bad fit. Re-evaluate if scope/benefits grow; never fake offers to improve BATNA."
   }
 }
