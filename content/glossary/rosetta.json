@@ -53,5 +53,16 @@
       "vue": "Component = `.vue` SFC (template + script + style); directives (`v-if`, `v-show`, custom `v-*`) modify DOM; view = rendered component output/router view",
       "svelte": "Component = `.svelte` file; no directives (use blocks/actions/runes/attributes like `use:` or `{#if}`); view = rendered DOM"
     }
+  },
+  "callback-vs-handler-vs-listener-vs-delegate-vs-event-emitter": {
+    "term": "Callback vs Handler vs Listener vs Delegate vs Event Emitter",
+    "eli5": "A callback is a phone number handed over so you can be called back later; a handler is the specific desk that processes a request; a listener is an ear posted to hear a particular bell; a delegate (C#) is a type-safe permission slip naming one method; an event emitter is a megaphone with a signup sheet — you subscribe, and it calls everyone when it broadcasts. Plain English: a callback is any function passed to be invoked later (sync or async); a handler is the function tasked with dealing with an event/request (click handler, route handler) — usually a callback with intent; a listener is a registered subscription to an event source (`addEventListener`, `emitter.on`), emphasizing registration/ordering/removal; a delegate is C#/.NET's type-safe method reference (like a typed function pointer) used for callbacks/events; an EventEmitter is an object that maintains listener lists and `emit`s named events to them (Node/browser-style pub-sub).",
+    "equivalents": {
+      "vanilla": "JS: callback (function passed in), event listener (`addEventListener('click', fn)`), handler = listener/event handler function, Node `EventEmitter` (`.on`/`.emit`/`.once`/`.off`); delegates don't exist (function types are the equivalent)",
+      "react": "Callback props (`onClick={fn}`), event handler functions, synthetic event listeners; refs/effects add DOM listeners; custom emitters used by stores; bound methods are delegate-like",
+      "angular": "`@Output() EventEmitter<T>` emits events; template event handlers `(click)=\"onClick()\"`; DOM listeners via `Renderer2`/`HostListener`; TS function types (no C# delegates)",
+      "vue": "`@click` listeners/handlers, `emits` + `$emit` (EventEmitter-like), `watch` callbacks; callback props allowed; DOM listeners via `@` modifiers",
+      "svelte": "`onclick`/`on:click` handlers, callback props, `createEventDispatcher` (legacy) / event attributes, `addEventListener` in actions; listeners are just functions"
+    }
   }
 }
