@@ -3598,5 +3598,30 @@
     "term": "API Composition",
     "eli5": "Gateway/BFF pattern for reads spanning services when you can't join tables: call each service owning part of the data and combine in memory (parallel bounded fan-out with per-call timeouts; partial/degraded fallback). Simple but latency = slowest call, availability multiplies across calls, and large joins cause chatty N+1 requests; alternatives: CQRS/read-model projections fed by events, denormalized views, caching. Business logic stays in services; composition only shapes responses.",
     "relatedTopic": "/backend/system-design/api-gateway-pattern"
+  },
+  "rate-limiting": {
+    "term": "Rate Limiting",
+    "eli5": "Bounding how many requests/tokens a principal can consume per time window (rate/burst) or concurrently, to protect capacity, enforce fairness/plans and stop abuse. Enforced in layers: CDN/WAF (coarse IP/ASN), API gateway (per API key/route/plan), service (per user/tenant/resource + weighted cost + concurrency), DB/queue (pool/timeouts). Respond 429 + Retry-After + RateLimit-* headers (503 for overload, not quota); reject before expensive work; counters in a shared atomic store (Redis Lua/GCRA); distinguish rate limit vs concurrency limit vs durable billing quota vs load shedding; monitor/tJuly/test with fake clock + concurrency.",
+    "relatedTopic": "/backend/system-design/rate-limiting-strategies"
+  },
+  "token-bucket": {
+    "term": "Token Bucket",
+    "eli5": "Rate-limit algorithm: bucket capacity = allowed burst; refill rate = sustained rate; each request consumes tokens (weighted cost allowed). Allows short bursts up to capacity while capping long-run rate; continuous refill avoids fixed-window boundary bursts; O(1) memory per key (tokens + last timestamp/TTL). Redis Lua atomic implementation with Redis TIME; GCRA is the equivalent single-timestamp form (Redis-Cell CL.THROTTLE). Choose capacity/burst by UX and rate by capacity/provider limits; return Retry-After derived from shortfall/rate.",
+    "relatedTopic": "/backend/system-design/rate-limiting-strategies"
+  },
+  "leaky-bucket": {
+    "term": "Leaky Bucket",
+    "eli5": "Rate-limiting/pacing algorithm: requests enter a bounded FIFO bucket drained at a fixed rate; when full, reject (429). Smooths output strictly (unlike token bucket's statistical smoothing), can add queue delay; good for pacing outbound calls to fragile backends/third-party providers (or NGINX limit_req with burst/delay/nodelay; default 503 unless limit_req_status 429). Contrast with token bucket (allows bursts without queueing) and concurrency limits (bounded in-flight work).",
+    "relatedTopic": "/backend/system-design/rate-limiting-strategies"
+  },
+  "sliding-window": {
+    "term": "Sliding Window (Counter / Log)",
+    "eli5": "Smoother rate-limit counting than fixed windows: sliding-window counter = weighted prev+current fixed-window counts (`prev × remaining_fraction + current`) — cheap O(1) memory, approximate near edges; sliding-window log = sorted set of exact request timestamps (ZREMRANGEBYSCORE/ZCARD/ZADD + TTL) — exact, memory O(limit), best for small limits like login attempts. Implement atomically in Redis Lua using Redis TIME for consistent boundaries; trade exactness/memory vs fixed-window boundary double bursts.",
+    "relatedTopic": "/backend/system-design/rate-limiting-strategies"
+  },
+  "fixed-window": {
+    "term": "Fixed Window Counter",
+    "eli5": "Simplest rate limiting: count requests per aligned time slot (`key:{floor(now/window)}`, Redis INCR + TTL). O(1) memory/cheap, but boundary bursts allow 2× limit in a moment (100 at 0:59 + 100 at 1:00) and bursts at slot start. Use `SET NX EX`/Lua to avoid TTL-less key leaks; fine for coarse abuse screens/quotas, not tight protection — switch to token bucket/GCRA or sliding window for strict APIs.",
+    "relatedTopic": "/backend/system-design/rate-limiting-strategies"
   }
 }
