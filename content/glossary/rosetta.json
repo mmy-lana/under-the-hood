@@ -31,5 +31,16 @@
       "vue": "`ref`/`reactive` state variables, `data` fields, `props` (component properties), `computed` properties, HTML attributes vs `:prop` bindings",
       "svelte": "`let` variables (reactive in components), `export let`/`$props()` properties, component props passed as attributes (`<Comp foo={x}>`), `$state` runes; no runtime attribute metadata"
     }
+  },
+  "module-vs-package-vs-namespace-vs-library-vs-framework": {
+    "term": "Module vs Package vs Namespace vs Library vs Framework",
+    "eli5": "A module is one chapter of code with a public summary; a package is a shrink-wrapped box of chapters you can ship/install; a namespace is a family name that keeps labels from colliding; a library is a toolbox you pick tools from; a framework is a workshop that tells you where to stand and calls your tools for you. Plain English: a module is a cohesive, exportable code unit (often one file); a package is a distributable/installable collection (npm/PyPI/Maven/NuGet, Go module versions) and in Java also a namespace declaration; a namespace is a scope container for names (C++/C#/XML/TS legacy), not a build artifact; a library is reusable code you call directly (you control flow); a framework inverts control — it owns the lifecycle and calls your code (Angular, React rendering, Rails, Spring).",
+    "equivalents": {
+      "vanilla": "ES module = one file with `export`/`import`; npm package = installable folder/registry artifact; TS `namespace` is legacy; library vs framework split applies to ecosystem packages",
+      "react": "Component/hook modules; npm packages (or monorepo packages); React is a library for UI rendering with framework-like conventions in Next.js",
+      "angular": "ES modules + npm packages; NgModules organize app; Angular is a full framework (DI, routing, change detection call your component classes)",
+      "vue": "`.vue`/composable modules + npm packages; Vue is a framework (reactivity/render calls components); plugins/libraries extend it",
+      "svelte": "`.svelte`/JS modules + npm packages; Svelte compiles components (framework/compiler), runtime libraries (@sveltejs/kit) sit on top"
+    }
   }
 }
