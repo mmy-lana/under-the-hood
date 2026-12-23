@@ -163,5 +163,16 @@
       "vue": "SFC compiled at build-time (template → render function; Vite); runtime reactivity/rendering; `import.meta.env` replaced at build-time (compile-time constants); runtime env separately",
       "svelte": "compiler transforms `.svelte` at build-time into imperative DOM code (no VDOM runtime); runes compiled at compile-time; `$app/environment`/Vite env build-time; runtime effects/reactivity"
     }
+  },
+  "interface-three-meanings": {
+    "term": "Interface (three meanings)",
+    "eli5": "The word 'interface' is a door in three different buildings: (1) the place two people/systems meet and talk (a boundary/API — also the controls you see on a screen, the user interface); (2) a typed contract in code saying what methods/fields something must have (TS/Java/Go interface); (3) the rendered screen/controls itself (UI). Plain English: interpersonal/API boundary = point of interaction between components/services/humans (REST API, module boundary, network interface card, CLI); type-system interface = a declared contract/shape/behavior implemented or satisfied by values/classes (TS structural, compile-time erased, declaration merging; Java/C# nominal + default methods/multiple implementation; Go implicit structural interfaces); UI interface = the visible controls/screens a user operates (GUI, component interface, accessibility). Context tells you: `implements Foo` / typed props = type contract; `interface with the payment provider` = API boundary; `user interface` = UI. Additional related terms: abstract class, protocol, trait — similar contracts with different semantics.",
+    "equivalents": {
+      "vanilla": "TS/JS: `interface` = compile-time structural contract (erased at runtime, mergeable, optional/readonly); JS has no runtime interfaces; Web APIs (DOM/`fetch` interfaces) and module public APIs are the boundary meaning; UI = DOM/controls",
+      "react": "TS `interface Props` / component interface = contract of props/callbacks/children; the rendered JSX under a component is its UI; public component API boundary (exports/props)",
+      "angular": "TS `interface` for models/DI tokens/contracts; `implements` optional (AOT type checks); services expose an interface-like public API; template = UI; component lifecycle/input/output are its component interface",
+      "vue": "TS `interface` for props/emits/models (`defineProps<Props>()`); composables' returned API is the interface; template/rendered DOM is UI; props/slots/emits form the component contract",
+      "svelte": "TS interfaces for props/events/models (`$props()` types); component props/snippets/events = component interface; markup renders the UI; module exports = API boundary"
+    }
   }
 }
