@@ -123,5 +123,30 @@
     "term": "Materialized View / Summary Table",
     "eli5": "A stored query result (denormalized read copy) for fast reads: PostgreSQL `REFRESH MATERIALIZED VIEW` (full, blocks reads via AccessExclusive lock) or `CONCURRENTLY` (needs unique index, diffs/rebuilds, slower/heavier, still stale until refresh); incremental summary tables via triggers/outbox consumers; swap-table pattern (build new table, atomic rename) for zero-downtime refresh. Derived/read-only: define staleness SLO, owner/refresh schedule, rebuild/reconcile; source of truth stays normalized OLTP; large/fresh reads → CQRS read models via outbox/CDC with idempotent consumers and lag monitoring.",
     "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
+  },
+  "container": {
+    "term": "Container",
+    "eli5": "An isolated process tree/root filesystem packaging an app + user-space dependencies, sharing the host Linux kernel via namespaces (PID/mount/net/uts/ipc/user/cgroup), limited by cgroups, with an overlayfs root (read-only image layers + ephemeral writable layer). Starts in milliseconds, MBs, portable across hosts; not a VM-grade boundary (same kernel; harden with non-root/rootless/cap-drop/seccomp/AppArmor/read-only; untrusted needs gVisor/Kata/VMs). Stateless: config/secrets at runtime, data on volumes/object storage/DB, logs to stdout/stderr; PID1 must handle SIGTERM (exec-form entrypoint/tini).",
+    "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
+  },
+  "docker-image": {
+    "term": "Docker / OCI Image",
+    "eli5": "Immutable, content-addressed package: stack of read-only filesystem layers (tar, gzip/zstd, sha256 digests) + config (Entrypoint/Cmd/Env/User/WorkingDir/History/RootFS) + manifest (multi-arch index). Built from a Dockerfile, pulled from registries (Docker Hub/GHCR/ECR), shared layers cached; containers add a writable layer on top (overlayfs lowerdir/upperdir copy-up), deleted on remove. Layers persist secrets deleted later; pin base image tags/digests, minimal/distroless runtime, multi-stage builds, scan/sign/SBOM/provenance; image size drives pull/cold-start/scaling time.",
+    "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
+  },
+  "dockerfile": {
+    "term": "Dockerfile",
+    "eli5": "Recipe for building an image: FROM base (pin version/digest), WORKDIR, COPY manifests first then RUN install (layer cache-friendly; BuildKit cache/secret mounts), COPY source, RUN build, multi-stage (deps/build/runtime copy only artifacts via --copy-from, non-root USER, ENV NODE_ENV, EXPOSE metadata, HEALTHCHECK, exec-form ENTRYPOINT/CMD for PID1 signal handling). Avoid ARG/ENV/COPY secrets, root, shell-form CMD, COPY-before-install cache bust, fat single-stage images; .dockerignore trims context/host node_modules/.git/.env; build once, promote same digest, runtime config via env/secrets.",
+    "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
+  },
+  "linux-namespaces": {
+    "term": "Linux Namespaces",
+    "eli5": "Kernel feature isolating what a process can see: pid (own process tree; PID 1 semantics/signals/zombie reaping), mount (own rootfs via pivot_root/chroot, /proc/sys), net (veth pairs, bridge, NAT, own loopback/ports), uts (hostname), ipc, user (uid mapping for rootless/userns-remap), cgroup, time. Combined with cgroups (limits) and a rootfs, they form containers; sharing host namespaces (--pid=host/--net=host) breaks isolation; privileged containers/capabilities (CAP_SYS_ADMIN)/docker.sock mounts can escape.",
+    "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
+  },
+  "cgroups": {
+    "term": "cgroups (Control Groups)",
+    "eli5": "Linux v2 hierarchy that limits/accounts resources per container: memory.max (OOM kill → SIGKILL → exit 137; memory.events), cpu.max quota/throttling, pids.max (fork bombs), io.max, cpuset; K8s requests/limits→QoS/eviction. Apps must know the limits (JVM UseContainerSupport/MaxRAMPercentage, Node --max-old-space-size, Go GOMAXPROCS): too-tight memory → OOMKilled 137; tiny CPU quota → CFS throttling latency; no limits → noisy neighbour/host OOM. Monitor docker stats/cgroup memory.events and set headroom.",
+    "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
   }
 }
