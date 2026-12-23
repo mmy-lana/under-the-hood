@@ -218,5 +218,16 @@
       "vue": "one-way `:prop`, two-way `v-model` (modelValue + update event), event `@event`, `v-bind` object; reactivity tracks bindings; plugin/DI via `provide/inject`",
       "svelte": "one-way props, two-way `bind:value`/`bind:this`/component bindings, event attributes (`onclick`), `{#each}` bindings; lexical closures/runes; FFI/WASM bindings via imports"
     }
+  },
+  "store-three-meanings": {
+    "term": "Store (three meanings)",
+    "eli5": "A 'store' is a place things are kept: an app state store keeps UI/application data in memory and notifies views (Redux/Pinia/Zustand/Svelte stores); a data store / database keeps durable server-side data (Postgres/Redis/S3); browser storage keeps a little data on the user's device (localStorage/IndexedDB). Plain English: (1) **state store** = client-side state container (single source of truth, mutations/actions/reducers/signals, subscribe/select, devtools, middleware, persistence plugins; React Context vs external library, Pinia/Vuex, Angular signals/NgRx, Svelte stores/runes); (2) **database/data store** = persistent storage layer on the server (SQL, KV, object storage, files; 'store' is a generic term for persistence); (3) **browser storage** = Web Storage (`localStorage` synchronous string-only ~5MB per origin; `sessionStorage` per tab; `IndexedDB` async structured/large; `CacheStorage` for Service Worker offline; cookies small and sent with requests). Also app store=distribution, store=warehouse; context disambiguates.",
+    "equivalents": {
+      "vanilla": "JS: ad-hoc module state or custom store patterns; browser `localStorage`/`sessionStorage`/`IndexedDB`/`CacheStorage`; server DB/KV/object store separate; no framework store",
+      "react": "state store: Context+useReducer, Zustand/Redux/Jotai/Recoil; server cache libraries (React Query/SWR); persist middleware to browser storage; server DB separate",
+      "angular": "state store: services + signals/`BehaviorSubject`, NgRx Store/Effects/Entity; persist to localStorage/IndexedDB; backend DB store separate",
+      "vue": "state store: Pinia (or Vuex legacy) / composables holding refs; persistence plugin to localStorage/IndexedDB; backend DB store separate",
+      "svelte": "state store: Svelte stores (`writable`/`derived`) or runes in `.svelte.ts` modules; SvelteKit `$app/state`; persist to browser storage; backend DB separate"
+    }
   }
 }
