@@ -229,5 +229,16 @@
       "vue": "state store: Pinia (or Vuex legacy) / composables holding refs; persistence plugin to localStorage/IndexedDB; backend DB store separate",
       "svelte": "state store: Svelte stores (`writable`/`derived`) or runes in `.svelte.ts` modules; SvelteKit `$app/state`; persist to browser storage; backend DB separate"
     }
+  },
+  "hook-three-meanings": {
+    "term": "Hook (three meanings)",
+    "eli5": "A hook is a place to hang something so it gets used at the right moment: React hooks let function components latch into state/lifecycle; Git hooks are scripts Git runs at events (pre-commit, pre-push); plugin hooks are extension points where plugins register callbacks to observe/modify framework behavior. Plain English: React hooks = functions named `use*` (`useState`, `useEffect`, custom hooks) called only at top level of components/hooks in a fixed order, dispatching to React's internal per-render state/effects; Git hooks = executables in `.git/hooks` (or `core.hooksPath`) run by Git on client events (`pre-commit`, `commit-msg`, `pre-push`) or server events (`pre-receive`, `post-receive`), can abort; not committed by default (use Husky/lefthook or hooksPath); plugin/framework hooks = lifecycle/interception APIs (Angular lifecycle hooks like `ngOnInit`, Vue `onMounted`, Svelte `onMount`/`$effect`, webpack tapable hooks, Node middleware/interceptors, `$on`/interceptors) — `webhook` is an HTTP callback, different. Context tells: `useX` inside component = React; `.git/hooks/pre-commit` = Git; `registerHook`/lifecycle = plugin.",
+    "equivalents": {
+      "vanilla": "JS: DOM/EventTarget listeners, Node `EventEmitter`, module lifecycle callbacks act as hooks; Git hooks are shell scripts in `.git/hooks` (Husky/lefthook manage them); no framework React-style hooks",
+      "react": "React Hooks: `useState`, `useEffect`, `useContext`, `useRef`, custom `use*`; rules of hooks (top level/order, no conditionals); lifecycle/error boundaries in class components",
+      "angular": "lifecycle hooks on components/directives: `ngOnInit`, `ngOnChanges`, `ngAfterViewInit`, `ngOnDestroy`; RxJS `tap`; route guards/resolvers; no rules-of-hooks ordering; Git hooks external",
+      "vue": "composition API hooks/lifecycle: `onMounted`, `onUnmounted`, `watch`/`watchEffect`, custom composables `use*`; options lifecycle; Git hooks external",
+      "svelte": "runes/lifecycle: `$effect`, `onMount`, `onDestroy`, `$effect.pre`; DOM `use:` actions as hooks; Git hooks external (Husky/lint-staged)"
+    }
   }
 }
