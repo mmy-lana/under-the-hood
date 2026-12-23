@@ -173,5 +173,30 @@
     "term": "Ingress / Gateway (Kubernetes)",
     "eli5": "L7 HTTP(S) entry config: host/path routing → Services, TLS termination (cert-manager), annotations/policies; requires an ingress controller (nginx/Envoy/AWS ALB Controller) that watches Ingress objects and runs as Pods behind its own LoadBalancer Service — Ingress isn't a controller/LB itself and doesn't replace a Service. Gateway API (GatewayClass/Gateway/HTTPRoute/GRPCRoute) is the successor with clearer role separation, traffic splitting/weights, header matching, streaming; used for canary/progressive delivery; avoid per-Service LoadBalancer cost; configure TLS/cert-manager, health checks, rate limits; Ingress-controller network policies/namespace isolation must be planned.",
     "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
+  },
+  "continuous-integration": {
+    "term": "Continuous Integration (CI)",
+    "eli5": "Practice + automation: merge small changes to trunk frequently; every push/PR runs a pipeline on a clean environment — lockfile install, lint/typecheck, unit tests, integration tests against real services/containers, security scans — blocking merge on failure (merge queues keep trunk green), and producing an immutable versioned artifact (container image digest + SBOM + signature). Fast feedback (minutes) + small batches reduce integration risk; anti-patterns: long-lived branches/big merges, mutable :latest, no lockfile/tests, flakes ignored, slow serial pipelines, secrets/long-lived cloud keys in CI.",
+    "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
+  },
+  "continuous-delivery": {
+    "term": "Continuous Delivery vs Continuous Deployment",
+    "eli5": "Continuous Delivery: every green build is always deployable to prod; shipping is a one-click/approved action (manual gate or risk-based). Continuous Deployment: every green build automatically deploys to prod — needs strong automated tests, observability, progressive delivery (canary/rollout + analysis), feature flags, fast rollback. Both require build once/promote same artifact digest across environments (config/secrets injected at runtime), versioned expand/contract migrations, deployment markers, rollback/runbook; measure with DORA (deploy frequency, lead time, change failure rate, MTTR).",
+    "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
+  },
+  "canary-release": {
+    "term": "Canary Release",
+    "eli5": "Progressive delivery pattern: send a small slice of traffic (5–10% or specific headers/tenants) to the new version, compare automated metrics (error rate, p95/p99 latency, SLO burn/business metrics vs baseline, minimum samples) and ramp 25→50→100% or auto-abort/rollback to previous digest on failure. Needs traffic control (Ingress/service mesh/weighted Service/ALB/Argo Rollouts/Flagger) + observability + backward-compatible DB/API. Blast radius limited; unlike blue-green it exposes gradually; not just a slow rolling update — analysis+auto-rollback are the point; canary doesn't fix schema/data rollback (expand/contract, forward-fix/PITR).",
+    "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
+  },
+  "blue-green-deployment": {
+    "term": "Blue-Green Deployment",
+    "eli5": "Run two complete environments (blue=old, green=new); deploy/test/smoke the new one, then switch traffic atomically at LB/router; rollback = switch back instantly. Requires double capacity, DB backward compatibility (both versions may run temporarily; migrate with expand/contract), connection draining/deregistration, and a good switch/verification process. Blast radius is all-or-nothing (no partial exposure) — pair with canary/feature flags; clean up/retire old env or keep warm for rollback; health checks/readiness before switch; not a substitute for data migration safety.",
+    "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
+  },
+  "feature-flag": {
+    "term": "Feature Flag (Feature Toggle)",
+    "eli5": "Runtime switch in code/SDK (OpenFeature/LaunchDarkly/Unleash) to enable/disable behavior per user/tenant/percentage/environment without redeploying — decouples deploy (code in prod dark) from release (flag on); enables trunk-based dev, dark launches, canary by cohort, A/B tests, instant kill switch/rollback. Needs streaming/local evaluation, default/fallback on outage, audit, targeting/testing, and lifecycle cleanup (flag debt, stale flags, sensitive paths not controlled by flags); guard against misconfig/flag outage and stale cache; don't use flags for authorization/security invariants or permanent complex config.",
+    "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
   }
 }
