@@ -174,5 +174,16 @@
       "vue": "TS `interface` for props/emits/models (`defineProps<Props>()`); composables' returned API is the interface; template/rendered DOM is UI; props/slots/emits form the component contract",
       "svelte": "TS interfaces for props/events/models (`$props()` types); component props/snippets/events = component interface; markup renders the UI; module exports = API boundary"
     }
+  },
+  "repository-three-meanings": {
+    "term": "Repository (three meanings)",
+    "eli5": "A repository is a warehouse in three different worlds: (1) a Git repository — the versioned folder of all code/history; (2) the Repository design pattern — a doorman/desk that fetches and stores domain objects so the rest of the app doesn't touch the database directly; (3) a data-access layer/repository in general — the module that owns queries/persistence. Plain English: Git repo = `.git` history + working tree, remote hosting (GitHub/GitLab), commits/branches/clones; Repository pattern (DDD/enterprise) = collection-like abstraction over aggregate persistence (`UserRepository.findById`, `save`, `findActive`), hiding SQL/ORM and enabling in-memory implementations for tests; trade-offs: extra mapping/abstraction can be boilerplate for simple CRUD or leaky for complex queries, works best with aggregates/unit-of-work and when swapping/in-memory testing matters; generic 'repository layer' in layered apps = controllers → services → repositories → DB (Spring Data JPA repositories, Django managers, ActiveRecord models as repos).",
+    "equivalents": {
+      "vanilla": "JS: Git repository (project folder/history, GitHub repo); repository pattern = a module/class wrapping data access (`userRepo.get(id)`, API client + IndexedDB/localStorage backend) so UI doesn't call storage directly",
+      "react": "project Git repo; data-access hooks/API modules (`useUsers`, `userService`) act as the repository layer; React components stay free of data access",
+      "angular": "Git repo; injectable services (`UserRepository`/`UserService`) wrap HttpClient/state as repository layer; NgRx effects/store act as state repository; DI makes swapping/test easy",
+      "vue": "Git repo; composables/api modules (`useUsers`/`userApi`) as repository layer over fetch/stores; Pinia store holds state/view layer",
+      "svelte": "Git repo; API/data modules (`$lib/server/...`, `userRepo.ts`) as repository layer loaded via functions/SvelteKit `+page.server`; components consume data via props/stores"
+    }
   }
 }
