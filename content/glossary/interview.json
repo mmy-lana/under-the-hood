@@ -182,5 +182,25 @@
   "evidence-based-hiring": {
     "term": "Evidence-Based Hiring (Scorecard)",
     "eli5": "Structured interviewers compare candidates on job-related evidence (past scope/impact/decisions, verified metrics, behavioral examples, technical reasoning), not vibes; they need you to supply concrete proof points they can record and defend in the debrief. Your job: connect claims to evidence (numbers, decisions, your ownership), show how you think/handle gaps, and align with the role/company — help them write positive, specific notes about you. Avoid adjectives without proof; never inflate metrics because probes verify them."
+  },
+  "project-story": {
+    "term": "Project Story (Interview)",
+    "eli5": "A focused STAR-style narrative about ONE relevant project: context/constraints → your ownership (what you decided/built vs team) → 1–2 key decisions/trade-offs → collaboration/challenges → measurable impact (how measured) → why proud + lesson/what you'd change. 90–120s main version + expandable deep-dive (30s hook, 5min technical). Pick recent, role-relevant, complex work; anonymise client details; credit teammates while keeping your part clear; probes verify depth, so include honest metrics and a real mistake/improvement."
+  },
+  "project-deep-dive": {
+    "term": "Project Deep-Dive (Technical Probe)",
+    "eli5": "Interviewer drilling into your project story to verify technical depth: architecture/decision alternatives (e.g., shared typed validation layer vs per-screen logic; virtualized table vs pagination), how you measured impact, what you personally wrote, what broke/scale constraints, what you'd change/test/protect at 10x. Prepare 2–3 modules with problem→options→decision/trade-off→effect→alternatives + testing/rollout; be able to explain mechanics in plain words and name honest trade-offs; don't name-drop tech you can't defend."
+  },
+  "trade-off-analysis": {
+    "term": "Trade-off Analysis",
+    "eli5": "Reasoning explicitly about engineering choices: state the constraint/goal, list 2+ viable options, compare costs/benefits/risks (upfront design vs delivery, consistency vs consistency-with-legacy, virtualization complexity vs UX, bundle/performance), choose with rationale, note reversibility/rollout plan, and the consequence you saw. In interviews, concrete trade-offs with alternatives and outcomes distinguish seniority from feature-list answers; mention what you'd re-decide with hindsight."
+  },
+  "measurable-impact": {
+    "term": "Measurable Impact (Project)",
+    "eli5": "The evidence your work mattered: before/after metric with how it was measured — e.g., initial load from seconds to <1s (Chrome Performance/React Profiler), validation bug reports trend, test coverage on critical path, team reuse (2 teams adopted components), onboarding/rework time, user error decline. Explain tool/method, honest ranges if approximate, attribute clearly (your contribution vs team's). Vanity claims ('client happy') or fabricated numbers fail probes; next time add a budget/CI check/metric."
+  },
+  "retrospective": {
+    "term": "Retrospective (Reflection in Interviews)",
+    "eli5": "Looking back honestly to extract learning: what you'd change (e.g., build shared validation primitives earlier, run a legacy-API spike sooner, measure before optimizing), what mistake cost what, and what practice you changed afterward (checklist, ADR earlier, design system, profiling first). In project stories a genuine, specific reflection + lesson signals growth/coachability; 'everything was perfect' or blaming others fails; avoid generic lessons and keep balanced modesty/confidence."
   }
 }
