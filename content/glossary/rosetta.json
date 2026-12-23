@@ -141,5 +141,16 @@
       "vue": "Main thread; Web Workers for heavy compute; async/await in setup; reactivity flush scheduled in microtasks; no threads",
       "svelte": "Main thread; Web Workers for heavy compute; async/await and `$effect` scheduling on microtasks; no threads"
     }
+  },
+  "synchronous-vs-asynchronous-vs-nonblocking-vs-concurrent-vs-parallel": {
+    "term": "Synchronous vs Asynchronous vs Non-blocking vs Concurrent vs Parallel",
+    "eli5": "Synchronous = you wait in line until your sandwich is handed over; asynchronous = you get a buzzer and sit down, and it calls you later; non-blocking = if the kitchen isn't ready, they don't make you stand frozen — you just check back/notify later; concurrent = many tasks make progress during the same period (juggling one ball at a time but always moving); parallel = many tasks literally run at the same instant on multiple workers/cores. Plain English: sync call blocks the caller until the result; async starts work and returns immediately, delivery via callback/promise/await later; non-blocking I/O = syscall returns immediately instead of parking the thread (`EAGAIN`/poll/select/epoll/kqueue/io_uring; Node's libuv threadpool for fs/dns); concurrency = structure for dealing with multiple things at once (event loop, coroutines, threads interleaved — races possible); parallelism = simultaneous execution (multi-core CPU, multiple processes/pods, GPU/workers). Async is not necessarily multi-threaded (Node I/O), concurrency is not parallelism (Rob Pike); blocking vs non-blocking is orthogonal to sync vs async programming style; parallel code needs thread/process safety, concurrent code needs coordination/ordering.",
+    "equivalents": {
+      "vanilla": "JS: main thread runs synchronous JS to completion, async via event loop/Promises/async-await; non-blocking I/O with libuv (blocking calls `readFileSync` block the thread); concurrency = interleaved tasks on one thread; parallelism via Web Workers / Node `worker_threads`/`cluster`",
+      "react": "Render/effects are synchronous per commit (batched); async data via Promises/state/`use`/Suspense; React concurrent rendering is cooperative scheduling, not parallel threads; Web Workers for parallel compute",
+      "angular": "JS sync template/class code; RxJS async streams and HttpClient async; change detection synchronous within a tick; Web Workers for parallel work; zone/schedulers orchestrate async",
+      "vue": "`setup` sync runs once; mutations are sync but DOM updates flush asynchronously (microtask); async/await for I/O; Web Workers for parallelism",
+      "svelte": "`<script>` mutations sync, DOM updates ready in microtask; async/await + `{#await}`; $effect runs after state changes; Web Workers for parallelism"
+    }
   }
 }
