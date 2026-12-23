@@ -142,5 +142,25 @@
   "batna": {
     "term": "BATNA / Walk-Away (Salary)",
     "eli5": "Best Alternative To a Negotiated Agreement — what you'll do if this offer fails (current job, another offer, continue searching); combined with your minimum acceptable total value it defines your walk-away. Know it before salary talks; gives confidence to negotiate collaboratively without bluffing. ZOPA = overlap between your minimum and the company's band; if no overlap, decide early rather than forcing a bad fit. Re-evaluate if scope/benefits grow; never fake offers to improve BATNA."
+  },
+  "five-year-plan": {
+    "term": "Five-Year Plan (Three Horizons)",
+    "eli5": "Answer structure for 'where do you see yourself in 5 years': Year 1 ramp + deliver on stack/domain; Years 2–3 own a meaningful area (module, design system, performance, testing, accessibility), mentor, move into senior scope; Year 5 senior/lead or staff-track IC shaping architecture for a product area and multiplying the team. Ground milestones in capabilities/impact (not titles alone), tie to the company's growth/roadmap, show development habits, stay flexible on path; avoid entitlement, exit plans, or 'I don't know'."
+  },
+  "career-growth": {
+    "term": "Career Growth (Direction + Habits)",
+    "eli5": "Deliberate progression in capability and scope: technical depth/architecture, cross-team impact, mentoring, domain mastery, plus growth habits (feedback seeking, learning loops, side practice, taking stretch problems, measuring outcomes). In interviews talk about direction + milestones + evidence/gap + plan to close it — not just an ambition title; align with the company's ladder/roadmap and ask about their growth paths."
+  },
+  "career-ladder": {
+    "term": "Career Ladder (IC vs Manager Track)",
+    "eli5": "The company's progression levels/paths: individual contributor (IC) track (senior → staff/principal: deeper architecture, technical leadership, mentoring, cross-team influence) and people-management track (team lead/manager/head: hiring, performance, direction). Interview answers should show awareness, honest preference with evidence, and flexibility; ask the company how their frontend ladder/levels work — titles differ across companies, so clarify levels/scope rather than chasing names."
+  },
+  "ambition-alignment": {
+    "term": "Ambition Alignment",
+    "eli5": "Demonstrating that the growth you want actually exists in this company: connect your five-year direction to their product roadmap/technical needs (complex forms/dashboards/design systems/compliance platform growth), culture (quality/learning), and ladder/opportunities. Generic answers reusable at any company signal low research; plans implying leaving (startup/abroad/role switch) signal misalignment/retention risk. Shows you'll invest and the company can support your path."
+  },
+  "role-fit": {
+    "term": "Role Fit (Coachability & Retention)",
+    "eli5": "How likely you are to thrive and stay in this role: skills/approach match, growth direction alignment, motivation (push-pull), learning agility, ability to accept feedback/coaching, realistic expectations. 'Five years' answers feed this by showing self-awareness (gaps/track preference), consistency with why-here/salary/learning, and a growth plan that the company can actually offer; contradictions/entitlement/exit plans reduce fit signal."
   }
 }
