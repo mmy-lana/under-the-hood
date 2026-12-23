@@ -248,5 +248,30 @@
     "term": "ClickHouse (Analytics Store)",
     "eli5": "Column-oriented OLAP database for fast aggregations over huge event volumes (clicks, logs, metrics): MergeTree tables sorted by ORDER BY key + sparse index, columnar compression, vectorized execution, materialized views for rollups, batch/async inserts from Kafka/streams, TTL/partition retention, ReplacingMergeTree dedupe (event_id); SQL. Not OLTP (no point updates/transactions/row lookups); in URL shortener, stores async click events keyed (code, ts) for top-links/geo/referrer dashboards while redirects stay on cache/KV; alternatives BigQuery/Snowflake/Redshift/DuckDB; cost/retention tiers; never block request path on ingest.",
     "relatedTopic": "/backend/system-design/designing-a-url-shortener"
+  },
+  "distributed-rate-limiter": {
+    "term": "Distributed Rate Limiter (Service)",
+    "eli5": "A shared limiter service/library enforcing rate limits across all gateway/service instances: stateless RateLimitService (RPC `check(descriptors)` before work) backed by Redis Cluster atomic Lua/GCRA counters with shared server TIME, versioned policies (plans, per-route limits/cost/bursts, fail mode, identity extractors) hot-reloaded from GitOps/control plane, rate-limit headers + 429 Retry-After, Redis timeout/circuit breaker with local token-bucket fallback (limit/N, fail-open bounded overshoot + metric vs fail-closed for auth/login), bounded hashed TTL keys/hash tags, hot-key sharding/budget leasing for huge QPS, per-region local limits + split/leased global budgets, quotas on durable ledger; observability of checks/latency/errors/fallbacks; no per-instance Maps (N× limits/resets).",
+    "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
+  },
+  "redis-lua": {
+    "term": "Redis Lua Script (Atomic Operations)",
+    "eli5": "A small Lua script executed atomically by single-threaded Redis (EVALSHA/EVAL or Functions): read state, call `TIME`, refill/deduct tokens, set TTL, return decision in ONE unbreakable step — prevents GET-then-SET race conditions across instances. Must stay O(1)/short (never block event loop); keys namespaced/hashed/TTL'd; in Cluster all KEYS must share one hash slot (hash tags `{...}`); script errors fall back to degraded policy; Redis-Cell GCRA (`CL.THROTTLE`) is a native-C alternative; effects replicated to replicas/AOF. Used for token bucket/GCRA/sliding-window log/multi-rule all-or-nothing checks and atomic counters/leases.",
+    "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
+  },
+  "gcra": {
+    "term": "GCRA (Generic Cell Rate Algorithm)",
+    "eli5": "Token-bucket-equivalent rate limiting with one timestamp per key: theoretical arrival time (TAT) advances by emission interval (1/rate) per allowed request; allow if `TAT - now <= burst tolerance`; O(1) memory/state, no float token accumulation, smooth rate + bounded burst; Redis-Cell `CL.THROTTLE key max_burst window` implements it natively (returns allowed/limit/remaining/retry_after/reset_after); ideal for token-bucket semantics at very large key counts with tiny memory; needs atomic Lua/C and shared clock, TTL cleanup; clear Retry-After/reset calculations; same burst/sustained trade-off as token bucket.",
+    "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
+  },
+  "concurrency-limiter": {
+    "term": "Concurrency Limiter",
+    "eli5": "Bounds in-flight work rather than requests/time: semaphore/lease tokens per tenant/route/job (Redis counters with TTL/leases + release Lua, or in-process semaphores per dependency) — rate limits alone don't stop 100 parallel slow exports/LLM calls from exhausting pools/CPU/memory. Pair with queue+bounded wait/deadlines/backpressure and adaptive concurrency (AIMD/EWMA based on latency/queueing); separate pool limits per downstream dependency (bulkheads); contrast rate limit (per time), quota (cumulative durable billing), load shedding (system saturation).",
+    "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
+  },
+  "quota": {
+    "term": "Quota (Usage Entitlement)",
+    "eli5": "Cumulative usage allowance over long periods (monthly requests/tokens/GB; plan entitlements/billing): needs durable metered ledger — idempotent usage events aggregated into DB/DynamoDB/ClickHouse, fast Redis pre-check counters reconciled periodically; soft warnings at 80%, hard caps/overage/upgrades; UTC boundaries/deduped events; never rely on volatile rate-limit Redis counters (failover/eviction resets). Distinct from rate limits (per-second fairness/abuse), concurrency limits (in-flight), and load shedding (system overload); monitor usage/reconciliation; audit/billing accuracy.",
+    "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
   }
 }
