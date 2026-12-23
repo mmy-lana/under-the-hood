@@ -20,5 +20,16 @@
       "vue": "`interface`/`type` for props/models (with `defineProps` generics); classes are uncommon, plain objects/composables preferred",
       "svelte": "TS `interface`/`type` for props and models in `<script lang=\"ts\">`; classes rare; `struct` not present (use typed objects)"
     }
+  },
+  "variable-vs-constant-vs-field-vs-property-vs-attribute": {
+    "term": "Variable vs Constant vs Field vs Property vs Attribute",
+    "eli5": "A variable is a labelled box you can swap the contents of; a constant is a box sealed shut after first filling; a field is a box built into a machine (object/class) holding its state; a property is a labelled dial/handle for reading or setting that box; an attribute is a sticky note stuck on something describing it. Plain English: variable = named storage location (`let`/`var`, reassignable); constant = binding/data that cannot be reassigned (`const`, `final`, `readonly`; immutability depth varies); field = variable stored inside a class/object/struct instance (object state); property = exposed member accessed via getter/setter or dot syntax (`obj.x`), often computed/validated; attribute = metadata/annotation (Java `@Override`, C# attributes) or, in UI/markup, key-value attributes on elements/components (HTML/JSX) — also loosely a mapped column in some ORMs.",
+    "equivalents": {
+      "vanilla": "JS/TS: `let`/`var` variable, `const` binding (not deeply immutable), object/class properties, class fields (`#private`), `Object.defineProperty` get/set; HTML attributes on elements",
+      "react": "`useState` state variables, `props` (component properties), JSX attributes (e.g. `className`, `disabled`), refs; constants outside component or `useMemo`",
+      "angular": "Class fields/properties, `@Input()`/`@Output()` properties, template property bindings `[value]` vs HTML attributes, `readonly` fields, signal properties",
+      "vue": "`ref`/`reactive` state variables, `data` fields, `props` (component properties), `computed` properties, HTML attributes vs `:prop` bindings",
+      "svelte": "`let` variables (reactive in components), `export let`/`$props()` properties, component props passed as attributes (`<Comp foo={x}>`), `$state` runes; no runtime attribute metadata"
+    }
   }
 }
