@@ -64,5 +64,16 @@
       "vue": "`@click` listeners/handlers, `emits` + `$emit` (EventEmitter-like), `watch` callbacks; callback props allowed; DOM listeners via `@` modifiers",
       "svelte": "`onclick`/`on:click` handlers, callback props, `createEventDispatcher` (legacy) / event attributes, `addEventListener` in actions; listeners are just functions"
     }
+  },
+  "null-vs-undefined-vs-none-vs-nil-vs-nullptr": {
+    "term": "Null vs Undefined vs None vs Nil vs nullptr",
+    "eli5": "They all wave at 'nothing is here', but the box differs: `undefined` is a box nobody ever put a label on (missing/uninitialized in JS); `null` is a box deliberately labelled 'intentionally empty'; `None` is Python's one official nothing object; `nil` is Go/Ruby's zero-value nothing (and Objective-C's object null); `nullptr` is C++'s type-safe empty pointer; SQL `NULL` means unknown, not empty. Plain English: JS distinguishes `undefined` (missing property, uninitialized variable, missing argument, functions returning nothing) from `null` (intentional absence; `typeof null === 'object'`, loose `==` treats them equal); Python uses a singleton `None` checked with `is None`; Go's `nil` is the zero value for pointers/interfaces/slices/maps/channels/functions (typed nil pitfalls, nil interface ≠ nil pointer); Ruby `nil`; C++ uses `nullptr` type-safely instead of `NULL`/`0`; C# uses `null` (nullable reference types); database `NULL` follows three-valued logic (comparisons yield UNKNOWN; use `IS NULL`/`COALESCE`).",
+    "equivalents": {
+      "vanilla": "JS/TS: `undefined` (missing/uninitialized) vs `null` (intentional empty; `typeof null === 'object'`, `==` coercion); JSON only has `null`; optional chaining `?.`/nullish `??`; SQL `NULL` = unknown",
+      "react": "Absent/optional props are `undefined`; `null` explicitly means no value; `null`/`false`/`undefined` render nothing in JSX; `useState<T | null>(null)`",
+      "angular": "`null` vs `undefined` distinct with `strictNullChecks`; template safe navigation `user?.name`; `@Input()` may be undefined; `null` for explicit absence/forms",
+      "vue": "`ref<T | null>(null)` vs undefined defaults; undeclared props are `undefined`; `null`/`undefined` render empty; `?.`/`??` supported in templates",
+      "svelte": "Props absent = `undefined`; `null` explicit empty; `{#if}` treats both falsy; optional chaining/nullish coalescing standard JS semantics"
+    }
   }
 }
