@@ -310,5 +310,25 @@
   "design-tokens": {
     "term": "Design Tokens",
     "eli5": "Named design decisions (semantic colors `surface`/`text-muted`/`accent`/`danger`, spacing scale, radii, typography, focus rings, motion) shared between design and code so components/themes stay consistent instead of hard-coded colors/sizes. In a component tree, shared primitives (Button/Input/Badge/Skeleton/Drawer) consume tokens and expose variants/size/state props; product features compose those primitives rather than reinventing styles. Mention tokens when discussing design-system reuse, dark mode/theming, accessibility contrast and cross-team consistency."
+  },
+  "whiteboard-design": {
+    "term": "Whiteboard System Design",
+    "eli5": "Structured interview walkthrough: clarify requirements/assumptions (functional + non-functional targets, out of scope) → back-of-envelope estimates → API contract + data model → high-level architecture with labeled read/write/async paths → deep dive on bottlenecks (uniqueness, cache, failures, analytics) → trade-offs/failure modes/what you'd verify. Timebox it, narrate while drawing, state assumptions aloud, adapt locally to hints; scored on structure, depth and collaboration — not on memorizing a perfect diagram."
+  },
+  "requirements-clarification": {
+    "term": "Requirements Clarification (System Design)",
+    "eli5": "First 5 minutes: pin functional scope (shortener: create/redirect/aliases/expiry/analytics; feed: post/follow/timeline/ranking/pagination) and non-functional targets (read:write ratio, p99 latency, availability, durability, consistency, scale, multi-AZ, abuse/security, cost), plus explicit out-of-scope list and assumptions. Weak candidates skip straight to boxes; strong ones write assumptions on the board, ask 2–3 sharp questions, and use the priorities to justify every later decision."
+  },
+  "back-of-envelope-estimation": {
+    "term": "Back-of-Envelope Estimation",
+    "eli5": "Quick rough math to size a system and find bottlenecks: QPS avg = events/day ÷ ~86,400 (e.g., 10B redirects/day ≈ 116K rps; multiply 2–3× for peak), storage/day = volume × size (+ indexes/replicas), keyspace (base62^7 ≈ 3.5 trillion codes), cache working set (top 20% hot links), bandwidth/queue volume. Show units, round aggressively, state assumptions; use numbers to drive architecture (read-heavy → caching/CDN; write-heavy/feed → fan-out/queue) and sanity-check capacity per component."
+  },
+  "capacity-estimation": {
+    "term": "Capacity Estimation (QPS, Storage, Cache, Shards)",
+    "eli5": "Turn requirements into concrete resource budgets: average/peak QPS per endpoint, daily/total storage with replication factor, Redis memory for hot working set, number of DB shards/replicas from write/read throughput, queue throughput/backlog, CDN/egress. Example: 100M links/day at ~500B ≈ 50GB/day raw (~18TB/yr) plus indexes/replicas; 10B redirects/day ≈ 116K rps avg, peak 300–500K; 7-char base62 keys give years of codes. Revisit with load-test numbers; use estimates to pick cache TTLs, sharding keys and autoscaling, not for false precision."
+  },
+  "api-contract": {
+    "term": "API Contract & Data Model",
+    "eli5": "The interface and schema you commit to on the whiteboard: endpoints and methods (POST /shorten → 201 {code, shortUrl}; GET /:code → 302 Location; errors 400/404/409/429; feed POST /posts, GET /timeline?cursor=), idempotency keys, auth/rate limits, then tables/indexes/partition keys (links: id, code UNIQUE, long_url, owner, created_at, expires_at; follows; posts; timeline cache) and click/event model. Clarifying status codes, uniqueness, expiry and pagination semantics early prevents hand-wavy architecture; validate input/SSRF/scheme and document data lifecycle."
   }
 }
