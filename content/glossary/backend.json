@@ -48,5 +48,30 @@
     "term": "Read Replica",
     "eli5": "A streaming copy of the primary database (async WAL/binlog replay) serving read queries to scale reads and offload analytics; writes still go to the single primary (single-writer WAL/locks/commit path — replicas do not scale writes). Async replication lag causes stale reads / read-your-writes violations: route own-writes reads to primary, wait on LSN/sync standby for critical reads; replicas have their own cache/IO and can lag under heavy analytics/replay; monitor lag (`pg_stat_replication`), failover/promotion (Patroni/RDS Multi-AZ), N+1 capacity for HA; next steps after vertical scale + replicas are partitioning/CQRS/CDC/sharding.",
     "relatedTopic": "/backend/system-design/horizontal-vs-vertical-scaling"
+  },
+  "load-balancer": {
+    "term": "Load Balancer",
+    "eli5": "Distributes traffic across backends (L4 per TCP flow: LVS/IPVS/NLB/ECMP; L7 per HTTP request: Envoy/HAProxy/NGINX/ALB; DNS/anycast at edges; client-side LB/mesh for services). Picks targets by round robin/weighted/least-connections/P2C-EWMA/consistent hash; health checks/readiness + outlier ejection + slow start + connection draining; TLS termination/routing/retries (idempotent only)/timeouts/observability. Must itself be HA, multi-AZ and monitored; per-connection L4 skews with keep-alive/HTTP2/long-lived streams while L7 balances per request; health checks shallow (liveness vs readiness) and avoid deep shared-dependency checks ejecting the whole fleet.",
+    "relatedTopic": "/backend/system-design/load-balancing-algorithms"
+  },
+  "round-robin": {
+    "term": "Round Robin (Weighted)",
+    "eli5": "Simplest LB algorithm: rotate through backends in order; weighted variant gives bigger/warmer instances proportionally more turns. Fair when requests and backends are homogeneous; poor for variable-duration requests/slow or heterogeneous backends (queues/tail latency), ignores in-flight load; per-connection L4 RR skews with keep-alive/HTTP2/long-lived connections; enforcement counters per LB process (sticky only per LB); use least-connections/P2C-EWMA or L7 per-request balance when work is uneven, weights/locality-aware for heterogeneous capacity.",
+    "relatedTopic": "/backend/system-design/load-balancing-algorithms"
+  },
+  "least-connections": {
+    "term": "Least Connections / Least Requests (P2C)",
+    "eli5": "Send to the backend with the fewest active connections (LC) or in-flight requests (least_request); weighted variants account for capacity; least-response-time/EWMA factors latency; power-of-two-choices (P2C) samples two random backends and picks the less loaded — near-optimal, low overhead, avoids herd effects (Envoy least_request default k=2). Adapts to slow/heterogeneous requests and grey-slow backends (RR keeps feeding them); combines with health checks, outlier ejection, slow start, weights; note connection vs request level (HTTP/2 multiplexing pins per-connection metrics → use L7 request-level).",
+    "relatedTopic": "/backend/system-design/load-balancing-algorithms"
+  },
+  "consistent-hashing": {
+    "term": "Consistent Hashing",
+    "eli5": "Deterministic key→backend mapping that survives membership changes: hash ring with virtual nodes/weights (ketama/ring_hash), Maglev precomputed tables, rendezvous/HRW — adding/removing a node remaps only ~1/N keys (cache locality/sticky shards) instead of `hash % N` remapping everything. Bounded-load hashing caps hot keys (~1.25× avg); hot-key still needs L1 cache/coalescing/key salting; changes cause cache misses → warmup/single-flight/slow-start; source-IP hashing bad behind NAT; Redis Cluster uses CRC16 slots, Kafka/DynamoDB their own partition hashing; used by CDN/L7 cache LBs, sharded services, session/cache affinity.",
+    "relatedTopic": "/backend/system-design/load-balancing-algorithms"
+  },
+  "health-check": {
+    "term": "Health Check (Liveness vs Readiness)",
+    "eli5": "Probing whether a backend can serve traffic: active probes (GET /healthz: interval/timeout/consecutive failure threshold, jitter) and passive outlier detection (consecutive 5xx/timeouts → temporary ejection with backoff, capped ejection %+/panic threshold); readiness false removes from LB/K8s endpoints; liveness restarts stuck process (no deep dependency checks in it). Keep checks shallow/cached (deep DB/Redis checks per node can eject the whole fleet on shared dependency blip); slow-start recovered nodes; drain on removal (connection draining/deregistration delay); no health check on a shared dependency causing cascading outages; monitor health transitions.",
+    "relatedTopic": "/backend/system-design/load-balancing-algorithms"
   }
 }
