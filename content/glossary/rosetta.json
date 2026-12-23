@@ -97,5 +97,16 @@
       "vue": "Plain reactive objects (`reactive({})`) tracked by property; `Map` is reactive too (`new Map()` inside `reactive`); `v-for` over object entries or `Map`",
       "svelte": "Plain objects with `Object.entries`/`{#each}`; `SvelteMap` for reactive Map; no special dictionary/hash type"
     }
+  },
+  "exception-vs-error-vs-panic-vs-result-either": {
+    "term": "Exception vs Error vs Panic vs Result/Either",
+    "eli5": "An exception is pulling the fire alarm: control jumps to the nearest catch/exit until someone handles it; an Error is either a generic problem object (JavaScript `Error`) or a special fatal JVM family (`OutOfMemoryError` vs recoverable `Exception`); a panic means 'this is beyond recovery — abort/unwind now' (Go/Rust); a Result/Either is an envelope returned by a function: either 'success with value' or 'failure with reason', written right into the type. Plain English: exceptions are thrown and caught via stack unwinding (`try/catch/finally`, `Promise` rejection in JS); JS throws `Error` objects (custom classes extend `Error`); Java distinguishes `Throwable` → `Error` (serious JVM-level) vs `Exception`; Go returns `error` values idiomatically and reserves `panic` for programmer bugs/unrecoverable states (with `recover`); Rust has no exceptions — `Result<T, E>` + `?` propagation and `panic!` for bugs/unrecoverable (unwind or abort); Haskell/Scala `Either<L,R>`; typed results make failure explicit in signatures and avoid hidden control flow, while exceptions separate error path from normal return values and are easy to forget in docs/types.",
+    "equivalents": {
+      "vanilla": "JS: `throw new Error('...')` with `try/catch/finally`; `Promise` rejections/`await`; custom error classes with `cause`; no Result/Either standard (libraries return `{ok, error}` discriminated unions or typed wrappers); `panic` N/A",
+      "react": "Error boundaries (`componentDidCatch`/`getDerivedStateFromError`) catch render/lifecycle errors; async/event-handler errors need local try/catch or state; render `null`/fallback UI",
+      "angular": "`ErrorHandler` global hook; RxJS error channel (`catchError`, `throwError`), HTTP error callbacks; template expressions throw into framework error handler",
+      "vue": "`app.config.errorHandler`, `onErrorCaptured`; component errors caught by boundaries-ish; async handlers need try/catch; no Result type",
+      "svelte": "JS `throw`/try-catch in scripts; `{#await}` with `[pending/fulfilled/rejected]` blocks; SvelteKit `+error.svelte` error boundaries and `error()`/`redirect()` helpers"
+    }
   }
 }
