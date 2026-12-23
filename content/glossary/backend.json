@@ -98,5 +98,30 @@
     "term": "Split-Brain",
     "eli5": "Two parts of a cluster each believe they are the authoritative leader/primary and both accept writes during a partition/network glitch or after a failover → divergent data, lost updates, double spends; on heal manual/automatic reconciliation may drop one side. Prevent with quorum-based leader election/consensus (Raft/Zab/Paxos), leases + fencing tokens/epochs/STONITH, single-writer routing; async failover without quorum (Redis Sentinel, multi-primary MySQL) risks split-brain/lost un-replicated writes; detect via two-primaries/term/generation alerts and enforce fencing at storage.",
     "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
+  },
+  "normalization": {
+    "term": "Database Normalization",
+    "eli5": "Organizing relational tables so each fact is stored once: split repeating/multi-valued data into child tables (1NF), remove columns that depend on only part of a composite key (2NF) or on another non-key column (3NF), with PK/FK/UNIQUE/CHECK constraints. Prevents update/insert/delete anomalies, keeps a single source of truth, makes updates single-row, supports ad-hoc joins. Cost: more tables/joins and reporting complexity; normalize OLTP source of truth first, denormalize only measured read paths with consistency ownership (same-tx counters, materialized views/read models, snapshots).",
+    "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
+  },
+  "normal-form": {
+    "term": "Normal Form (1NF/2NF/3NF/BCNF)",
+    "eli5": "Normalization targets: 1NF = atomic columns (no comma lists/repeating groups); 2NF = 1NF + no partial dependency on part of a composite primary key; 3NF = 2NF + no transitive dependency between non-key columns; BCNF = every determinant is a candidate key; 4NF/5NF handle multivalued/join dependencies (rare in app schemas). Practical OLTP default is 3NF/BCNF with constraints; historical/snapshot facts (unit price at purchase) are attributes of the sale, not redundant duplicates.",
+    "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
+  },
+  "functional-dependency": {
+    "term": "Functional Dependency",
+    "eli5": "X → Y means knowing X determines exactly one value of Y (e.g. sku → product_name, customer_id → email; order_id+sku → qty). Candidate keys are minimal determinants; violating 2NF/3NF means non-key attributes depend on part of a key or on another non-key attribute → repeated data/anomalies. Used to decompose tables losslessly (split fact per determinant) and choose keys/constraints; composite key order and FK indexes follow from dependencies.",
+    "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
+  },
+  "data-anomaly": {
+    "term": "Data Anomaly (Update/Insert/Delete)",
+    "eli5": "Problems caused by unnormalized duplicate data: update anomaly — changing a fact (customer address) must touch many rows and missed rows create conflicting truths; insert anomaly — can't store a product/customer until an order exists; delete anomaly — deleting the last parent row erases unrelated facts. Cured by normalized entities + FKs/constraints; historical snapshots (price at purchase) are deliberate facts, not anomalies.",
+    "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
+  },
+  "materialized-view": {
+    "term": "Materialized View / Summary Table",
+    "eli5": "A stored query result (denormalized read copy) for fast reads: PostgreSQL `REFRESH MATERIALIZED VIEW` (full, blocks reads via AccessExclusive lock) or `CONCURRENTLY` (needs unique index, diffs/rebuilds, slower/heavier, still stale until refresh); incremental summary tables via triggers/outbox consumers; swap-table pattern (build new table, atomic rename) for zero-downtime refresh. Derived/read-only: define staleness SLO, owner/refresh schedule, rebuild/reconcile; source of truth stays normalized OLTP; large/fresh reads → CQRS read models via outbox/CDC with idempotent consumers and lag monitoring.",
+    "relatedTopic": "/backend/system-design/database-normalization-vs-denormalization"
   }
 }
