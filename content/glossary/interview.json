@@ -18,5 +18,25 @@
   "self-introduction": {
     "term": "Self-Introduction in Interviews",
     "eli5": "The opening 60–90 second answer: Hook (role + years + stack) → Proof (relevant project(s) with STAR/metric) → Fit (why this team/role). Tailor per job: level framing (mid: delivery/quality; senior: architecture/ownership/cross-team), 2 strongest matching projects, researched fit sentence. Everything you mention becomes a follow-up probe; prepare a 30-second recruiter version, 90-second interviewer version, and both EN/ID delivery. Avoid chronological life story, technology dumps, vague self-labels, and negative comments."
+  },
+  "push-pull-factors": {
+    "term": "Push–Pull Motivation Factors",
+    "eli5": "Career-move framing: **push** = reasons to leave (scope capped, maintenance phase, contract/vendor→in-house, restructuring). Keep push short, structural, people-free. **pull** = reasons to join (architecture ownership, modern React/TS/testing, product scale/complexity, team culture) — spend most words here and make sure they truly exist in the target role. End with fit + clean handover; never blame people or start with salary."
+  },
+  "flight-risk": {
+    "term": "Flight Risk (Hiring Risk)",
+    "eli5": "Interviewer's risk assessment of whether you'll stay ~2+ years and whether your leaving reason will repeat at their company. Signals that raise flight risk: blaming managers/teams, salary-only/vague motivation, 'anywhere is fine', unstable tenure, not knowing what you want, pushes the new company also shares. Lower it: one structural people-free push, two researched pulls matching the role, clean handover, consistent story across why-here/salary/notice; layoffs stated factually once are not flight risk."
+  },
+  "career-narrative": {
+    "term": "Career Narrative / Story Consistency",
+    "eli5": "The coherent thread across your resume timeline, why-leave, why-this-company, salary expectations and notice period as told to recruiter/HR/engineers. Interviewers compare notes; contradictions (salary-only vs 'new challenge', different notice dates, invented offers/metrics) hurt trust. Build one 3-sentence story (push + two pulls + fit), reuse its pulls everywhere, keep facts verifiable, and prepare for probes ('why not stay and grow there?', 'what if this role has the same issue?')."
+  },
+  "counter-offer": {
+    "term": "Counter-Offer Handling",
+    "eli5": "When your current employer offers more money/scope to stay after you resign. In interviews: don't volunteer counter-offers or fake competing offers; if asked, be honest and consistent (e.g. 'I've decided to move for scope/ownership; compensation isn't the main driver'). Bluffing offers or revealing 'waiting for a counter' signals negotiation tactics/unreliability; deciding to stay for a counter often damages trust — make decisions for the new opportunity, not as leverage."
+  },
+  "professional-exit": {
+    "term": "Professional Exit / Handover",
+    "eli5": "How you leave the current job: give proper notice per contract (vendor/contract vs permanent in Indonesia differ), keep the team relationship, document/handover cleanly, don't badmouth employer/clients (Bank Mandiri/Bea Cukai), respect confidentiality. In interviews, stating a clean handover lowers hiring risk; be consistent with HR about notice/start date and never use confidential client details as examples."
   }
 }
