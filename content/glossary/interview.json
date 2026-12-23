@@ -58,5 +58,25 @@
   "heisenbug": {
     "term": "Heisenbug",
     "eli5": "A bug that changes/disappears when you observe it (adding logging, running under debugger, slowing down) — typical of timing/race conditions, uninitialized memory, or compiler/JIT effects. To catch it: make timing deterministic (fake clocks/timers, mocks, pins), add low-overhead probes/tracing, stress/loop reproduction, increase observation without changing timing (network/CPU throttling), bisect inputs/versions, and reason about the ordering mechanism. In interviews, describing how you stabilized a Heisenbug shows senior debugging maturity."
+  },
+  "conflict-resolution": {
+    "term": "Conflict Resolution (Workplace)",
+    "eli5": "Handling professional disagreement without damaging trust: private first, listen and restate the other view and their constraints, separate person from problem, find a shared goal, bring data/options/small experiment (prototype, benchmark, ADR/RFC), use a decision mechanism (owner/muslim? team/ADR), disagree-and-commit after decision, escalate respectfully only if stuck/safety/ethics, check relationship afterwards, reflect/learn. Interview answers use STAR with teammate's perspective treated fairly and a concrete outcome."
+  },
+  "active-listening": {
+    "term": "Active Listening",
+    "eli5": "Truly hearing before responding: let them finish, ask open questions ('help me understand why'), paraphrase/restate their concern and constraints back, confirm alignment on the goal, and explore their reasoning before advocating yours. In conflict it surfaces real risks (release, legacy, bundle size, deadlines) and lowers defensiveness; in interviews it shows in describing the teammate's view fairly and what changed in your thinking."
+  },
+  "psychological-safety": {
+    "term": "Psychological Safety",
+    "eli5": "A team climate where people can speak up, question decisions and admit mistakes without fear of humiliation/retaliation (Edmondson). In interviews: do you make it safe to disagree (curiosity, private conversations, invite dissent, no blame/public shaming), separate task conflict from personal conflict, own mistakes? Red flags: 'I told them they were wrong', public escalation, silencing, teammates mocked. Strong conflict stories demonstrate you increased safety and trust (co-review, shared ownership)."
+  },
+  "i-statements": {
+    "term": "I-Statements (Non-Violent Communication)",
+    "eli5": "Phrasing disagreements from your own perspective/observation instead of global accusations: 'I noticed release risk when...' / 'I'm concerned about X because...' rather than 'you are wrong/stubborn'. Include the concrete observation, its impact, and a request/proposal. In interviews describe your phrasing/approach ('I asked for a 20-minute chat and shared data') and the teammate fairly — displays emotional regulation and maturity."
+  },
+  "disagree-and-commit": {
+    "term": "Disagree and Commit",
+    "eli5": "After genuine debate and a decision (owner/ADR/team), you stop re-litigating and visibly support the chosen path — no passive-aggressive compliance or silent deviation; record your dissenting risk in the decision record, agree a checkpoint to revisit with data, and help make it succeed. It differs from avoiding disagreement (you must have voiced your view with evidence first) and from ignoring decisions (undermines team trust). Interview stories end with how you committed and repaired the relationship."
   }
 }
