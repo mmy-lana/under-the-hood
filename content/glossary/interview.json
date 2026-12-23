@@ -78,5 +78,25 @@
   "disagree-and-commit": {
     "term": "Disagree and Commit",
     "eli5": "After genuine debate and a decision (owner/ADR/team), you stop re-litigating and visibly support the chosen path — no passive-aggressive compliance or silent deviation; record your dissenting risk in the decision record, agree a checkpoint to revisit with data, and help make it succeed. It differs from avoiding disagreement (you must have voiced your view with evidence first) and from ignoring decisions (undermines team trust). Interview stories end with how you committed and repaired the relationship."
+  },
+  "deadline-triage": {
+    "term": "Deadline Triage (Must/Should/Could)",
+    "eli5": "Under a tight deadline, sorting work by necessity within fixed capacity: Must-have (compliance, data integrity, core happy path, security) → Should-have (valuable, can defer if risky) → Could-have (polish/extras dropped first). Clarify the hard date + definition of done, find the critical path/riskiest unknown, agree cuts with the decision owner, schedule buffers, communicate daily. Triage beats heroic overtime; never silently drop quality on the critical path."
+  },
+  "scope-negotiation": {
+    "term": "Scope Negotiation (Time–Scope–Quality Triangle)",
+    "eli5": "When time is fixed, agree with the decision owner what scope ships and what is deferred — bring options with impact: 'date fixed → ship A+B, defer C'; 'keep C → +2 days/1 dev or cut D'; use staged delivery/feature flags/mocks/fallbacks; protect non-negotiables (security/compliance/correctness); document residual risk and get explicit decisions early instead of silently agreeing or refusing without data."
+  },
+  "stakeholder-updates": {
+    "term": "Stakeholder Status Updates (Early Warning)",
+    "eli5": "Short regular communication loop during crunch: daily 3-line status (done / next / risks+asks), a clear acceptance/definition-of-done, and immediate early warning when a risk appears with options/impact — so the decision owner can adjust scope/people/date instead of getting a last-minute surprise. Be honest about progress and red flags; written summaries (chat/email) create a shared record; escalate early, not late."
+  },
+  "risk-buffer": {
+    "term": "Risk Buffer / Critical Path",
+    "eli5": "Planning for uncertainty: identify the riskiest unknowns and the critical path first (they determine the date), put explicit time buffers around unknowns/external dependencies (not hidden padding), prefer a small spike/prototype early, and plan fallbacks (mock/behind flag/manual workaround). Lead with early-warning indicators; a buffer is a decision tool discussed with the owner, not an excuse. Also protects against crunch caused by optimistic estimates."
+  },
+  "definition-of-done": {
+    "term": "Definition of Done (DoD)",
+    "eli5": "Explicit, agreed checklist for when work counts as complete in this iteration: functional scope (required steps/happy path/edge cases), quality gate (code review, tests on critical path, accessibility/security/compliance checks), deliverable (deployed/demoable, flagged if staged), documentation/follow-ups. Agreeing DoD up front prevents scope creep and 'I thought done meant...' arguments; helps triage what must ship and what can wait."
   }
 }
