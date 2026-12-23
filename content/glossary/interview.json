@@ -202,5 +202,29 @@
   "retrospective": {
     "term": "Retrospective (Reflection in Interviews)",
     "eli5": "Looking back honestly to extract learning: what you'd change (e.g., build shared validation primitives earlier, run a legacy-API spike sooner, measure before optimizing), what mistake cost what, and what practice you changed afterward (checklist, ADR earlier, design system, profiling first). In project stories a genuine, specific reflection + lesson signals growth/coachability; 'everything was perfect' or blaming others fails; avoid generic lessons and keep balanced modesty/confidence."
+  },
+  "project-pitch": {
+    "term": "60-Second Project Pitch",
+    "eli5": "A tightly timed executive summary of one project for interviews: ~120–150 words, four beats — context/problem + hard constraint (one line) → your ownership + key decision (what you proposed/built and why) → measured outcome with number/method → role relevance + hook hand-off ('happy to go deeper on X or Y'). Open headline-first, not chronology; anonymise clients; rehearse aloud in EN and ID with a timer; have 15s/3min/deep-dive versions ready; curate hooks you can defend."
+  },
+  "executive-summary": {
+    "term": "Executive Summary (Answer-First)",
+    "eli5": "Communication pattern: lead with the conclusion/headline, then support with 2–3 essential beats (context, decision/ownership, result), leaving details for questions. In interviews, answer-first conveys clarity/prioritization and respects the listener's time; in written updates, put ask/status first. Use a pyramid: headline → key evidence → hook; avoid chronological build-up except when the story needs suspense (rare in interviews)."
+  },
+  "system-context": {
+    "term": "System Context (Constraints & Environment)",
+    "eli5": "A one-line framing of the project's environment and constraints that makes decisions understandable: domain/compliance (banking/customs rules), legacy systems/APIs (AngularJS, old integration), scale/traffic/data shape, team size, deadline/pressure, security/audit requirements. In a project pitch, mention only the constraint that shaped your key decision; it shows judgement under real trade-offs. Avoid turning context into a history lesson or leaking confidential client details (anonymise)."
+  },
+  "impact-evidence": {
+    "term": "Impact Evidence (Metrics That Count)",
+    "eli5": "Proof the project mattered: before/after metric + how measured — e.g., initial render from seconds to <1s (Chrome Performance/React Profiler on a defined scenario), validation bug-report trend from tracker labels, two teams adopting reusable components, critical-path test coverage, lower support/rework time. State baseline/tool/method, honest ranges if approximate, and your contribution; avoid 'client happy' or fabricated percentages that collapse under 'how did you measure?'."
+  },
+  "follow-up-hooks": {
+    "term": "Follow-Up Hooks (Interview Hand-Off)",
+    "eli5": "Deliberately ending your pitch with 1–2 topics you WANT the interviewer to probe ('happy to go deeper on the validation architecture or the rendering performance work'). Hooks steer the remaining interview toward your strongest, well-prepared material; every noun/metric you mention becomes a potential hook, so mention only what you can defend deeply (trade-offs, alternatives, measurement, what you'd change). Prepare 3-minute deep-dives and whiteboard detail for your chosen hooks."
+  },
+  "technical-interview": {
+    "term": "Technical Interview",
+    "eli5": "Interview stage sampling role-relevant technical depth: live coding (think-aloud, edge cases, complexity), take-home/whiteboard, system/component design, debugging, and deep-dives into your project decisions. Scorecard dimensions: problem clarification, structured approach, correctness/edge cases, communication/collaboration, complexity analysis, testing/verification, ownership and impact evidence, and coachability under hints. Prepare 2–3 project deep-dives (trade-offs, metrics, what you'd change), practice live coding aloud, and teach-back explanations; mirror the interviewer's language (EN/ID)."
   }
 }
