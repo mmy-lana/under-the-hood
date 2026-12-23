@@ -414,5 +414,25 @@
   "git-bisect": {
     "term": "git bisect",
     "eli5": "Binary-search the commit history to find which commit introduced a regression: mark a known good (`git bisect good`) and bad (`git bisect bad`) commit, let Git check out the midpoint, run a scriptable test/check after each step (~log2 N steps), then `git reset --hard`/`git bisect reset` when finished. Can automate with `git bisect run <cmd>`. In legacy debugging, pair with a reliable reproduction/characterization test; use blame/log --follow for context (ask authors, never blame), not for judgment."
+  },
+  "language-fluency-drill": {
+    "term": "Language Fluency Drill (Bilingual Technical)",
+    "eli5": "A repeatable practice routine for explaining technical ideas in English and Bahasa Indonesia: run a four-step pass on your own explanation — (1) fix technical accuracy first and explain why; (2) rewrite fluently so it sounds like a confident engineer (answer-first, active clauses, exact terms, no filler/stiff textbook prose); (3) give 3 alternates for the trickiest sentence (plain for PM / precise for engineer / one-liner); (4) translate the corrected version into the other language preserving every claim, with a back-translation check and delivery notes (pronunciation, acronym expansion, stress). Record 60–90s versions in both languages and review. Difficulty is ongoing — build a personal glossary and re-explain under random probes."
+  },
+  "technical-accuracy-check": {
+    "term": "Technical Accuracy Check (Before Fluency)",
+    "eli5": "In bilingual explanations, verify the technical claim before polishing language: debounce vs throttle, useMemo caching values vs preventing renders, reconciliation keys, effect timing/cleanup, race vs deadlock, idempotent vs pure vs deterministic, authentication vs authorization, optimistic UI vs eventual consistency, bundle parse/eval vs network vs render cost, closure vs scope. Flag the error explicitly and state the correct mechanism/example; don't let grammar polish launder a wrong statement — in interviews a coherent fluent wrong answer fails faster than an accented accurate one. If unsure, qualify/paraphrase and say how you'd verify."
+  },
+  "back-translation": {
+    "term": "Back-Translation (Meaning Preservation Check)",
+    "eli5": "Translate a corrected explanation into the other language, then translate it back (or re-read the original claims) and compare: are quantifiers/qualifiers and mechanisms preserved (at most once, leading/trailing, usually, quiet gap vs interval, values vs renders)? Use it to catch drift and awkward literalism before saying the phrase aloud in an interview; also useful for checking AI-translated drafts and keeping both language versions of a claim consistent. Keep a personal EN↔ID tech glossary and note standard English terms Indonesian teams keep."
+  },
+  "register-tone": {
+    "term": "Register & Tone (Professional Spoken English/Indonesian)",
+    "eli5": "Choosing language style that fits the listener/situation: interview English is clear, direct, active, professional-but-conversational — avoid over-formal textbook connectors ('moreover, furthermore') and filler ('basically, kind of'); Indonesian is natural formal-semi-formal ('saya menyarankan, dampaknya, kami mengurangi', 'sehingga') with standard English tech terms kept where teams use them, avoiding stiff literal translations and random over-anglicizing. Calibrate for audience: engineer/technical panel vs PM/manager; mirror the interviewer's style; answer-first, short clauses, stress contrast terms (debounce, not throttle); cut apologies/filler; keep pronunciation/acronyms clear (INP, LCP, RBAC)."
+  },
+  "code-switching": {
+    "term": "Code-Switching (Technical EN↔ID)",
+    "eli5": "Mixing languages within a conversation/sentence, common in Indonesian engineering teams: keep English technical nouns/verbs that are the units of meaning (debounce, state, render, bundle, cache, deploy, race condition, feature flag, props) inside natural Indonesian syntax; avoid translating them literally (library≠perpustakaan, state≠negara, event≠acara) and avoid gratuitous English for ordinary words or random mid-sentence switches. Choose by audience/team norms, stay consistent, expand acronyms once, and keep meaning first. In interviews, mirror the interviewer's language pattern; switch deliberately when they switch — not from nervousness or as a crutch."
   }
 }
