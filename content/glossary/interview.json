@@ -226,5 +226,25 @@
   "technical-interview": {
     "term": "Technical Interview",
     "eli5": "Interview stage sampling role-relevant technical depth: live coding (think-aloud, edge cases, complexity), take-home/whiteboard, system/component design, debugging, and deep-dives into your project decisions. Scorecard dimensions: problem clarification, structured approach, correctness/edge cases, communication/collaboration, complexity analysis, testing/verification, ownership and impact evidence, and coachability under hints. Prepare 2–3 project deep-dives (trade-offs, metrics, what you'd change), practice live coding aloud, and teach-back explanations; mirror the interviewer's language (EN/ID)."
+  },
+  "two-pointer-technique": {
+    "term": "Two-Pointer Technique",
+    "eli5": "Use index variables from two ends (left=0, right=n-1) and move them inward (swap or compare) until they meet/cross — used for reversing in place, palindrome checks, pair sums on sorted arrays, partitioning. O(n) time, O(1) extra space; careful with loop condition (left<right stops before self-swap; middle element of odd length stays). In interviews, explain pointers and trace an example before coding; clarify in-place/copy and unicode constraints."
+  },
+  "in-place-algorithm": {
+    "term": "In-Place Algorithm",
+    "eli5": "Transforms data using O(1) extra working memory (swaps/temporary variables) instead of allocating another array: reverse with two-pointer swaps, sorting partitions, string char-array swaps. Ask before mutating caller-owned inputs; returning a JS string from a string is never truly in-place because strings are immutable (O(n) allocation). Show in-place arrays vs copied inputs as a trade-off; also mention side-effect safety/tests."
+  },
+  "time-space-complexity": {
+    "term": "Time & Space Complexity (Big-O)",
+    "eli5": "How cost grows with input size n: reverse two-pointer is O(n) time (each element visited once) and O(1) extra space for arrays (swap in place); JS strings need O(n) space because they are immutable (new char array/output string). Recursive reverse adds O(n) call stack; repeated prepending/concat in a loop can be O(n²) — use an array and join once. State both time and space aloud and verify edge cases."
+  },
+  "unicode-surrogate-pair": {
+    "term": "UTF-16 Surrogate Pairs (JavaScript)",
+    "eli5": "JavaScript strings store UTF-16 code units; characters beyond U+FFFF (many emoji, rare CJK) take two units (a surrogate pair) — so str.length counts 2 for '😀', and str[i] / split('') can split them and corrupt data; naive reverse may create invalid lone surrogates. Iterate by code points with Array.from(str)/[...str]/for..of to reverse emoji safely; still not grapheme-aware for flags/ZWJ/accents (use Intl.Segmenter). Mention as a caveat in string interview tasks."
+  },
+  "grapheme-cluster": {
+    "term": "Grapheme Cluster (User-Perceived Character)",
+    "eli5": "The visual 'single character' a user sees — may combine multiple code points: flags (two regional indicators), family emoji with ZWJ, skin-tone modifiers, base letter + combining accent, Indic conjuncts. Reversing by code points can still scramble these; segment by grapheme with Intl.Segmenter('id',{granularity:'grapheme'}), reverse the cluster array, then join. In interviews, distinguish code units → code points → graphemes; in simple tasks mention it as depth/caveat after solving the basic version."
   }
 }
