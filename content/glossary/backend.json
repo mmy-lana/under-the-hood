@@ -273,5 +273,30 @@
     "term": "Quota (Usage Entitlement)",
     "eli5": "Cumulative usage allowance over long periods (monthly requests/tokens/GB; plan entitlements/billing): needs durable metered ledger — idempotent usage events aggregated into DB/DynamoDB/ClickHouse, fast Redis pre-check counters reconciled periodically; soft warnings at 80%, hard caps/overage/upgrades; UTC boundaries/deduped events; never rely on volatile rate-limit Redis counters (failover/eviction resets). Distinct from rate limits (per-second fairness/abuse), concurrency limits (in-flight), and load shedding (system overload); monitor usage/reconciliation; audit/billing accuracy.",
     "relatedTopic": "/backend/system-design/designing-a-rate-limiter"
+  },
+  "news-feed": {
+    "term": "News Feed / Timeline",
+    "eli5": "A per-user, ordered list of posts from accounts they follow (plus own posts and optional ranked recommendations). Built via fan-out push (write post IDs into followers' timelines), pull (fetch followees' recent posts on read) or hybrid (push ordinary authors, pull celebrities); timeline stored in Redis sorted sets capped ~200–800 IDs and/or durable feed tables; post bodies/authors hydrated in batch; cursor pagination; read-your-writes for own posts; eventual consistency seconds; filtering (visibility/blocks/mutes/deletes) enforced at read with tombstones; ranking over bounded candidates with timeout/chrono fallback; privacy/moderation/rate limits before fan-out; SLOs on feed p99 and fan-out freshness.",
+    "relatedTopic": "/backend/system-design/designing-a-news-feed-social-timeline"
+  },
+  "fan-out-on-write": {
+    "term": "Fan-Out on Write (Push)",
+    "eli5": "On post creation, asynchronously copy the post ID into every (active) follower's timeline cache/table via Kafka fan-out workers (batched/pipelined Redis ZADD into capped/trimmed sorted sets, idempotent). Fast O(log N) feed reads from precomputed timeline; writes scale with follower count — celebrity with 100M followers causes 100M fan-out writes/queue backlog → skip heavy accounts (pull path) and/or only active followers (inactive lazy rebuild). Needs outbox/CDC (no dual writes), worker lag/backpressure/DLQ, delete/takedown/follow event handling, tombstone+read filtering; memory bounded by active users × cap × entry size.",
+    "relatedTopic": "/backend/system-design/designing-a-news-feed-social-timeline"
+  },
+  "fan-out-on-read": {
+    "term": "Fan-Out on Read (Pull)",
+    "eli5": "On feed open, fetch recent posts from the accounts the viewer follows (fan-out degree queries) and merge/sort. Writes are trivial (one post insert); reads cost grows with followee count — naive per-followee sequential queries/N+1 melt p99 and hammer celebrity rows; mitigate with bounded parallel/batched cached recent-post lists, celebrity-specific cached lists, candidate bounds, batch hydration, and fallback for inactive/missed timelines. Good for rare/inactive users and heavy accounts; hybrid with push for ordinary authors is the usual production design.",
+    "relatedTopic": "/backend/system-design/designing-a-news-feed-social-timeline"
+  },
+  "celebrity-problem": {
+    "term": "Celebrity Problem (Hot-Key Fan-Out)",
+    "eli5": "In social feeds, a few accounts have huge follower counts (millions–100M); pure push would fan out each post to millions of timelines (write amplification, queue backlog, memory churn) and pure pull would hammer their recent-posts rows. Solution = hybrid: mark heavy authors (followers > threshold ~5k–10k), skip push fan-out for them, cache their recent posts per author (short TTL/L1) and merge/pull them at read time (cap top-N heavy followees per viewer); their posts reach followers with seconds lag but no fan-out explosion; followers' heavy list updated on follow/unfollow; monitoring hot read amplification/cache hit.",
+    "relatedTopic": "/backend/system-design/designing-a-news-feed-social-timeline"
+  },
+  "social-graph": {
+    "term": "Social Graph (Follow/Relationship Store)",
+    "eli5": "The relationship data: who follows whom (follows(follower_id, followee_id, created_at) sharded by follower + reverse index followers(followee_id, follower_id) for fan-out), plus blocks/mutes/close-friends/private-account approvals; stored in sharded SQL/graph DB/graph cache (Redis adjacency sets, TAO-like), with counters (follower counts) cached/async. Used for feed fan-out follower chunks, heavy-followee lists, visibility/follow checks at read; celebrity follower lists cannot be scanned at write time (threshold/heavy path); cache invalidation on follow/unfollow/block with fast-path checks at feed read and async cleanup of stale timeline entries.",
+    "relatedTopic": "/backend/system-design/designing-a-news-feed-social-timeline"
   }
 }
