@@ -148,5 +148,30 @@
     "term": "cgroups (Control Groups)",
     "eli5": "Linux v2 hierarchy that limits/accounts resources per container: memory.max (OOM kill → SIGKILL → exit 137; memory.events), cpu.max quota/throttling, pids.max (fork bombs), io.max, cpuset; K8s requests/limits→QoS/eviction. Apps must know the limits (JVM UseContainerSupport/MaxRAMPercentage, Node --max-old-space-size, Go GOMAXPROCS): too-tight memory → OOMKilled 137; tiny CPU quota → CFS throttling latency; no limits → noisy neighbour/host OOM. Monitor docker stats/cgroup memory.events and set headroom.",
     "relatedTopic": "/backend/system-design/containerization-docker-fundamentals"
+  },
+  "kubernetes": {
+    "term": "Kubernetes",
+    "eli5": "Container orchestration control plane: declarative desired state (YAML objects: Deployments/Pods/Services/Ingress/ConfigMap/Secret/PVC/NetworkPolicy) stored in etcd, reconciled by controllers/scheduler/kubelet across a cluster of nodes. Provides self-healing, rolling deploys/rollback, service discovery/LB, autoscaling (HPA/KEDA + cluster autoscaler/Karpenter), RBAC/policies/network policies, storage CSI, operators/CRDs; managed control plane in EKS/GKE/AKS. Costs: YAML/network/security/storage complexity, platform/observability/upgrade burden, shared-kernel multi-tenancy limits (PSS restricted/admission/sandboxed runtimes). Justified for many services/teams needing reliability/scale/ecosystem; overkill for one small app vs serverless containers/PaaS/ECS/Compose.",
+    "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
+  },
+  "pod": {
+    "term": "Pod (Kubernetes)",
+    "eli5": "Smallest schedulable unit in Kubernetes: one or more containers sharing a network namespace (localhost), volumes and lifecycle (initContainers then app containers; sidecars). Ephemeral with changing name/IP — usually managed by a Deployment/StatefulSet/DaemonSet/Job, never created manually in prod. Resources requests/limits per container; probes readiness/liveness/startup; securityContext non-root/readOnlyRootFilesystem/drop caps/seccomp; usually one main process per container; shareProcessNamespace/ephemeral debug containers for debugging (`kubectl debug`). Pod IPs from CNI; Services provide stable endpoint in front.",
+    "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
+  },
+  "deployment": {
+    "term": "Deployment (Kubernetes)",
+    "eli5": "Controller for stateless Pods via managed ReplicaSets: declarative replica count, Pod template/labels, and rollout strategy (RollingUpdate maxSurge/maxUnavailable, or Recreate), revision history/rollback (`kubectl rollout status/history/undo`). Readiness gates new Pods before old terminate (zero-downtime with maxUnavailable 0 + PDB + probes + graceful SIGTERM/preStop); progress deadline; image pinned by digest; HPA scales Deployments; pod template changes create new revision. Paired with Service/Ingress, PDB, topologySpreadConstraints, NetworkPolicy; StatefulSet for stable identity/storage; DaemonSet per node; Job/CronJob batch.",
+    "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
+  },
+  "service": {
+    "term": "Service (Kubernetes)",
+    "eli5": "Stable virtual IP + DNS name in front of Ready Pods matching a label selector (EndpointSlices track IPs/ports/readiness): ClusterIP (internal, default; DNS svc.ns.svc.cluster.local), NodePort, LoadBalancer, ExternalName, headless (ClusterIP None for direct Pod DNS/client-side LB, StatefulSet). kube-proxy/iptables/IPVS/nftables/eBPF DNATs traffic to endpoints; readiness failures remove traffic without restarting; connections stick (conntrack) — drain/preStop matters. Service is L4 only; HTTP host/path/TLS routing needs Ingress/Gateway. Pods are disposable; Service name stays stable. NetworkPolicy controls allowed flows (CNI-enforced); service mesh adds mTLS/traffic policy.",
+    "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
+  },
+  "ingress": {
+    "term": "Ingress / Gateway (Kubernetes)",
+    "eli5": "L7 HTTP(S) entry config: host/path routing → Services, TLS termination (cert-manager), annotations/policies; requires an ingress controller (nginx/Envoy/AWS ALB Controller) that watches Ingress objects and runs as Pods behind its own LoadBalancer Service — Ingress isn't a controller/LB itself and doesn't replace a Service. Gateway API (GatewayClass/Gateway/HTTPRoute/GRPCRoute) is the successor with clearer role separation, traffic splitting/weights, header matching, streaming; used for canary/progressive delivery; avoid per-Service LoadBalancer cost; configure TLS/cert-manager, health checks, rate limits; Ingress-controller network policies/namespace isolation must be planned.",
+    "relatedTopic": "/backend/system-design/kubernetes-basics-pods-services-deployments"
   }
 }
