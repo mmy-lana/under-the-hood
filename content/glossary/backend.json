@@ -73,5 +73,30 @@
     "term": "Health Check (Liveness vs Readiness)",
     "eli5": "Probing whether a backend can serve traffic: active probes (GET /healthz: interval/timeout/consecutive failure threshold, jitter) and passive outlier detection (consecutive 5xx/timeouts → temporary ejection with backoff, capped ejection %+/panic threshold); readiness false removes from LB/K8s endpoints; liveness restarts stuck process (no deep dependency checks in it). Keep checks shallow/cached (deep DB/Redis checks per node can eject the whole fleet on shared dependency blip); slow-start recovered nodes; drain on removal (connection draining/deregistration delay); no health check on a shared dependency causing cascading outages; monitor health transitions.",
     "relatedTopic": "/backend/system-design/load-balancing-algorithms"
+  },
+  "pacelc": {
+    "term": "PACELC",
+    "eli5": "Extension of CAP (Abadi): if Partition → choose Consistency vs Availability; Else (normal operation) → choose Latency vs Consistency. Cross-region strong agreement costs quorum round trips/commit-wait (Spanner, Raft consensus); fast local/async replica reads are only as fresh as the last replication message (stale reads, read-your-writes issues). Use per operation: strong single-region writes + async replicas/derived stores with explicit staleness handling; CAP doesn't only matter during rare partitions.",
+    "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
+  },
+  "linearizability": {
+    "term": "Linearizability (Strong Consistency)",
+    "eli5": "The strongest single-object consistency: every operation appears to take effect atomically at one instant in real time, and every read sees the latest completed write — behaves like one copy. Requires coordination (leader/quorum/consensus via Raft/Paxos/ReadIndex/leases or Spanner TrueTime commit-wait), which costs round trips and becomes unavailable on the minority side of a partition (CP). Contrast sequential/serializable, snapshot, causal, eventual; needed for money/uniqueness/locks, not for feeds/counters.",
+    "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
+  },
+  "eventual-consistency": {
+    "term": "Eventual Consistency",
+    "eli5": "If no new writes occur, all replicas eventually converge to the same value; intermediate reads may be stale/conflicting. Delivered asynchronously (replication/outbox/CDC), with conflict handling (LWW timestamps — loses writes, version checks, CRDTs/merges, app reconciliation). Eventual ≠ no rules: define convergence SLA, read-your-writes/monotonic session guarantees (routing to primary, version/LSN tokens, sticky sessions) and conflict semantics; fine for feeds/counters/analytics/search/caches, not money/inventory/uniqueness.",
+    "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
+  },
+  "quorum": {
+    "term": "Quorum (Majority)",
+    "eli5": "In replicated stores, a write/read must be acknowledged by a majority (or W/R config) of replicas; with N replicas, W+R>N ensures a read quorum intersects the latest write quorum (N=3: W=2,R=2 tolerates 1 failure). Majorities also enable consensus (Raft/Paxos leader election + commit) and refuse writes on the minority side during partitions (CP). Tunable per query (DynamoDB strong vs eventual, Cassandra ONE/LOCAL_QUORUM/QUORUM/ALL, Mongo majority) — LOCAL_QUORUM guarantees only per DC; sloppy quorum/hinted handoff/LWW can weaken guarantees; consensus needs 2f+1 nodes and costs quorum RTT.",
+    "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
+  },
+  "split-brain": {
+    "term": "Split-Brain",
+    "eli5": "Two parts of a cluster each believe they are the authoritative leader/primary and both accept writes during a partition/network glitch or after a failover → divergent data, lost updates, double spends; on heal manual/automatic reconciliation may drop one side. Prevent with quorum-based leader election/consensus (Raft/Zab/Paxos), leases + fencing tokens/epochs/STONITH, single-writer routing; async failover without quorum (Redis Sentinel, multi-primary MySQL) risks split-brain/lost un-replicated writes; detect via two-primaries/term/generation alerts and enforce fencing at storage.",
+    "relatedTopic": "/backend/system-design/cap-theorem-explained-practically"
   }
 }
