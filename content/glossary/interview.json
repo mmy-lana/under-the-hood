@@ -246,5 +246,29 @@
   "grapheme-cluster": {
     "term": "Grapheme Cluster (User-Perceived Character)",
     "eli5": "The visual 'single character' a user sees — may combine multiple code points: flags (two regional indicators), family emoji with ZWJ, skin-tone modifiers, base letter + combining accent, Indic conjuncts. Reversing by code points can still scramble these; segment by grapheme with Intl.Segmenter('id',{granularity:'grapheme'}), reverse the cluster array, then join. In interviews, distinguish code units → code points → graphemes; in simple tasks mention it as depth/caveat after solving the basic version."
+  },
+  "debounce-wrapper": {
+    "term": "Debounce Wrapper (Implementation)",
+    "eli5": "A function returned by `debounce(fn, delay)` that wraps your callback with a per-wrapper closure state: pending timer id, latest args/this, pending flag, last result. Each call resets the timer; only the last call runs after a quiet period. Keep one wrapper per event source, clear timers on cancel/unmount, preserve this/args, and expose cancel/flush/leading as needed; test with fake timers and trace a call timeline in interviews."
+  },
+  "cancel-function": {
+    "term": "Cancel Function (debounced.cancel)",
+    "eli5": "A method on a debounced wrapper that clears the pending timer and drops saved args/pending state so the trailing call never fires — essential when a component unmounts, a modal closes, or a new explicit action supersedes input. Implementation must also null `timerId` and reset pending flags (or stale args leak into the next call); test cancel-then-new-call still schedules normally; mention flush() for immediate run and unmount cleanup (`useEffect` cleanup or React ref-held wrapper)."
+  },
+  "timer-id": {
+    "term": "Timer ID (Pending Timeout Handle)",
+    "eli5": "The value returned by setTimeout (handle/ID) stored in the wrapper closure. Every new debounced call does clearTimeout(timerId) before scheduling a fresh timer; when the timeout fires or cancel/flush runs, reset timerId to null so the wrapper knows it's idle (leading logic and double-flush prevention depend on it). Never store in a global/shared variable; each debounced wrapper owns its own id; fake timers in tests let you inspect/advance pending timers deterministically."
+  },
+  "max-wait": {
+    "term": "maxWait (Debounce Upper Bound)",
+    "eli5": "Optional debounce option that guarantees fn still runs at least once every maxWait ms even if calls keep coming without a quiet period (continuous typing/resizing). Track burst timing or last invoke; when elapsed time reaches the bound, invoke now with latest args and reset the window. Adds throttle-like starvation protection while keeping trailing settle; decide/document interaction with leading/trailing and test a rapid continuous-call scenario with fake timers."
+  },
+  "rest-parameters": {
+    "term": "Rest Parameters (...args) & this Preservation",
+    "eli5": "Use `(...args)` in the wrapper to collect ALL call arguments (not just the first), and save `this` from the wrapper's normal function at call time; invoke the target with `fn.apply(savedThis, savedArgs)` (or `Reflect.apply`). Arrow-function wrappers don't bind their own `this` (lexical), so object method calls lose context. Always keep the latest args/this per pending timer; test a method call with multiple params to verify."
+  },
+  "this-context-preserve": {
+    "term": "Preserving `this` and Args in Wrappers",
+    "eli5": "Higher-order wrappers (debounce/throttle/once/bind) must preserve the caller's `this` and all arguments: use a normal `function` wrapper (not an arrow that captures lexical `this`), collect args via `(...args)`, save `this` at call time, and invoke the target with `fn.apply(savedThis, savedArgs)` / `Reflect.apply`. Store only the latest call's args/context for debounce; test a method call with multiple args to verify context and arguments are not lost or stale."
   }
 }
