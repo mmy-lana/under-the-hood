@@ -61,8 +61,8 @@ export function assertValidTopic(
     fail(path, 'lastUpdated must be a non-empty string');
 
   const category = raw['category'];
-  if (category !== 'frontend' && category !== 'backend')
-    fail(path, `category must be 'frontend' or 'backend', got ${String(category)}`);
+  if (category !== 'frontend' && category !== 'backend' && category !== 'interview')
+    fail(path, `category must be 'frontend', 'backend' or 'interview', got ${String(category)}`);
 
   if (raw['versionContext'] !== undefined && !isNonEmptyString(raw['versionContext']))
     fail(path, 'versionContext, when present, must be a non-empty string');

@@ -45,7 +45,7 @@ type GlobModules = Record<string, unknown>;
 
 // Lazy glob: only the path keys are consumed, so no JSON is materialised.
 const contentPaths = Object.keys(
-  import.meta.glob('/content/{frontend,backend}/**/*.json')
+  import.meta.glob('/content/{frontend,backend,interview}/**/*.json')
 );
 
 function subcategoryFromPath(path: string): string {
@@ -108,7 +108,7 @@ const glossary: LoadedGlossary = /* @__PURE__ */ loadGlossary();
 
 // With `import: 'default'` each glob module value IS the parsed JSON
 // object (not `{ default: obj }`), so the module is validated directly.
-const modules: GlobModules = import.meta.glob('/content/{frontend,backend}/**/*.json', {
+const modules: GlobModules = import.meta.glob('/content/{frontend,backend,interview}/**/*.json', {
   eager: true,
   import: 'default'
 }) as GlobModules;

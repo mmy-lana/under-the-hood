@@ -16,10 +16,11 @@
 
   let { data }: { data: HomeData } = $props();
 
-  const categoryOrder = ['frontend', 'backend'] as const;
+  const categoryOrder = ['frontend', 'backend', 'interview'] as const;
   const CATEGORY_LABELS: Record<string, string> = {
     frontend: 'Frontend',
-    backend: 'Backend'
+    backend: 'Backend',
+    interview: 'Interview Prep'
   };
 
   function formatDate(value: string): string {

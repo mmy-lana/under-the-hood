@@ -3,7 +3,7 @@
  * topic JSON file under `content/**`. No ad-hoc types anywhere else.
  */
 
-export type TopicCategory = 'frontend' | 'backend';
+export type TopicCategory = 'frontend' | 'backend' | 'interview';
 export type RosettaFramework = string;
 export interface ProgressiveDepth {
   /** Real-world physical metaphor, ZERO jargon (no "DOM", "function", "memory"). */

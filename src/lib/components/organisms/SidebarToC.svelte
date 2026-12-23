@@ -23,7 +23,7 @@
   let previouslyFocused: HTMLElement | null = null;
 
   const groups = $derived(
-    (['frontend', 'backend'] as const)
+    (['frontend', 'backend', 'interview'] as const)
       .map((category) => ({
         category,
         subcategories: Object.entries(
