@@ -185,5 +185,16 @@
       "vue": "Git repo; composables/api modules (`useUsers`/`userApi`) as repository layer over fetch/stores; Pinia store holds state/view layer",
       "svelte": "Git repo; API/data modules (`$lib/server/...`, `userRepo.ts`) as repository layer loaded via functions/SvelteKit `+page.server`; components consume data via props/stores"
     }
+  },
+  "service-three-meanings": {
+    "term": "Service (three meanings)",
+    "eli5": "A 'service' is a helper you can call (Angular DI service), a small independent business server (microservice), or a background daemon the operating system keeps running (systemd/Windows service). Plain English: in Angular/framework DI, a service is an injectable class holding shared logic/state (e.g. API client, auth) provided at root or component level; in architecture, a microservice is an independently deployable network service owning its data, called over REST/gRPC/events (not a class in-process); in OS/Kubernetes-adjacent terms, a systemd/Windows service is a supervised long-running daemon (auto-restart, boot start, logs) — Kubernetes' networking `Service` (ClusterIP/DNS) is yet another meaning; and 'service layer' means business logic between controllers/UI and repositories. Clarify by context (DI token vs network call vs OS process).",
+    "equivalents": {
+      "vanilla": "JS: no DI container — a 'service' is a plain module exporting functions/objects (`api.ts`, `auth.ts`) imported where needed; OS daemon (systemd) runs Node processes; microservice = separate deployed process/container with network API; 'K8s Service' = virtual IP/DNS",
+      "react": "Services = plain modules/hooks outside components (API client, analytics, auth); shared via imports or React Context provider; not framework-owned singletons unless you build them",
+      "angular": "`@Injectable({providedIn:'root'})` service classes injected via DI (HttpClient wrapper, auth, state); module/component-level `providers` (scoped instances); microservices are separate backends; OS service separate",
+      "vue": "Services = composables/plugin objects (`useAuth`, api client) provided app-wide via plugins or `provide/inject`; microservice = backend server; no DI class requirement",
+      "svelte": "Services = plain TS/JS modules (`$lib/api`, stores) imported directly; no DI container; microservice/OS service are distinct layers"
+    }
   }
 }
