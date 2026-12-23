@@ -207,5 +207,16 @@
       "vue": "`app.provide('key', value)` + `inject('key')`; plugin objects with `provide`; avoid provider component; external OAuth/cloud providers separate",
       "svelte": "Context via `setContext`/`getContext` in component init (no Provider component); modules as providers; external OAuth/cloud providers separate"
     }
+  },
+  "binding-three-meanings": {
+    "term": "Binding (three meanings)",
+    "eli5": "'Binding' ties two things together: a UI binding ties a screen element to data so they follow each other; a language binding wraps code from another language so you can call it; a variable binding ties a name to a value in a scope (and closures keep that tie alive). Plain English: (1) data binding = template/DOM ⟷ component state synchronization — one-way (`{{}}`/props/`[ ]`), event (`( )`/`@`), two-way (`[(ngModel)]`/`v-model`/`bind:value`), plus reactivity tracking (signals/observables); (2) language/interop binding = glue that exposes a native/other-language library to your runtime (C library → Node addon/N-API/FFI/WASM bindings, Java JNI, generated RPC client bindings/protobuf, Python ctypes); (3) variable binding = lexical association of an identifier to storage/value (scope chain, `let`/`const`, closures capture bindings not snapshots, TDZ, destructuring binding) — functional programming also calls `let x = e in ...` a binding. Also 'bind' method (`Function.prototype.bind` fixes `this`/arguments) is a fourth everyday usage.",
+    "equivalents": {
+      "vanilla": "JS: lexical variable bindings (`let`/`const`, closures, TDZ, `Function.prototype.bind` fixes `this`); DOM events via `addEventListener` (low-level binding); native bindings via N-API/FFI/WASM; no built-in template data binding",
+      "react": "one-way data binding: state/props → JSX; events via handlers (`onChange`); controlled inputs (`value`+`onChange`) simulate two-way; `useCallback`/bound handlers; Context provider binding",
+      "angular": "template bindings: interpolation `{{ }}`, property `[prop]`, attribute, event `(event)`, two-way `[(ngModel)]` (event+property sugar); DI token bindings (`providers`); TS/JS interop and generated API bindings",
+      "vue": "one-way `:prop`, two-way `v-model` (modelValue + update event), event `@event`, `v-bind` object; reactivity tracks bindings; plugin/DI via `provide/inject`",
+      "svelte": "one-way props, two-way `bind:value`/`bind:this`/component bindings, event attributes (`onclick`), `{#each}` bindings; lexical closures/runes; FFI/WASM bindings via imports"
+    }
   }
 }
