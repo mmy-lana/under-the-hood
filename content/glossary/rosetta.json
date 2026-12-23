@@ -86,5 +86,16 @@
       "vue": "Reactive arrays (`ref([])`/`reactive([])`) with index mutation tracked; `v-for` with keys; no slices/vectors",
       "svelte": "Arrays in state, `{#each arr as item (item.id)}`; `$state` arrays; no slices/vectors; immutable updates via new arrays"
     }
+  },
+  "dictionary-vs-map-vs-object-vs-hash-vs-associative-array": {
+    "term": "Dictionary vs Map vs Object vs Hash vs Associative Array",
+    "eli5": "All are lookup tables: you show a label and get the thing behind it. 'Dictionary' (Python `dict`, C# `Dictionary`) feels like word → definition; 'Map' (Java/JS `Map`, Go `map`) stresses key→value mapping; a plain 'object' is a structured record with named fields (and in JS inherits from a prototype); a 'hash' is either the underlying hash-table implementation or Ruby's built-in key→value type; 'associative array' is the language-neutral term (PHP array, generic term). Plain English differences: JS `Object` keys are strings/symbols, has prototype lookups (use `Object.create(null)`/`Map` to avoid collisions), JSON-friendly; JS `Map` accepts any key type, preserves insertion order, has `.size`, `.get/.set/.has`, safe keys; Python dict is ordered insertion since 3.7, keys hashable; Java `Map` interface (`HashMap` unordered, `TreeMap` sorted, `LinkedHashMap` ordered, `ConcurrentHashMap`); Go `map` unordered, reference type, nil-map reads OK writes panic; C# `Dictionary<TKey,TValue>`/`HashSet`; Ruby `Hash`; PHP associative arrays.",
+    "equivalents": {
+      "vanilla": "JS: `Object` (prototype chain, string/symbol keys, JSON) vs `Map` (any key type, insertion order, `.size`, no prototype keys) vs TS `Record<string, T>`; use `Object.create(null)` for raw dictionaries",
+      "react": "Plain objects for props/state records; `Map` allowed in state/refs but updates need new references; `Record<string, T>` typing; iterate with `.map`/`Object.entries`",
+      "angular": "TS `Record<string, T>` or `Map`; Angular templates iterate objects via `keyvalue` pipe or `Object.entries`; services cache with `Map`",
+      "vue": "Plain reactive objects (`reactive({})`) tracked by property; `Map` is reactive too (`new Map()` inside `reactive`); `v-for` over object entries or `Map`",
+      "svelte": "Plain objects with `Object.entries`/`{#each}`; `SvelteMap` for reactive Map; no special dictionary/hash type"
+    }
   }
 }
