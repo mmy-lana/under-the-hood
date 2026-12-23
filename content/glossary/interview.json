@@ -394,5 +394,25 @@
   "regression-test": {
     "term": "Regression Test (Bug → Test First)",
     "eli5": "A test that reproduces a bug/escaped defect so it can never return: first write a failing test that captures the user-visible wrong behaviour (red), fix the bug minimally until it passes (green), refactor safely; keep the test near the behavior/contract. Every production bug fix should add one; postmortems turn into regression tests/guards (lint, contract, perf budget, alert). Avoid tests that assert internals/sleep; reproduce races deterministically with deferred promises/fake timers; link PR to issue and reference test run in CI."
+  },
+  "legacy-codebase": {
+    "term": "Legacy Codebase (Onboarding)",
+    "eli5": "An existing system with real business rules, limited docs/tests and newer frameworks to navigate. Onboarding plan: get app/tests/CI running locally (fix onboarding docs as first tiny PR), map routes/modules/state/APIs/build/deploy/observability, trace one real user flow end-to-end, read tests/PRs/ADRs, ask owners about invariants/scary modules, ship a small well-scoped safe change, keep a map/glossary and update docs, and use 30/60/90 checkpoints. Respect domain/compliance constraints; no rewrite-first or blame-game; legacy is encoded value to preserve incrementally."
+  },
+  "code-archaeology": {
+    "term": "Code Archaeology",
+    "eli5": "Reconstructing the 'why' and structure of an unfamiliar codebase: entry points/routes and dependency/import graphs (madge/dependency-cruiser), tests as executable specs, README/ADRs/RFCs/wiki/issue history, recent PRs/commits, `git log --follow` for a file's story, `git blame` sparingly to find context/author (ask them, don't blame), `git bisect` to locate regressions, runtime observability/logs/traces, and tracing one real user flow in the debugger. Keep personal architecture map/glossary and contribute findings back to docs so the next engineer onboards faster."
+  },
+  "strangler-fig": {
+    "term": "Strangler Fig Migration",
+    "eli5": "Incremental legacy replacement: put a new facade/routing layer in front of the old system and move one route/module/feature at a time to the new implementation while the old keeps handling the rest (adapters bridge legacy APIs/state). Parallel-run/shadow-compare outputs, put changes behind feature flags, migrate in dependency order, monitor metrics/errors, then delete old paths. Avoids big-bang rewrite risk; mixes neither mass reformatting/upgrades nor unrelated features; used with characterization tests and clear ownership/budget for cleanup."
+  },
+  "characterization-test": {
+    "term": "Characterization / Golden Master Test",
+    "eli5": "Tests that pin the *current* observable behavior of an existing (often messy/untested) module before you change it — inputs→outputs, rendered/API results, edge and error paths, logging/equivalence notes — even if the behavior isn't 'ideal' (bugs intentionally documented). They give a safety net for behavior-preserving refactors, then guide where new behavior/flag changes depart. Write with deterministic fixtures/fake clocks, avoid internals/snapshots of layout; compare old vs new (shadow/dual-run) and keep them as regression tests after migration."
+  },
+  "git-bisect": {
+    "term": "git bisect",
+    "eli5": "Binary-search the commit history to find which commit introduced a regression: mark a known good (`git bisect good`) and bad (`git bisect bad`) commit, let Git check out the midpoint, run a scriptable test/check after each step (~log2 N steps), then `git reset --hard`/`git bisect reset` when finished. Can automate with `git bisect run <cmd>`. In legacy debugging, pair with a reliable reproduction/characterization test; use blame/log --follow for context (ask authors, never blame), not for judgment."
   }
 }
