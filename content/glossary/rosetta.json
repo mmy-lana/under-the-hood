@@ -108,5 +108,16 @@
       "vue": "`app.config.errorHandler`, `onErrorCaptured`; component errors caught by boundaries-ish; async handlers need try/catch; no Result type",
       "svelte": "JS `throw`/try-catch in scripts; `{#await}` with `[pending/fulfilled/rejected]` blocks; SvelteKit `+error.svelte` error boundaries and `error()`/`redirect()` helpers"
     }
+  },
+  "instance-vs-object-vs-entity": {
+    "term": "Instance vs Object vs Entity",
+    "eli5": "An object is a little bundle of data + behavior living in memory; an instance is one concrete item built from a blueprint (class): 'this red bicycle' is an instance of 'Bicycle'; an entity is something in the business world with a persistent identity — 'the customer with ID 42' — even if its attributes change over time. Plain English: JS/Java/Python 'object' usually just means a runtime value with fields (JS object literals have no class); 'instance' emphasizes the relationship to a class/prototype (`new`, `instanceof`), i.e., one realization of a type; 'entity' is domain-driven design / ORM vocabulary for an object with identity (ID), mutable state, lifecycle, persisted to a table/collection, as opposed to a value object (immutable, compared by value, e.g., money/address). The three words are often used loosely/interchangeably in everyday speech; precision matters in DDD/ORM discussions.",
+    "equivalents": {
+      "vanilla": "JS: object literal (plain object) vs class instance (`new C()`, `instanceof`, prototype); no entity concept (domain objects are convention)",
+      "react": "Component instance = mounted runtime state/fiber; props/state are plain objects; domain entities live in state/models/API layer rather than React",
+      "angular": "Class instances for components/services/DI tokens; entity model classes/interfaces (e.g., `UserEntity`) with ID fields; `instanceof` checks",
+      "vue": "Component instance (`this`/`getCurrentInstance()`), reactive objects; domain entities modeled as interfaces/classes in app code",
+      "svelte": "Component instance state lives in component scope; plain objects; domain entities as TS interfaces/classes; no class inheritance needed"
+    }
   }
 }
