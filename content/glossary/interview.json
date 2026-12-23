@@ -98,5 +98,29 @@
   "definition-of-done": {
     "term": "Definition of Done (DoD)",
     "eli5": "Explicit, agreed checklist for when work counts as complete in this iteration: functional scope (required steps/happy path/edge cases), quality gate (code review, tests on critical path, accessibility/security/compliance checks), deliverable (deployed/demoable, flagged if staged), documentation/follow-ups. Agreeing DoD up front prevents scope creep and 'I thought done meant...' arguments; helps triage what must ship and what can wait."
+  },
+  "learning-agility": {
+    "term": "Learning Agility",
+    "eli5": "Ability to learn quickly and apply it productively in a new context: scope the smallest useful goal, pick reliable sources (docs/specs/existing code/tests), transfer mental models from known stacks, learn by building a real slice, seek feedback, verify, teach back and stay honest about gaps. Interviewers probe for process + evidence (result, review, tests, calibration) rather than 'I learn fast' self-labels; red flags are overclaiming mastery in days, tutorial/AI copy without understanding, no practice/result. "
+  },
+  "just-in-time-learning": {
+    "term": "Just-in-Time Learning",
+    "eli5": "Learning the minimum needed to solve the current real problem, then deepening by doing: define target outcome, skim official docs/related code, build a small slice/spike, ask focused questions, get feedback, iterate. Faster retention than passive courses; avoids 'learn everything before starting' trap; pair with mapping to existing mental models and verification (tests/review). When deploying, plan follow-up depth (advanced patterns, internals) intentionally."
+  },
+  "mental-model": {
+    "term": "Mental Model (and Transfer)",
+    "eli5": "How you internally explain how something works; learning speeds up by mapping new concepts onto existing models: React component/props/state/hooks ↔ Angular component class+template/@Input/DI/RxJS ↔ Vue SFC/composables ↔ Svelte components/runes. Transfer works when you verify differences (change detection, reactivity, DI) instead of assuming equivalence; explaining the mapping (and pitfalls) proves understanding and helps the team."
+  },
+  "spike-solution": {
+    "term": "Spike (Time-Boxed Technical Exploration)",
+    "eli5": "A short, time-boxed experiment to answer a specific technical question or de-risk an unknown (e.g., 'can Angular DI handle our dynamic form config?', 'how should we migrate this legacy screen?'): define question, time limit, minimal deliverable (prototype/notes), then decide and throw away or productionize. In learning stories, a small spike/slice makes knowledge concrete, shows verification, and lets you report evidence rather than opinions."
+  },
+  "knowledge-transfer": {
+    "term": "Knowledge Sharing / Transfer",
+    "eli5": "Multiplying what you learned for the team: cheat-sheet/README/ADR, internal wiki notes, lunch-and-learn/stand-up explanation, pairing, code comments/tests, reusable helpers. Learning stories that end with sharing (e.g., notes mapping React concepts to Angular for other React devs) prove real understanding (teaching surfaces gaps), reduce bus factor and show collaboration; interviewers value team multiplication over private heroics."
+  },
+  "learning-loop": {
+    "term": "Learning Loop (Learn → Build → Verify → Share)",
+    "eli5": "Repeatable process for learning something fast under pressure: define the smallest useful goal → choose trustworthy sources (official docs/specs, existing code/tests) → map onto a known mental model → build a tiny end-to-end slice/spike → ask focused questions with context → get early review/feedback → ship/test a real result → write cheat-sheet/teach back → state remaining gaps and deepen later. Proves understanding with practice and evidence rather than 'I learn fast' self-labels; pairs with timeboxing and verification (tests/review/explaining every line)."
   }
 }
