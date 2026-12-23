@@ -1,0 +1,27 @@
+{
+  "at-least-once": {
+    "term": "At-Least-Once Delivery",
+    "eli5": "Message/request delivery guarantee: every item is delivered, but retries/rebalancing/crashes can produce duplicates. Default for RabbitMQ/SQS/Kafka consumers and HTTP retries; impossible to avoid in distributed systems alongside exactly-once. Handle by making effects idempotent: dedupe table (`processed_events(event_id, consumer)` UNIQUE inserted in the same DB transaction as the effect), natural-key upserts, conditional state transitions, idempotency keys, outbox with provider idempotency keys. Contrast at-most-once (may lose) and exactly-once effect (at-least-once + idempotent processing + reconciliation).",
+    "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  },
+  "exactly-once": {
+    "term": "Exactly-Once (Effect)",
+    "eli5": "Exactly-once delivery over an unreliable network is impossible (lost acks/unknown outcomes, Two Generals); what you can build is exactly-once *effect*: at-least-once delivery/retries + idempotent processing/dedupe + unique constraints + provider idempotency keys + reconciliation. Kafka transactions/EOS (idempotent producer + transactions + read_committed + offsets in txn) only guarantee exactly-once for consume-transform-produce inside Kafka; DB writes and external side effects (payments/email) still need idempotency/outbox. Don't rely on broker 'exactly-once' flags for end-to-end money correctness.",
+    "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  },
+  "deduplication": {
+    "term": "Deduplication (Dedupe)",
+    "eli5": "Recognizing and ignoring duplicate deliveries/requests using a stable ID/key. Patterns: unique constraint on event_id per consumer (`processed_events`, insert in same tx as effect), idempotency-key table with request fingerprint and stored response, natural-key upserts, webhook provider event_id table with signature verification, dedupe retention ≥ max redelivery window. Dedupe must be durable (DB, not only Redis/memory) and atomic with the effect; out-of-order events need version/state guards rather than arrival order.",
+    "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  },
+  "optimistic-locking": {
+    "term": "Optimistic Locking (CAS)",
+    "eli5": "Concurrency control without holding row locks during thinking: include a version in UPDATE (`UPDATE ... SET ..., version=version+1 WHERE id=$1 AND version=$v`), or ETag/If-Match → 412/409 when 0 rows updated (someone else changed it); client refetches/merges/retries. Contrast pessimistic `SELECT FOR UPDATE`/advisory locks. Good for web edits and retry-safe conditional transitions; DB unique constraints remain the backstop for inserts/claims (idempotency keys, natural IDs).",
+    "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  },
+  "outbox": {
+    "term": "Transactional Outbox",
+    "eli5": "Dual-write fix: in ONE local DB transaction write business state + outbox row (`topic, payload, eventId, idempotencyKey`); a relay/worker polls (`FOR UPDATE SKIP LOCKED`) or CDC reads WAL/logical replication and publishes/calls external systems with confirms and deterministic idempotency keys, marking sent; at-least-once delivery → consumers dedupe by eventId; retries reuse the same provider key; no network calls inside DB transactions; backlog/lag alerts + DLQ; exactly-once effect via at-least-once + idempotency + reconciliation.",
+    "relatedTopic": "/backend/system-design/idempotency-in-apis"
+  }
+}
