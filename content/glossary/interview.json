@@ -1,0 +1,22 @@
+{
+  "behavioral-interview": {
+    "term": "Behavioral Interview",
+    "eli5": "Interview style based on the premise that past behaviour predicts future behaviour. Answers are probed for Situation, Task, Action (what YOU did), Result with a metric; interviewers score against a competency rubric (communication, ownership, problem-solving, teamwork, learning speed, role fit). Example questions: 'Tell me about a hard bug', 'Tell me about a disagreement'. Prepare 5–8 STAR stories that can flex across questions; keep answers 60–120 seconds; use 'I' for your actions and 'we' for context."
+  },
+  "star-method": {
+    "term": "STAR Method",
+    "eli5": "Answer structure for behavioural interviews: Situation (context) → Task (your goal/ownership) → Action (specific decisions/steps YOU took — trade-offs, collaboration, tools) → Result (measurable outcome + what you'd change/learned). Keep it 60–120 seconds, quantify results honestly (%, time, bugs, users), use 'I' not just 'we', and finish with a takeaway. Every tech/decision you name becomes a follow-up hook you should be able to defend."
+  },
+  "elevator-pitch": {
+    "term": "Elevator Pitch (Self-Introduction)",
+    "eli5": "A tight 30–90 second spoken summary: who you are professionally (role/years/stack) → proof (1–2 relevant achievements with metrics) → fit (why this role/company). Not a biography; every sentence should be relevant to the target role, and you plant 2–3 hooks you want the interviewer to explore. Speak in short active sentences; prepare natural English and Bahasa Indonesia versions plus a 30-second variant."
+  },
+  "competency-rubric": {
+    "term": "Competency Rubric",
+    "eli5": "The structured scoring guide interviewers use: dimensions like communication, ownership/impact, problem-solving, collaboration, learning speed, role fit, scored with evidence from your answers (often anchored 1–5). Behavioural answers are scored on specifics — what you did, decisions/trade-offs, measurable results; generic labels ('hard worker') score low. Use concrete examples, 'I' for your contribution, numbers, and concise structure (STAR/Hook-Proof-Fit) to hit the rubric dimensions explicitly."
+  },
+  "self-introduction": {
+    "term": "Self-Introduction in Interviews",
+    "eli5": "The opening 60–90 second answer: Hook (role + years + stack) → Proof (relevant project(s) with STAR/metric) → Fit (why this team/role). Tailor per job: level framing (mid: delivery/quality; senior: architecture/ownership/cross-team), 2 strongest matching projects, researched fit sentence. Everything you mention becomes a follow-up probe; prepare a 30-second recruiter version, 90-second interviewer version, and both EN/ID delivery. Avoid chronological life story, technology dumps, vague self-labels, and negative comments."
+  }
+}
