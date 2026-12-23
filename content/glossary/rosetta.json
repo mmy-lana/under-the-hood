@@ -1,0 +1,13 @@
+{
+  "function-vs-method": {
+    "term": "Function vs Method",
+    "eli5": "A function is a standalone recipe in a cookbook; a method is a recipe printed on a kitchen appliance that needs that appliance (the object) to run. Plain English: a function is a named callable block not tied to any instance; a method is a callable attached to a class/object that receives the owning object implicitly (this/self) and can use or mutate its state and participate in dynamic dispatch. In JavaScript every function is a first-class value, and we usually call it a method when it is a property invoked through an object/class (so `this` points at that object); in Java/C#/Python the method-versus-function distinction is part of the language's class model.",
+    "equivalents": {
+      "vanilla": "JS/TS: `function f(){}` (standalone) vs class/object property called via receiver (`obj.f()`, `this`); arrow functions have no own `this`",
+      "react": "Component functions and custom hooks are functions; class components use `this.setState` methods; event handlers are functions bound to component scope",
+      "angular": "Class methods on components/services/directives (`this` injected via DI); utility/helper functions are plain module functions",
+      "vue": "Options API uses methods in the object (`this` on component instance); `<script setup>` and composables are plain functions",
+      "svelte": "Module/instance functions in `<script>`; component exports/events are functions passed as props/callbacks, no `this`-bound methods"
+    }
+  }
+}
