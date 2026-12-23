@@ -3548,5 +3548,30 @@
     "term": "Dead-Letter Queue (DLQ)",
     "eli5": "A parking queue for messages that keep failing or are poison (invalid schema/permanent errors): after capped retries with backoff (attempt counts via RabbitMQ `x-death`/retry queue TTL+DLX, SQS `maxReceiveCount`+RedrivePolicy, Kafka retry topics + `DefaultErrorHandler`/dead-letter topic), the message moves to the DLQ with context instead of requeuing forever; permanent errors go there immediately. Requires alerts (DLQ > 0), retention long enough for response (SQS ≤14d/TTL), triage/inspection by eventId, and a replay/redrive runbook after fixing code/data (idempotent consumers absorb repeats); never silent or unmonitored.",
     "relatedTopic": "/backend/system-design/message-queues-why-async-processing-matters"
+  },
+  "microservices": {
+    "term": "Microservices",
+    "eli5": "Independent, separately deployable services aligned to business capabilities/bounded contexts, each owning its data (DB per service) and communicating via versioned APIs (REST/gRPC) and async events. Benefits: independent deploy/scaling/fault isolation/team ownership/tech fit. Costs: distribution tax — network latency/partial failure, retries/timeouts/circuit breakers, no cross-service transactions (sagas + outbox + idempotency), no cross-service joins (API composition/CQRS projections), contract/schema versioning, tracing, N× infra/ops/on-call cost. Worth it with team-scale/deploy-contention/heterogeneous scaling needs and platform maturity; otherwise modular monolith; avoid distributed monolith (shared DB, lockstep releases, sync chains).",
+    "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
+  },
+  "monolith": {
+    "term": "Monolith",
+    "eli5": "One codebase, one deployable, one database; modules call each other in-process. Pros: simple dev/test/debug, cross-entity ACID transactions, one pipeline, joins easy, low ops overhead. Cons when it grows messy: tangled coupling (big ball of mud), all-or-nothing deploy/blast radius, whole-app scaling, one slow component affects all. Modern default: modular monolith with enforced module boundaries (own tables/public interfaces/outbox); microservices only for proven seams (independent team/deploy/scale/availability).",
+    "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
+  },
+  "modular-monolith": {
+    "term": "Modular Monolith",
+    "eli5": "A monolith with real internal boundaries: one deployable/DB, but each module owns its tables/schema and exposes a public interface; no cross-module SQL or imports of internals (enforced by ArchUnit/ESLint boundaries/Nx/Spring Modulith/packwerk/Django apps); async side effects via transactional outbox; modules may communicate in-process via facades/events. Keeps ACID transactions/local dev/low ops while making boundaries extraction-ready (same interfaces can later become RPC clients via strangler fig/branch-by-abstraction). Pragmatic default for small teams and still-evolving domains.",
+    "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
+  },
+  "distributed-monolith": {
+    "term": "Distributed Monolith (anti-pattern)",
+    "eli5": "Many 'microservices' that keep monolith coupling: shared database/tables or cross-service SQL, lockstep coordinated releases, long synchronous call chains, shared domain/entity libraries, no versioned contracts, chatty entity-level RPCs. You pay network latency/partial failure/ops/tracing costs and still can't deploy or change data independently. Fix: real data ownership + independent pipelines + async integration (outbox/events/sagas) + versioned contracts, or merge back into a modular monolith.",
+    "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
+  },
+  "bounded-context": {
+    "term": "Bounded Context (DDD)",
+    "eli5": "An explicit boundary where a domain model and its terms mean one consistent thing (Order in Sales vs Billing); maps to module boundaries in a modular monolith and service/data ownership in microservices. Integrate contexts via published APIs/events + anti-corruption layers; align teams and deploys with contexts; avoid splitting by technical layer/entity (chatty nanoservices); boundaries evolve as domain understanding grows.",
+    "relatedTopic": "/backend/system-design/microservices-vs-monolith-real-trade-offs-not-hype"
   }
 }
