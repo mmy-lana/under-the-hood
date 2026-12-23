@@ -198,5 +198,30 @@
     "term": "Feature Flag (Feature Toggle)",
     "eli5": "Runtime switch in code/SDK (OpenFeature/LaunchDarkly/Unleash) to enable/disable behavior per user/tenant/percentage/environment without redeploying — decouples deploy (code in prod dark) from release (flag on); enables trunk-based dev, dark launches, canary by cohort, A/B tests, instant kill switch/rollback. Needs streaming/local evaluation, default/fallback on outage, audit, targeting/testing, and lifecycle cleanup (flag debt, stale flags, sensitive paths not controlled by flags); guard against misconfig/flag outage and stale cache; don't use flags for authorization/security invariants or permanent complex config.",
     "relatedTopic": "/backend/system-design/ci-cd-pipelines-for-backend-services"
+  },
+  "observability": {
+    "term": "Observability",
+    "eli5": "Ability to answer new/unknown questions about system behavior from rich telemetry: metrics (numbers/dashboards/SLO), logs (structured events/context), traces (request journey across services), plus profiles/synthetics/RUM/events. Beyond monitoring (watching known signals): instrumented with OpenTelemetry, bounded-cardinality RED/USE metrics, correlated logs/traces via trace_id/exemplar, redaction/sampling/retention/cost control, SLOs/error budgets, runbooks/postmortems. Tools are just backends (Prometheus/Grafana/Loki/Tempo/Jaeger/Elastic/ClickHouse/Datadog); quality depends on instrumentation, context propagation and user-centered SLIs.",
+    "relatedTopic": "/backend/system-design/logging-monitoring-observability"
+  },
+  "metrics": {
+    "term": "Metrics (Time Series)",
+    "eli5": "Cheap numeric measurements over time: counters (monotonic totals → rate/increase), gauges (current value), histograms (latency/size buckets → p95/p99), summaries (avoid for aggregation); RED (rate/errors/duration) per route + USE resource metrics + golden signals; Prometheus pull-scrape/TSDB/labels, OTel metrics. Bounded labels only (`service`, `route` template, `method`, `status_class`) — user_id/raw URL/request IDs explode cardinality/cost; histogram buckets around SLO thresholds; exemplars link buckets→traces; SLIs/SLOs/burn-rate alerts computed from these.",
+    "relatedTopic": "/backend/system-design/logging-monitoring-observability"
+  },
+  "structured-logging": {
+    "term": "Structured Logging",
+    "eli5": "Emit single-line JSON logs with stable schema: timestamp, level (debug/info/warn/error; error=actionable), service, version, env, trace_id/span_id, request_id, tenant_id, event/msg, duration/status, error type/stack. Searchable/aggregatable in Loki/Elasticsearch/ClickHouse; redact PII/secrets at SDK/Collector (headers, tokens, cards, email); discipline levels/sampling/retention tiers; never block app on logging (bounded buffers/backpressure); correlate with traces/metrics via trace_id and deploy markers; log business events not noise; one line per event, UTC timestamps.",
+    "relatedTopic": "/backend/system-design/logging-monitoring-observability"
+  },
+  "distributed-tracing": {
+    "term": "Distributed Tracing",
+    "eli5": "Follow one request across services: W3C traceparent (`00-<trace_id>-<span_id>-<flags>`) propagated via HTTP/gRPC/queue headers; each operation is a span (kind SERVER/CLIENT/PRODUCER/CONSUMER/INTERNAL, timing, attributes, status/error, events) linked by parent/span IDs (span links for async/batch); OpenTelemetry SDK auto+manual instrumentation + Collector; sampling head (baseline %) + tail (keep errors/slow) in Collector; storage Tempo/Jaeger/APM; trace shows slow/failing hop, links to logs (trace_id) and metrics (exemplars); context must survive async boundaries/queues/thread pools via extract/inject + AsyncLocalStorage/context.Context.",
+    "relatedTopic": "/backend/system-design/logging-monitoring-observability"
+  },
+  "slo": {
+    "term": "SLI / SLO / Error Budget",
+    "eli5": "SLI = user-relevant measurement (success ratio, % requests <300ms, freshness); SLO = target over window (e.g. 99.9%/30d); error budget = allowed bad fraction (0.1%, ~43m/month). Alert on error-budget burn rate with multiwindow rules (14.4×/1h + 5m → page; 6×/6h/30m → ticket; 1×/3d → review), not causes (CPU) — symptom-based paging only, runbook+owner+dashboard links, Alertmanager grouping/inhibition/silences/no-data. Include synthetic/external probes (LB/CDN/DNS/TLS failures not visible server-side); define good/total precisely (exclude client 4xx carefully); budget policy gates risky deploys/flags; review postmortems.",
+    "relatedTopic": "/backend/system-design/logging-monitoring-observability"
   }
 }
