@@ -162,5 +162,25 @@
   "role-fit": {
     "term": "Role Fit (Coachability & Retention)",
     "eli5": "How likely you are to thrive and stay in this role: skills/approach match, growth direction alignment, motivation (push-pull), learning agility, ability to accept feedback/coaching, realistic expectations. 'Five years' answers feed this by showing self-awareness (gaps/track preference), consistency with why-here/salary/learning, and a growth plan that the company can actually offer; contradictions/entitlement/exit plans reduce fit signal."
+  },
+  "value-proposition": {
+    "term": "Value Proposition (Why Hire You)",
+    "eli5": "Your concise pitch for why you fit: map the role's top needs (stack, complex domain UI, quality, ownership, collaboration) → 2–3 proof points with evidence (project + metric + your scope) → unique combination/differentiator → alignment with this company/product → confident close/invitation. Avoid generic adjectives ('hard worker'), comparing to unseen candidates, neediness, arrogance, or salary-first; 45–60s spoken, EN/ID versions."
+  },
+  "differentiator": {
+    "term": "Differentiator (Candidate)",
+    "eli5": "The specific combination/evidence that makes you stand out beyond generic skills: e.g., regulated-domain complex forms (banking/customs) + modern Angular/React + quality/testing + team multiplication, backed by metrics and stories. Not 'I'm better than others' (unverifiable/arrogant), not a single skill everyone has — a believable combination tied to the role's real needs, with proof; clarify your part inside team wins."
+  },
+  "closing-argument": {
+    "term": "Closing Argument (Interview)",
+    "eli5": "Final confident summary in 45–60s (or 20–30s if short on time): the role's need → your strongest proof(s) → differentiator → genuine company/product-specific interest → invitation/question (first 90 days success, deeper technical topic). Anchors memory (recency) and signals advocacy/communication; keep consistent with why-here/salary/five-year/project stories; calm confidence, no pleads/boasts/ultimatums; mirror EN/ID."
+  },
+  "candidate-fit": {
+    "term": "Candidate Fit (and Gap Handling)",
+    "eli5": "How well your evidence matches the role's requirements plus your coachability/retention potential. When a gap is named: acknowledge honestly, show adjacent evidence/transferable skills, state a concrete learning plan/mitigation, and re-anchor where you can contribute immediately. Bluffing fails follow-ups; collapse ('I'm not good enough') or dismissing the requirement fails confidence. For 'why you over others', reframe to requirements and proof instead of comparing unseen candidates."
+  },
+  "evidence-based-hiring": {
+    "term": "Evidence-Based Hiring (Scorecard)",
+    "eli5": "Structured interviewers compare candidates on job-related evidence (past scope/impact/decisions, verified metrics, behavioral examples, technical reasoning), not vibes; they need you to supply concrete proof points they can record and defend in the debrief. Your job: connect claims to evidence (numbers, decisions, your ownership), show how you think/handle gaps, and align with the role/company — help them write positive, specific notes about you. Avoid adjectives without proof; never inflate metrics because probes verify them."
   }
 }
