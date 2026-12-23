@@ -9,5 +9,16 @@
       "vue": "Options API uses methods in the object (`this` on component instance); `<script setup>` and composables are plain functions",
       "svelte": "Module/instance functions in `<script>`; component exports/events are functions passed as props/callbacks, no `this`-bound methods"
     }
+  },
+  "class-vs-interface-vs-type-vs-struct": {
+    "term": "Class vs Interface vs Type vs Struct",
+    "eli5": "A class is a blueprint for building objects that carry both data and behavior; an interface is a contract describing what something can do without saying how; a type (in TypeScript) is a name/alias for any shape of data at compile time; a struct is a simple bundle of fields passed around as a value. Plain English: a class exists at runtime and bundles state + methods + inheritance; an interface is a behavior/contract (checked structurally in TypeScript/Go, nominally in Java/C#); TypeScript `type` aliases unions/intersections/object shapes and is erased at runtime; structs (C/Go/Rust/C#) group fields as a value (Rust structs also bring traits and impl blocks; Go attaches methods via receiver functions).",
+    "equivalents": {
+      "vanilla": "TS: `class` (runtime object with fields/methods) vs `interface`/`type` (compile-time only, erased in JS); plain JS has classes and object literals",
+      "react": "`interface`/`type` describe props, state, hook return shapes; class components are `class extends React.Component`",
+      "angular": "`class` for components/services/DTO-ish logic; `interface`/`type` for models, DI tokens, typed forms; `struct` has no direct equivalent",
+      "vue": "`interface`/`type` for props/models (with `defineProps` generics); classes are uncommon, plain objects/composables preferred",
+      "svelte": "TS `interface`/`type` for props and models in `<script lang=\"ts\">`; classes rare; `struct` not present (use typed objects)"
+    }
   }
 }
