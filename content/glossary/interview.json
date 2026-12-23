@@ -270,5 +270,25 @@
   "this-context-preserve": {
     "term": "Preserving `this` and Args in Wrappers",
     "eli5": "Higher-order wrappers (debounce/throttle/once/bind) must preserve the caller's `this` and all arguments: use a normal `function` wrapper (not an arrow that captures lexical `this`), collect args via `(...args)`, save `this` at call time, and invoke the target with `fn.apply(savedThis, savedArgs)` / `Reflect.apply`. Store only the latest call's args/context for debounce; test a method call with multiple args to verify context and arguments are not lost or stale."
+  },
+  "event-emitter": {
+    "term": "Event Emitter",
+    "eli5": "An object that lets parts of code subscribe to named events and notifies them when emitted: `on(event, fn)` registers (returning unsubscribe), `off(event, fn)` removes, `once(event, fn)` auto-removes after one call, `emit(event, ...args)` calls listeners (often with emitter as this). Typical implementation: Map<event, Set<fn>>; snapshot listeners before dispatch so removals/additions during emit are safe/documented; clean empty Sets; define duplicate/error policies; unsubscribe on unmount to avoid leaks. Used by Node EventEmitter, stores, UI libraries; compared with DOM EventTarget and pub/sub buses."
+  },
+  "publish-subscribe": {
+    "term": "Publish-Subscribe (Pub/Sub) Pattern",
+    "eli5": "Decoupled messaging via channels: publishers emit events to a broker/bus without knowing subscribers; subscribers register interest in topics; often supports middleware, wildcards, async queues, and multiple emitters. A simple event emitter is local, direct pub/sub (subject holds listeners); a pub/sub bus adds indirection between producers/consumers. Distinct from observer pattern (observers subscribe directly to a subject, commonly receiving state updates) though often used interchangeably in interviews — explain your meaning."
+  },
+  "observer-pattern": {
+    "term": "Observer Pattern",
+    "eli5": "Design pattern where a subject maintains a list of observers and notifies them on change (often push state or events), decoupling UI/store from data source: subject adds/removes observers (subscribe/unsubscribe), calls each on state change; similar machinery to an event emitter but framed around state change/one event type. Modern alternatives: reactive signals/observables (RxJS), stores (Redux/Pinia), EventTarget. Interviewers may ask how it differs from pub/sub (direct relationship vs message broker/decoupling through channels)."
+  },
+  "once-listener": {
+    "term": "Once Listener (once)",
+    "eli5": "A listener registered to fire at most once: wrap the original function so it removes itself BEFORE invoking the callback (prevents loops if callback re-emits), then invoke original with saved this/args; set `wrapper.original = fn` so `off(event, original)` can remove the pending once; return unsubscribe too. Test firing multiple times runs once, listenerCount drops to 0, and off(original) cancels before any emit; consider a flag for guard even if removal fails."
+  },
+  "unsubscribe-off": {
+    "term": "Unsubscribe / off()",
+    "eli5": "The removal half of subscription APIs: `on()` returns an unsubscribe function (`const unsub = emitter.on('evt', fn); unsub()`) and `off(event, fn)` removes by reference, matching a once-wrapper via `.original`, cleaning empty Sets; should be idempotent (safe to call twice), return boolean whether anything was removed. Essential for cleanup on component unmount/dispose to prevent memory leaks and stale callbacks; test duplicate removal, once + off(original), and listenerCount after removal."
   }
 }
