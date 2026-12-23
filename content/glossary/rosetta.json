@@ -152,5 +152,16 @@
       "vue": "`setup` sync runs once; mutations are sync but DOM updates flush asynchronously (microtask); async/await for I/O; Web Workers for parallelism",
       "svelte": "`<script>` mutations sync, DOM updates ready in microtask; async/await + `{#await}`; $effect runs after state changes; Web Workers for parallelism"
     }
+  },
+  "compile-time-vs-runtime-vs-build-time": {
+    "term": "Compile-time vs Runtime vs Build-time",
+    "eli5": "Build-time is all the kitchen prep before opening: buying ingredients, pre-chopping, baking the bread (install deps, bundle, transpile, optimize) — one pipeline, produced artifacts. Compile-time is the narrower moment a compiler translates/checks your code (TypeScript → JS types checked, Java → bytecode, Rust → machine code). Runtime is the actual meal service — when users interact, data flows, and code executes. Plain English: build-time = CI/bundler/toolchain phase (dependency resolution, env injection `VITE_*`, code generation, minification, image builds); compile-time = language translation/type-checking/optimization within or as part of the build (TS types exist only compile-time and are erased in JS emitted at build-time; Java compile errors vs runtime exceptions; Rust borrow checking at compile-time); runtime = process/browser execution (dynamic typing, `instanceof`, env vars read from process/`window`, network/data, reflection, lazy loading, JIT optimization by V8). Boundaries: Vite/Angular/The Svelte compiler move work to build/compile-time; V8 JIT compiles hot code at runtime; React Server Components/SSR blur server build vs request runtime; error types differ: type errors (compile-time), bundle/config errors (build-time), exceptions/conditions (runtime).",
+    "equivalents": {
+      "vanilla": "JS: no compile-time checks (interpreted + JIT at runtime); TS type-checked at compile-time, erased from JS built at build-time (tsc/Vite/esbuild); bundling/minify/env injection at build-time; browser/Node execution = runtime; `import.meta.env.VITE_*` inlined at build-time",
+      "react": "JSX/TS compiled at build-time (Babel/SWC/Vite); React rendering/DOM updates + hooks at runtime; env (`VITE_*`) build-time vs runtime config injected into HTML; Next.js bundles build-time (SSG) vs server/edge runtime",
+      "angular": "AOT compilation at build-time (Ivy, template type-check errors at compile/build-time); DI constructed at runtime; environment.ts selected/swapped at build-time; runtime change detection/zone",
+      "vue": "SFC compiled at build-time (template → render function; Vite); runtime reactivity/rendering; `import.meta.env` replaced at build-time (compile-time constants); runtime env separately",
+      "svelte": "compiler transforms `.svelte` at build-time into imperative DOM code (no VDOM runtime); runes compiled at compile-time; `$app/environment`/Vite env build-time; runtime effects/reactivity"
+    }
   }
 }
