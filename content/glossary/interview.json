@@ -290,5 +290,25 @@
   "unsubscribe-off": {
     "term": "Unsubscribe / off()",
     "eli5": "The removal half of subscription APIs: `on()` returns an unsubscribe function (`const unsub = emitter.on('evt', fn); unsub()`) and `off(event, fn)` removes by reference, matching a once-wrapper via `.original`, cleaning empty Sets; should be idempotent (safe to call twice), return boolean whether anything was removed. Essential for cleanup on component unmount/dispose to prevent memory leaks and stale callbacks; test duplicate removal, once + off(original), and listenerCount after removal."
+  },
+  "component-tree": {
+    "term": "Component Tree (UI Decomposition)",
+    "eli5": "The hierarchy of components that make up a screen: shells/pages at top (AppShell → DashboardPage container), regions and feature blocks in the middle (Toolbar/SearchBar/FilterPanel/TransactionsList/TransactionRow/DetailDrawer), shared primitives at the leaves (Button/Input/Badge/Skeleton from the design system). Draw it before coding to align on boundaries, props-down/events-up data flow, state owners, and per-node loading/empty/error states; name by role and keep the tree readable/revisonable during whiteboards."
+  },
+  "component-boundaries": {
+    "term": "Component Boundaries",
+    "eli5": "Deciding where one component ends and another begins: distinct reason to change, reuse across pages/teams, own state/behavior, isolated testing/storybook, performance boundary, or design-system primitives. Presentational leaves take props + emit events; containers own fetching/shared state; compose via children/slots rather than ever-growing config props. Too granular creates churn; too coarse creates mega-components; draw reasons for boundaries in whiteboard interviews and state trade-offs."
+  },
+  "state-ownership": {
+    "term": "State Ownership (Where State Lives)",
+    "eli5": "Decide deliberately which layer owns each piece of state: URL query params (shareable filters/search/page/deep-link), server cache/query layer (fetched lists/details, stale/refetch/optimistic), closest common ancestor/feature container (selection, drawer open, wizard step), local component (input draft, hover, toggle), global store only for truly app-wide concerns. Lift only when siblings share; derive counts/filtered lists instead of duplicating; avoid prop drilling via composition/slots or properly scoped context/signals. In interviews, label each state with its owner."
+  },
+  "loading-empty-error-states": {
+    "term": "Loading, Empty, Error & Edge States",
+    "eli5": "Every data-driven UI region needs designed states beyond the happy path: loading skeleton (not blank/spinner-only chaos), empty with next action (clear filters/CTA), error with message+retry, partial/row-level errors, forbidden/not-found, validation errors, disabled/pending/optimistic with rollback, stale-while-refreshing. In component-tree interviews, annotate each region/list/drawer with these states and the component used; treat accessibility (aria-live/aria-busy) as part of the state design; error boundaries per panel so one widget failure doesn't blank the page."
+  },
+  "design-tokens": {
+    "term": "Design Tokens",
+    "eli5": "Named design decisions (semantic colors `surface`/`text-muted`/`accent`/`danger`, spacing scale, radii, typography, focus rings, motion) shared between design and code so components/themes stay consistent instead of hard-coded colors/sizes. In a component tree, shared primitives (Button/Input/Badge/Skeleton/Drawer) consume tokens and expose variants/size/state props; product features compose those primitives rather than reinventing styles. Mention tokens when discussing design-system reuse, dark mode/theming, accessibility contrast and cross-team consistency."
   }
 }
