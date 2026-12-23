@@ -75,5 +75,16 @@
       "vue": "`ref<T | null>(null)` vs undefined defaults; undeclared props are `undefined`; `null`/`undefined` render empty; `?.`/`??` supported in templates",
       "svelte": "Props absent = `undefined`; `null` explicit empty; `{#if}` treats both falsy; optional chaining/nullish coalescing standard JS semantics"
     }
+  },
+  "array-vs-list-vs-slice-vs-vector": {
+    "term": "Array vs List vs Slice vs Vector",
+    "eli5": "An array is an egg carton with a fixed number of slots; a list is a grocery list that can keep growing; a slice is a paper window laid over a longer shelf — you see part of the shelf without moving it; a vector is a magic shelf that resizes itself when full. Plain English: an array is a fixed-size contiguous block of elements (C/Java arrays; numeric TypedArrays), though JavaScript's `Array` is actually a dynamic resizable list; a list is an ordered sequence abstraction (Java `List` interface: `ArrayList`/`LinkedList`; Python `list` is a growable array); a slice (Go `[]T` = pointer+len+cap view into an underlying array; Rust `&[T]` borrowed view) references existing storage without copying and aliases can mutate; a vector (C++ `std::vector`, Rust `Vec<T>`) is a growable contiguous dynamic array with ownership/amortized growth; Python/Ruby lists and JS arrays behave like vectors dynamically.",
+    "equivalents": {
+      "vanilla": "JS `Array` (dynamic, mixed types, sparse possible, `map/filter/reduce`) + `TypedArray` (fixed numeric buffers) + spread/`slice()` copies; no true slices (use `subarray` on TypedArrays)",
+      "react": "Arrays in state/props rendered with `.map()` + stable keys; new array copies on updates; no slices/vectors (`useMemo` for derived arrays)",
+      "angular": "TS `T[]`/`Array<T>`/`readonly T[]`; `*ngFor` over arrays; signals (`signal<T[]>`) with new array references; no slice/vector types",
+      "vue": "Reactive arrays (`ref([])`/`reactive([])`) with index mutation tracked; `v-for` with keys; no slices/vectors",
+      "svelte": "Arrays in state, `{#each arr as item (item.id)}`; `$state` arrays; no slices/vectors; immutable updates via new arrays"
+    }
   }
 }
